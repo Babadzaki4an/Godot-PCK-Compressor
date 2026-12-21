@@ -403,6 +403,13 @@ class ApiRouter(BaseRouter):
                 raise HTTPException(status_code=404, detail="Installation task was not found.")
             return result
 
+        @self.post("/install-tool/{job_id}/cancel")
+        async def cancel_install_tool(job_id: str):
+            result = ToolInstaller.cancel(job_id)
+            if result is None:
+                raise HTTPException(status_code=404, detail="Installation task was not found.")
+            return result
+
         @self.post("/get-translation")
         async def get_translation(request: Translation):
             translation = Translator().get_translations(request.lang)
