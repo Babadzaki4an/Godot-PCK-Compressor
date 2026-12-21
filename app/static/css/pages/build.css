@@ -414,3 +414,34 @@
 .build-log-panel {
     min-width: 0;
 }
+
+
+/* Additional SCons options */
+.build-engine-extra-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border, #444);
+}
+.build-option-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--text-secondary, var(--text-primary));
+    font-size: 13px;
+    cursor: pointer;
+}
+.build-option-toggle input {
+    flex: 0 0 auto;
+    margin: 0;
+}
+#engineBuildJobs:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+#engineBuildJobs + .build-option-toggle {
+    margin-top: 8px;
+}
