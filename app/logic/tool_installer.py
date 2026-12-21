@@ -21,10 +21,11 @@ GITHUB_HEADERS = {"User-Agent": "Godot-PCK-Compressor", "Accept": "application/v
 
 
 class InstallJob:
-    def __init__(self, tool: str, destination: Path):
+    def __init__(self, tool: str, destination: Path, version: str = "4.8-stable"):
         self.id = uuid.uuid4().hex
         self.tool = tool
         self.destination = destination
+        self.version = version
         self.status = "starting"
         self.progress = 0
         self.message = "Preparing installation"
@@ -99,39 +100,39 @@ class InstallJob:
 
     def _install_godot(self, work: Path):
         self._require_empty_or_create(self.destination)
-        archive_path = work / "godot-source.tar.xz"
-        self.update("Downloading Godot 4.8 source archive", 1)
-        self._download(GODOT_SOURCE_URL, archive_path)
-        self.update("Extracting Godot source", 50)
-        with tarfile.open(archive_path, "r:gz") as archive:
-            self._safe_tar_extract(archive, self.destination)
-        candidates = [p for p in self.destination.iterdir() if p.is_dir() and (p / "SConstruct").is_file()]
-        if not candidates and (self.destination / "SConstruct").is_file():
-            source = self.destination
-        elif len(candidates) == 1:
-            source = candidates[0]
-        else:
-            raise RuntimeError("Godot source archive was extracted, but SConstruct was not found.")
-        self.result_path = str(source)
+        if not self.version or len(self.version) > 80 or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-" for ch in self.version):
+            raise RuntimeError("Invalid Godot version/tag.")
+        self.update(f"Cloning Godot source tag {self.version}", 2)
+        command = ["git", "clone", "--depth", "1", "--branch", self.version,
+                   "https://github.com/godotengine/godot.git", str(self.destination)]
+        result = subprocess.run(command, capture_output=True, timeout=1800)
+        output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
+        if result.returncode:
+            raise RuntimeError(output[-3500:] or f"git clone failed with exit code {result.returncode}")
+        verify = subprocess.run(["git", "-C", str(self.destination), "rev-parse", "--verify", "HEAD"],
+                                capture_output=True, timeout=30)
+        if verify.returncode or not (self.destination / "SConstruct").is_file():
+            raise RuntimeError("Git clone finished, but the Godot source tree could not be verified.")
+        commit = (verify.stdout or b"").decode("ascii", errors="replace").strip()
+        self.result_path = str(self.destination)
+        self.update(f"Godot {self.version} cloned ({commit[:12]})", 100)
 
     def _install_scons(self):
-        self.destination.mkdir(parents=True, exist_ok=True)
-        self.update("Installing SCons into the selected folder", 5)
-        command = [sys.executable, "-m", "pip", "install", "--upgrade", "--disable-pip-version-check",
-                   "--no-warn-script-location", "--target", str(self.destination), "SCons>=4.4,<5"]
+        self.update("Installing SCons into the Python environment used by this app", 5)
+        command = [sys.executable, "-m", "pip", "install", "--upgrade",
+                   "--disable-pip-version-check", "SCons>=4.4,<5"]
         result = subprocess.run(command, capture_output=True, timeout=600,
                                 env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
         output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
         if result.returncode:
             raise RuntimeError(output[-3000:] or f"pip exited with code {result.returncode}")
-        verify_env = {**os.environ, "PYTHONPATH": str(self.destination),
-                      "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+        verify_env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
         verify = subprocess.run([sys.executable, "-m", "SCons", "--version"],
                                 capture_output=True, timeout=30, env=verify_env)
         verified = ((verify.stdout or b"") + (verify.stderr or b"")).decode("utf-8-sig", errors="replace").strip()
         if verify.returncode:
-            raise RuntimeError("SCons was copied but could not be imported from the selected folder. " + verified[-2000:])
-        self.result_path = str(self.destination)
+            raise RuntimeError("SCons installation could not be verified: " + verified[-2000:])
+        self.result_path = sys.executable
         self.update(verified or "SCons installed and verified", 100)
 
     def _install_emsdk(self, work: Path):
@@ -237,18 +238,18 @@ class ToolInstaller:
     _tools = {"godot", "scons", "emsdk", "wasm_opt"}
 
     @classmethod
-    def start(cls, tool: str, destination: str):
+    def start(cls, tool: str, destination: str = "", version: str = "4.8-stable"):
         if tool not in cls._tools:
             raise ValueError("Unsupported tool.")
-        if not destination or not destination.strip():
+        if tool != "scons" and (not destination or not destination.strip()):
             raise ValueError("Choose a destination folder first.")
-        path = Path(destination).expanduser().resolve()
+        path = Path(destination).expanduser().resolve() if destination and destination.strip() else Path(sys.prefix)
         with cls._lock:
             active = next((job for job in cls._jobs.values()
                            if job.tool == tool and job.status in ("starting", "running")), None)
             if active:
                 return active.snapshot()
-            job = InstallJob(tool, path)
+            job = InstallJob(tool, path, version)
             cls._jobs[job.id] = job
             job.start()
             return job.snapshot()
