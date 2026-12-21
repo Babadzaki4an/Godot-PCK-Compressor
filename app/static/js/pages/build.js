@@ -247,8 +247,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let pollHandle = null;
     let outputDir = '';
     let detectedProgress = null;
+    let currentBuildActivity = '';
 
     const readConsoleProgress = (line) => {
+        const trimmedLine = line.trim();
+        if (trimmedLine && !trimmedLine.startsWith('$ ')) currentBuildActivity = trimmedLine.slice(0, 120);
         const percentMatch = line.match(/\b(\d{1,3})\s*%/);
         const counterMatch = line.match(/\[\s*(\d+)\s*\/\s*(\d+)\s*\]/);
         let percent = null;
@@ -263,7 +266,7 @@ document.addEventListener('DOMContentLoaded', () => {
             buildProgress.classList.remove('is-active');
             buildProgressFill.style.width = `${percent}%`;
             buildProgressText.textContent = `${percent}%`;
-            buildProgressText.title = line.trim();
+            buildProgressText.title = trimmedLine;
         }
     };
 
@@ -298,8 +301,9 @@ document.addEventListener('DOMContentLoaded', () => {
             error: 'build_status_error',
             stopped: 'build_status_stopped',
         };
-        buildProgressText.textContent = state === 'success' ? '100%' : (detectedProgress && state === 'running' ? `${detectedProgress.percent}%` : t(labels[state] || labels.idle));
-        if (state !== 'running') buildProgressText.removeAttribute('title');
+        buildProgressText.textContent = state === 'success' ? '100%' : (detectedProgress && state === 'running' ? `${detectedProgress.percent}%` : (state === 'running' && currentBuildActivity ? currentBuildActivity : t(labels[state] || labels.idle)));
+        if (state === 'running' && currentBuildActivity) buildProgressText.title = currentBuildActivity;
+        else if (state !== 'running') buildProgressText.removeAttribute('title');
     };
 
     const setBuildStatus = (state) => {
@@ -367,6 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
         resultEl.textContent = '';
         logOffset = 0;
         detectedProgress = null;
+        currentBuildActivity = '';
         buildProgressText?.removeAttribute('title');
         setBuildStatus('starting');
         try {
