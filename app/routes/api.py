@@ -138,9 +138,10 @@ class ApiRouter(BaseRouter):
                 add_scons_packages_to_env(scons_env)
                 from app.logic.tool_installer import get_scons_packages_dir
                 scons_package_dir = get_scons_packages_dir()
-                if not (scons_package_dir / "SCons" / "__init__.py").is_file():
-                    raise RuntimeError(f"Managed SCons package is missing from {scons_package_dir}.")
-                probe_code = "import sys; sys.path.insert(0, %r); import SCons; print(SCons.__version__)" % str(scons_package_dir)
+                probe_code = (
+                    "import sys; sys.path.insert(0, %r); "
+                    "import SCons; from SCons.Script import main; print(SCons.__version__)"
+                ) % str(scons_package_dir)
                 probe = subprocess.run(
                     [sys.executable, "-c", probe_code],
                     cwd=str(source) if source and source.is_dir() else None,
@@ -292,7 +293,11 @@ class ApiRouter(BaseRouter):
             wasm_candidates = []
             if wasm_opt_value:
                 selected = Path(wasm_opt_value).expanduser()
-                wasm_candidates.append(selected / ("wasm-opt.exe" if os.name == "nt" else "wasm-opt") if selected.is_dir() else selected)
+                if selected.is_dir():
+                    executable_name = "wasm-opt.exe" if os.name == "nt" else "wasm-opt"
+                    wasm_candidates.extend(sorted(selected.rglob(executable_name)))
+                else:
+                    wasm_candidates.append(selected)
             if emsdk and emsdk.is_dir():
                 wasm_candidates.append(emsdk / "upstream" / "bin" / ("wasm-opt.exe" if os.name == "nt" else "wasm-opt"))
             wasm = next((p for p in wasm_candidates if p.is_file()), None)
