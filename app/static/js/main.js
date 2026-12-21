@@ -1,5 +1,5 @@
 // main.js – навигация, переключение языка, выбор путей
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', () => {\n    let defaultPathsReady = Promise.resolve();
     // --- Сворачивание меню ---
     const sidebar = document.getElementById('sidebar');
     const toggleBtn = document.getElementById('toggleSidebarBtn');
@@ -31,8 +31,10 @@ document.addEventListener('DOMContentLoaded', () => {
         item.addEventListener('click', () => {
             switchPage(item.dataset.page);
             if (item.dataset.page === 'settings') {
-                checkBuildTools();
-                loadGodotVersions().then(() => refreshGodotSourceVersion(true));
+                defaultPathsReady.then(() => {
+                    checkBuildTools();
+                    loadGodotVersions().then(() => refreshGodotSourceVersion(true));
+                });
             }
         });
     });
@@ -75,6 +77,23 @@ document.addEventListener('DOMContentLoaded', () => {
         { btnId: 'selectCustomScriptBtn', inputId: 'customBuildScript', type: 'folder' },
         { btnId: 'selectGdbuildBtn', inputId: 'gdbuildProfilesPath', type: 'folder' },
     ];
+
+    // Fill only unset paths; explicit user selections always take precedence.
+    defaultPathsReady = fetch('/api/default-build-paths')
+        .then(response => {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+        })
+        .then(paths => {
+            Object.entries(paths).forEach(([id, path]) => {
+                const input = document.getElementById(id);
+                const storageKey = 'app:' + id;
+                if (!input || input.value.trim() || localStorage.getItem(storageKey)) return;
+                input.value = path;
+                localStorage.setItem(storageKey, path);
+            });
+        })
+        .catch(error => console.warn('Could not initialize default build folders:', error));
 
 
     // Build-tools checks are deliberately initialized only after the page becomes interactive.
