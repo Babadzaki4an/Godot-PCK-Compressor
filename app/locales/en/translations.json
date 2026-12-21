@@ -353,5 +353,8 @@
     "install_emsdk_title": "Installing Emscripten SDK",
     "settings_wasm_opt_folder": "Binaryen / wasm-opt folder",
     "settings_wasm_opt_browse": "Choose Binaryen folder",
-    "install_wasm_done": "Binaryen / wasm-opt is ready"
+    "install_wasm_done": "Binaryen / wasm-opt is ready",
+    "install_cancel": "Cancel installation",
+    "install_cancelled": "Installation cancelled",
+    "install_cancel_requested": "Cancelling installation…"
 }
