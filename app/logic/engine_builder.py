@@ -187,7 +187,7 @@ class BuildJob:
                 cwd=self.source, env=build_env, capture_output=True, timeout=30
             )
             scons_output = self._decode_output(scons_check.stdout + scons_check.stderr).strip()
-            if scons_check.returncode or "No module named SCons" in scons_output:
+            if scons_check.returncode or "no module named scons" in scons_output.lower():
                 self.append_log(scons_output or "SCons is not available.")
                 raise RuntimeError(
                     "SCons is not installed in the Python environment used by this app. "
