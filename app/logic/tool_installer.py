@@ -98,24 +98,52 @@ class InstallJob:
         if any(destination.iterdir()):
             raise RuntimeError(f"Destination folder is not empty: {destination}")
 
+    def _git(self, *args: str, timeout: int = 1800):
+        result = subprocess.run(
+            ["git", *args], capture_output=True, text=False, timeout=timeout,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+        )
+        output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace").strip()
+        if result.returncode:
+            raise RuntimeError(output[-3500:] or f"git {' '.join(args)} failed with exit code {result.returncode}")
+        return (result.stdout or b"").decode("utf-8-sig", errors="replace").strip(), output
+
     def _install_godot(self, work: Path):
-        self._require_empty_or_create(self.destination)
         if not self.version or len(self.version) > 80 or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-" for ch in self.version):
             raise RuntimeError("Invalid Godot version/tag.")
-        self.update(f"Cloning Godot source tag {self.version}", 2)
-        command = ["git", "clone", "--depth", "1", "--branch", self.version,
-                   "https://github.com/godotengine/godot.git", str(self.destination)]
-        result = subprocess.run(command, capture_output=True, timeout=1800)
-        output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
-        if result.returncode:
-            raise RuntimeError(output[-3500:] or f"git clone failed with exit code {result.returncode}")
-        verify = subprocess.run(["git", "-C", str(self.destination), "rev-parse", "--verify", "HEAD"],
-                                capture_output=True, timeout=30)
-        if verify.returncode or not (self.destination / "SConstruct").is_file():
-            raise RuntimeError("Git clone finished, but the Godot source tree could not be verified.")
-        commit = (verify.stdout or b"").decode("ascii", errors="replace").strip()
+        self.destination.parent.mkdir(parents=True, exist_ok=True)
+        if self.destination.exists() and any(self.destination.iterdir()):
+            if not (self.destination / ".git").exists() or not (self.destination / "SConstruct").is_file():
+                raise RuntimeError("The selected folder is occupied but is not a Git clone of Godot. Choose the existing Godot source folder or an empty folder.")
+            remote, _ = self._git("-C", str(self.destination), "remote", "get-url", "origin", timeout=20)
+            normalized_remote = remote.lower().removesuffix(".git").rstrip("/")
+            if normalized_remote not in ("https://github.com/godotengine/godot", "git@github.com:godotengine/godot"):
+                raise RuntimeError("The selected Git folder is not the official godotengine/godot repository.")
+            changes, _ = self._git("-C", str(self.destination), "status", "--porcelain", timeout=20)
+            if changes:
+                raise RuntimeError("Godot source folder has local changes. Commit or stash them before switching versions; nothing was overwritten.")
+            self.update(f"Updating existing Godot clone to {self.version}", 8)
+            self._git("-C", str(self.destination), "fetch", "--depth", "1", "origin", f"refs/tags/{self.version}", timeout=1800)
+            self._git("-C", str(self.destination), "checkout", "--detach", "FETCH_HEAD", timeout=120)
+            action = "updated"
+        else:
+            self.update(f"Cloning Godot source tag {self.version}", 2)
+            result = subprocess.run(
+                ["git", "clone", "--depth", "1", "--branch", self.version,
+                 "https://github.com/godotengine/godot.git", str(self.destination)],
+                capture_output=True, timeout=1800,
+                env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+            )
+            output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
+            if result.returncode:
+                raise RuntimeError(output[-3500:] or f"git clone failed with exit code {result.returncode}")
+            action = "cloned"
+        commit, _ = self._git("-C", str(self.destination), "rev-parse", "--verify", "HEAD", timeout=20)
+        describe, _ = self._git("-C", str(self.destination), "describe", "--tags", "--exact-match", timeout=20)
+        if not (self.destination / ".git").exists() or not (self.destination / "SConstruct").is_file() or describe != self.version:
+            raise RuntimeError("Godot source checkout finished, but the selected Git tag or SConstruct could not be verified.")
         self.result_path = str(self.destination)
-        self.update(f"Godot {self.version} cloned ({commit[:12]})", 100)
+        self.update(f"Godot {self.version} {action} ({commit[:12]})", 100)
 
     def _install_scons(self):
         self.update("Installing SCons into the Python environment used by this app", 5)
