@@ -259,21 +259,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const readConsoleProgress = (line) => {
         const trimmedLine = line.trim();
-        if (trimmedLine && !trimmedLine.startsWith('$ ')) currentBuildActivity = trimmedLine.slice(0, 120);
-        const percentMatch = line.match(/\b(\d{1,3})\s*%/);
-        const counterMatch = line.match(/\[\s*(\d+)\s*\/\s*(\d+)\s*\]/);
-        let percent = null;
-        if (percentMatch) {
-            percent = Math.min(100, Number(percentMatch[1]));
-        } else if (counterMatch && Number(counterMatch[2]) > 0) {
-            percent = Math.min(100, Math.round(Number(counterMatch[1]) / Number(counterMatch[2]) * 100));
+        if (!trimmedLine || trimmedLine.startsWith('$ ')) return;
+
+        // SCons/compiler output is task-oriented, not percentage-oriented.
+        // Never mistake percentages in compiler diagnostics for build completion.
+        currentBuildActivity = trimmedLine.slice(0, 160);
+        const counterMatch = trimmedLine.match(/\[\s*(\d+)\s*\/\s*(\d+)\s*\]/);
+        if (counterMatch && Number(counterMatch[2]) > 0) {
+            const percent = Math.min(100, Math.round(Number(counterMatch[1]) / Number(counterMatch[2]) * 100));
+            detectedProgress = { percent, label: trimmedLine.slice(0, 120) };
         }
-        if (percent === null || !Number.isFinite(percent)) return;
-        detectedProgress = { percent, label: line.trim().slice(0, 100) };
-        if (buildProgress && buildProgressFill && buildProgressText) {
-            buildProgress.classList.remove('is-active');
-            buildProgressFill.style.width = `${percent}%`;
-            buildProgressText.textContent = `${percent}%`;
+
+        if (buildProgress && buildProgressText) {
+            buildProgress.classList.add('is-active');
+            buildProgress.classList.remove('is-complete', 'is-error');
+            if (detectedProgress) {
+                buildProgress.classList.remove('is-active');
+                buildProgressFill.style.width = `${detectedProgress.percent}%`;
+                buildProgressText.textContent = `${detectedProgress.percent}% · ${currentBuildActivity}`;
+            } else {
+                buildProgressText.textContent = `Выполняется: ${currentBuildActivity}`;
+            }
             buildProgressText.title = trimmedLine;
         }
     };
@@ -309,7 +315,7 @@ document.addEventListener('DOMContentLoaded', () => {
             error: 'build_status_error',
             stopped: 'build_status_stopped',
         };
-        buildProgressText.textContent = state === 'success' ? '100%' : (detectedProgress && state === 'running' ? `${detectedProgress.percent}%` : (state === 'running' && currentBuildActivity ? currentBuildActivity : t(labels[state] || labels.idle)));
+        buildProgressText.textContent = state === 'success' ? '100%' : (detectedProgress && state === 'running' ? `${detectedProgress.percent}% · ${currentBuildActivity}` : (state === 'running' && currentBuildActivity ? `Выполняется: ${currentBuildActivity}` : t(labels[state] || labels.idle)));
         if (state === 'running' && currentBuildActivity) buildProgressText.title = currentBuildActivity;
         else if (state !== 'running') buildProgressText.removeAttribute('title');
     };
