@@ -383,7 +383,7 @@ class InstallJob:
         matches = list(self.destination.rglob(executable))
         if not matches:
             raise RuntimeError("Binaryen was extracted, but wasm-opt was not found.")
-        self.result_path = str(matches[0])
+        self.result_path = str(matches[0].parent)
 
     def _run(self):
         self.status = "running"
