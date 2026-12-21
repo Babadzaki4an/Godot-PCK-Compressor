@@ -68,7 +68,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Выбор путей в настройках ---
     const pathSelectors = [
         { btnId: 'selectEngineSrcBtn', inputId: 'engineSrcPath', type: 'folder' },
-        { btnId: 'selectSconsBtn', inputId: 'sconsPath', type: 'folder' },
         { btnId: 'selectEmsdkBtn', inputId: 'emsdkPath', type: 'folder' },
         { btnId: 'selectWasmOptBtn', inputId: 'wasmOptPath', type: 'file', filter: 'exe' },
         { btnId: 'selectCustomScriptBtn', inputId: 'customBuildScript', type: 'folder' },
@@ -131,8 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const payload = {
             source_path: document.getElementById('engineSrcPath')?.value || '',
             emsdk_path: document.getElementById('emsdkPath')?.value || '',
-            wasm_opt_path: document.getElementById('wasmOptPath')?.value || '',
-            scons_path: document.getElementById('sconsPath')?.value || ''
+            wasm_opt_path: document.getElementById('wasmOptPath')?.value || ''
         };
         try {
             const response = await fetch('/api/check-build-tools', {
@@ -198,7 +196,26 @@ document.addEventListener('DOMContentLoaded', () => {
     if (refreshToolsBtn) refreshToolsBtn.addEventListener('click', () => checkBuildTools(true));
 
 
-    // Background installers: the destination always comes from the matching settings path.
+    // Load selectable Godot tags from the official repository API.
+    const godotVersionSelect = document.getElementById('godotSourceVersion');
+    if (godotVersionSelect) {
+        fetch('/api/godot-versions')
+            .then(response => response.json())
+            .then(data => {
+                const saved = godotVersionSelect.value || '4.8-stable';
+                godotVersionSelect.replaceChildren();
+                (data.versions || ['4.8-stable']).forEach(version => {
+                    const option = document.createElement('option');
+                    option.value = version;
+                    option.textContent = version;
+                    godotVersionSelect.appendChild(option);
+                });
+                godotVersionSelect.value = (data.versions || []).includes(saved) ? saved : '4.8-stable';
+            })
+            .catch(error => console.warn('Could not load Godot tags:', error));
+    }
+
+    // Background installers: destinations are used only by tools that install into folders.
     const installProgress = document.getElementById('dependencyInstallProgress');
     const installMessage = document.getElementById('dependencyInstallMessage');
     const installFill = document.getElementById('dependencyProgressFill');
@@ -207,10 +224,10 @@ document.addEventListener('DOMContentLoaded', () => {
         button.addEventListener('click', async () => {
             if (activeInstall) return;
             const tool = button.dataset.installTool;
-            const pathIds = { godot: 'engineSrcPath', scons: 'sconsPath', emsdk: 'emsdkPath' };
+            const pathIds = { godot: 'engineSrcPath', emsdk: 'emsdkPath' };
             const destinationInput = document.getElementById(pathIds[tool] || '');
-            let destination = tool === 'wasm_opt' ? '' : (destinationInput?.value.trim() || '');
-            if (!destination) {
+            let destination = tool === 'scons' || tool === 'wasm_opt' ? '' : (destinationInput?.value.trim() || '');
+            if (tool !== 'scons' && !destination) {
                 try {
                     const response = await fetch('/api/select-folder');
                     const selected = await response.json();
@@ -235,7 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const response = await fetch('/api/install-tool', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ tool, destination })
+                    body: JSON.stringify({ tool, destination, version: document.getElementById('godotSourceVersion')?.value || '4.8-stable' })
                 });
                 const job = await response.json();
                 if (!response.ok) throw new Error(job.detail || 'Не удалось запустить установку');
@@ -249,8 +266,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (!poll.ok) throw new Error(state.detail || 'Не удалось получить состояние установки');
                 }
                 if (state.status !== 'success') throw new Error(state.error || 'Установка завершилась с ошибкой');
-                const inputId = pathIds[tool] || 'wasmOptPath';
-                const input = document.getElementById(inputId);
+                const inputId = pathIds[tool] || (tool === 'wasm_opt' ? 'wasmOptPath' : '');
+                const input = inputId ? document.getElementById(inputId) : null;
                 if (input) {
                     input.value = state.result_path || destination;
                     input.dispatchEvent(new Event('input', { bubbles: true }));
