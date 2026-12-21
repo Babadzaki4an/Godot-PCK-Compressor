@@ -375,42 +375,75 @@ class ApiRouter(BaseRouter):
 
         @self.get("/godot-source-version")
         async def godot_source_version(path: str = ""):
+            def debug(message: str):
+                print(f"[Godot source version] {message}", file=sys.stdout, flush=True)
+
+            debug("=" * 60)
+            debug(f"Requested path: {path!r}")
             source = Path(path).expanduser() if path else None
             if not source or not source.exists():
+                debug(f"Path check failed: source={str(source)!r}, exists={bool(source and source.exists())}")
                 return {"ok": False, "tag": "", "description": "Source path does not exist."}
             try:
-                # Accept either the repository root or a nested folder inside it.
+                debug(f"Resolved path: {source.resolve()}")
+                debug(f"Is directory: {source.is_dir()}")
                 root = subprocess.run(
                     ["git", "-C", str(source), "rev-parse", "--show-toplevel"],
                     capture_output=True, text=False, timeout=15
                 )
-                root_text = _decode_process_output(root.stdout).strip()
-                git_root = Path(root_text) if root.returncode == 0 and root_text else source
+                root_stdout = _decode_process_output(root.stdout).strip()
+                root_stderr = _decode_process_output(root.stderr).strip()
+                debug(f"git rev-parse exit={root.returncode}, stdout={root_stdout!r}, stderr={root_stderr!r}")
+                git_root = Path(root_stdout) if root.returncode == 0 and root_stdout else source
+                debug(f"Selected Git root: {git_root}")
                 if not git_root.is_dir():
+                    debug("Git root is not a directory")
                     return {"ok": False, "tag": "", "description": "Git root does not exist."}
 
-                # The checked-out source version is authoritative. Read version.py
-                # from the worktree first, then from the exact committed HEAD.
                 version_text = ""
                 version_file = git_root / "version.py"
+                debug(f"version.py path: {version_file}")
+                debug(f"version.py exists: {version_file.is_file()}")
                 if version_file.is_file():
                     version_text = version_file.read_text(encoding="utf-8", errors="replace")
+                    debug(f"Read version.py from working tree ({len(version_text)} characters)")
                 else:
                     shown = subprocess.run(
                         ["git", "-C", str(git_root), "show", "HEAD:version.py"],
                         capture_output=True, text=False, timeout=15
                     )
+                    shown_stdout = _decode_process_output(shown.stdout)
+                    shown_stderr = _decode_process_output(shown.stderr).strip()
+                    debug(f"git show HEAD:version.py exit={shown.returncode}, stdout_length={len(shown_stdout)}, stderr={shown_stderr!r}")
                     if shown.returncode == 0:
-                        version_text = _decode_process_output(shown.stdout)
+                        version_text = shown_stdout
 
                 fields = {}
-                for key in ("major", "minor", "patch", "status"):
-                    found = re.search(
-                        rf"^\s*{key}\s*=\s*['\\\"]?([^#'\\\"\s]+)",
-                        version_text, re.MULTILINE
-                    )
-                    if found:
-                        fields[key] = found.group(1)
+                try:
+                    parsed = ast.parse(version_text) if version_text else None
+                    if parsed:
+                        for node in parsed.body:
+                            if isinstance(node, ast.Assign):
+                                for target in node.targets:
+                                    if isinstance(target, ast.Name) and target.id in ("major", "minor", "patch", "status"):
+                                        try:
+                                            fields[target.id] = str(ast.literal_eval(node.value))
+                                        except (ValueError, TypeError):
+                                            pass
+                    debug(f"AST parsed version fields: {fields!r}")
+                except SyntaxError as exc:
+                    debug(f"version.py AST syntax error: {exc}")
+
+                if not fields:
+                    for key in ("major", "minor", "patch", "status"):
+                        found = re.search(
+                            rf"^\\s*{key}\\s*=\\s*['\\\"]?([^#'\\\"]+?)['\\\"]?\\s*(?:#.*)?$",
+                            version_text, re.MULTILINE
+                        )
+                        if found:
+                            fields[key] = found.group(1).strip()
+                    debug(f"Regex fallback fields: {fields!r}")
+
                 if fields.get("major", "").isdigit() and fields.get("minor", "").isdigit():
                     version = fields["major"] + "." + fields["minor"]
                     patch = fields.get("patch", "0")
@@ -418,22 +451,24 @@ class ApiRouter(BaseRouter):
                         version += "." + patch
                     status = fields.get("status", "stable").strip("'\\\"")
                     tag = version + ("-" + status if status else "")
+                    debug(f"SUCCESS from version.py: {tag}")
                     return {"ok": True, "tag": tag, "description": tag + " · version.py"}
+                debug(f"Could not build version from version.py; fields={fields!r}")
 
-                # If version.py is unavailable, prefer the currently checked-out
-                # branch; do not use --contains because many newer branches contain
-                # older commits and would report a false version.
                 current = subprocess.run(
                     ["git", "-C", str(git_root), "branch", "--show-current"],
                     capture_output=True, text=False, timeout=15
                 )
                 branch_name = _decode_process_output(current.stdout).strip()
+                branch_error = _decode_process_output(current.stderr).strip()
+                debug(f"git branch --show-current exit={current.returncode}, stdout={branch_name!r}, stderr={branch_error!r}")
                 match = re.search(
-                    r"(?:^|[/_-])(\d+\\.\d+)(?:[-_](stable|rc[0-9]*|beta[0-9]*|dev[0-9]*))?$",
+                    r"(?:^|[/_-])(\\d+\\.\\d+)(?:[-_](stable|rc[0-9]*|beta[0-9]*|dev[0-9]*))?$",
                     branch_name, re.IGNORECASE
                 )
                 if match:
                     tag = match.group(1) + "-" + (match.group(2) or "stable").lower()
+                    debug(f"SUCCESS from branch: {tag}")
                     return {"ok": True, "tag": tag, "description": tag + " · branch " + branch_name}
 
                 exact = subprocess.run(
@@ -441,7 +476,10 @@ class ApiRouter(BaseRouter):
                     capture_output=True, text=False, timeout=15
                 )
                 exact_tag = _decode_process_output(exact.stdout).strip()
+                exact_error = _decode_process_output(exact.stderr).strip()
+                debug(f"git describe exact exit={exact.returncode}, stdout={exact_tag!r}, stderr={exact_error!r}")
                 if exact.returncode == 0 and exact_tag:
+                    debug(f"SUCCESS from Git tag: {exact_tag}")
                     return {"ok": True, "tag": exact_tag, "description": exact_tag + " · Git tag"}
 
                 commit = subprocess.run(
@@ -449,8 +487,14 @@ class ApiRouter(BaseRouter):
                     capture_output=True, text=False, timeout=15
                 )
                 commit_id = _decode_process_output(commit.stdout).strip()
+                commit_error = _decode_process_output(commit.stderr).strip()
+                debug(f"git rev-parse HEAD exit={commit.returncode}, stdout={commit_id!r}, stderr={commit_error!r}")
+                debug("FAILED: no version source matched")
                 return {"ok": False, "tag": "", "description": "Version not found · " + (commit_id or "not a Git checkout")}
             except Exception as exc:
+                debug(f"EXCEPTION: {type(exc).__name__}: {exc}")
+                import traceback
+                traceback.print_exc()
                 return {"ok": False, "tag": "", "description": type(exc).__name__ + ": " + str(exc)}
 
         @self.post("/install-tool")
