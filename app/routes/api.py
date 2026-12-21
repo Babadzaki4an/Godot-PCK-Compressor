@@ -10,6 +10,34 @@ from pathlib import Path
 from fastapi import HTTPException, Body
 
 
+def _decode_process_output(data: bytes) -> str:
+    if not data:
+        return ""
+    encodings = ["utf-8-sig"]
+    if os.name == "nt":
+        try:
+            import ctypes
+            kernel32 = ctypes.windll.kernel32
+            encodings.extend([f"cp{kernel32.GetOEMCP()}", f"cp{kernel32.GetACP()}"])
+        except (AttributeError, OSError):
+            pass
+    seen = set()
+    for encoding in encodings:
+        if encoding in seen:
+            continue
+        seen.add(encoding)
+        try:
+            return data.decode(encoding, errors="strict")
+        except (UnicodeDecodeError, LookupError):
+            continue
+    fallback = encodings[1] if len(encodings) > 1 else "utf-8"
+    try:
+        return data.decode(fallback, errors="replace")
+    except LookupError:
+        return data.decode("utf-8", errors="replace")
+
+
+
 
 class ApiRouter(BaseRouter):
     def __init__(self, prefix: str = "/api"):
@@ -118,8 +146,8 @@ class ApiRouter(BaseRouter):
                 scons_env = os.environ.copy()
                 for variable in ("PYTHONHOME", "PYTHONPATH", "PYTHONEXECUTABLE", "PYTHONUSERBASE"):
                     scons_env.pop(variable, None)
-                scons_env["PYTHONIOENCODING"] = "cp1251"
-                scons_env.pop("PYTHONUTF8", None)
+                scons_env["PYTHONIOENCODING"] = "utf-8"
+                scons_env["PYTHONUTF8"] = "1"
                 probe = subprocess.run(
                     [sys.executable, "-m", "SCons", "--version"],
                     cwd=str(source) if source and source.is_dir() else None,
@@ -185,20 +213,21 @@ class ApiRouter(BaseRouter):
                     try:
                         with wrapper_path.open("w", encoding="ascii", newline="") as wrapper:
                             wrapper.write("@echo off\r\n")
-                            wrapper.write("chcp 1251 >nul\r\n")
                             wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\r\n')
-                            wrapper.write("chcp 1251 >nul\r\n")
-                            wrapper.write("if errorlevel 1 (echo EMSDK_ACTIVATION_FAILED & exit /b 21)\r\n")
-                            wrapper.write("where emcc >nul 2>&1\r\n")
+                            wrapper.write('set "EMSDK_ACTIVATION_ERROR=%ERRORLEVEL%"\r\n')
+                            wrapper.write('if not "%EMSDK_ACTIVATION_ERROR%"=="0" (echo EMSDK_ACTIVATION_FAILED=%EMSDK_ACTIVATION_ERROR% & exit /b 21)\r\n')
+                            wrapper.write("where emcc\r\n")
                             wrapper.write("if errorlevel 1 (echo EMCC_NOT_FOUND & exit /b 22)\r\n")
                             wrapper.write("emcc --version\r\n")
-                            wrapper.write("exit /b %errorlevel%\r\n")
-                        command = ["cmd.exe", "/u", "/d", "/c", f'""{wrapper_path}""']
+                            wrapper.write('set "EMCC_EXIT_CODE=%ERRORLEVEL%"\r\n')
+                            wrapper.write('exit /b %EMCC_EXIT_CODE%\r\n')
+                        command = ["cmd.exe", "/d", "/c", f'""{wrapper_path}""']
                         check_env = {
                             **os.environ,
                             "GODOT_EMSDK_ENV_SCRIPT": str(env_script),
                             "VSLANG": "1033",
-                            "PYTHONIOENCODING": "cp1251",
+                            "PYTHONIOENCODING": "utf-8",
+                            "PYTHONUTF8": "1",
                         }
                         probe = subprocess.run(
                             command, cwd=str(emsdk), capture_output=True,
@@ -216,19 +245,25 @@ class ApiRouter(BaseRouter):
                     if os.name != "nt":
                         probe = subprocess.run(command, cwd=str(emsdk), capture_output=True, text=False, timeout=60,
                                                env={**os.environ, "PYTHONIOENCODING": "cp1251"})
-                    # Do not expose cmd.exe's locale-dependent diagnostics: on Windows
-                    # they may be OEM-encoded and become mojibake in the web UI.
-                    stdout = (probe.stdout or b"").decode("utf-8-sig", errors="replace").strip()
+                    raw_output = (probe.stdout or b"") + (probe.stderr or b"")
+                    stdout = _decode_process_output(raw_output).strip()
                     if probe.returncode == 0:
-                        first_line = next((line.strip() for line in stdout.splitlines() if line.strip()), "")
-                        result["emsdk"].update(ok=True, version=first_line[:160] if first_line else "Emscripten ready")
+                        version_line = next(
+                            (line.strip() for line in stdout.splitlines() if line.strip().startswith("emcc ")),
+                            ""
+                        )
+                        result["emsdk"].update(ok=True, version=version_line[:160] if version_line else "Emscripten ready")
                     else:
                         if probe.returncode == 21 or "EMSDK_ACTIVATION_FAILED" in stdout:
-                            reason = "emsdk_env.bat could not activate the SDK. Check that the SDK is installed correctly."
+                            reason = "emsdk_env.bat could not activate the SDK."
                         elif probe.returncode == 22 or "EMCC_NOT_FOUND" in stdout:
-                            reason = "emcc was not found after SDK activation. Check the Emscripten installation."
+                            reason = "emcc was not found after SDK activation."
                         else:
-                            reason = f"Emscripten check failed (exit code {probe.returncode}). Raw Windows console output was suppressed to avoid encoding corruption."
+                            reason = f"Emscripten check failed (exit code {probe.returncode})."
+                        if stdout:
+                            reason += " Output: " + stdout[-1200:]
+                        elif raw_output:
+                            reason += " Output bytes (hex): " + raw_output[:96].hex(" ")
                         result["emsdk"]["ok"] = False
                         result["emsdk"]["error"] = reason
                 except subprocess.TimeoutExpired:
