@@ -689,3 +689,85 @@ input[type="checkbox"] {
 .dependency-error { color:var(--danger); font-size:12px; margin-top:6px; overflow-wrap:anywhere; }
 @media (max-width:900px) { .dependency-row { grid-template-columns:120px 100px minmax(140px,1fr); } .dependency-detail,.dependency-actions { grid-column:3 / 4; } }
 @media (max-width:620px) { .dependency-row { grid-template-columns:1fr auto; gap:5px 8px; } .dependency-state { justify-self:end; } .dependency-path,.dependency-detail,.dependency-actions { grid-column:1 / -1; } }
+
+
+/* Final settings alignment and dependency panel cleanup */
+.dependency-section .dependency-heading h3 {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    line-height: 1.25;
+}
+.dependency-section .dependency-heading {
+    padding: 0 0 8px;
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--border-color);
+}
+.dependency-section .dependency-row:first-child {
+    border-top: 0;
+}
+.dependency-section .dependency-row-python .dependency-detail {
+    grid-column: 3 / 5;
+}
+.build-section {
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    gap: 8px;
+    background: rgba(0, 0, 0, .10);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+.build-section h3 {
+    margin: 0 0 2px;
+    padding: 0 0 8px;
+    border: 0;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-primary);
+}
+.build-section .field-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 2px 0;
+}
+.build-section .field-row label {
+    min-width: 0 !important;
+    max-width: none;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.35;
+}
+.build-section .field-row .folder-selector {
+    min-width: 0;
+    width: 100%;
+    display: flex;
+    gap: 6px;
+}
+.build-section .folder-selector .text-input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 34px;
+    padding: 6px 9px;
+    font-size: 12px;
+}
+.build-section .field-row .folder-selector .button {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 34px;
+    min-width: 36px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+}
+@media (max-width: 620px) {
+    .build-section .field-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+}

@@ -133,31 +133,52 @@ class ApiRouter(BaseRouter):
 
             env_script = emsdk / ("emsdk_env.bat" if os.name == "nt" else "emsdk_env.sh") if emsdk else None
             if emsdk and emsdk.is_dir() and env_script.is_file():
-                result["emsdk"].update(ok=True, version="SDK environment script found")
-                emcc_candidates = [
-                    emsdk / "upstream" / "emscripten" / ("emcc.bat" if os.name == "nt" else "emcc"),
-                    emsdk / "upstream" / "emscripten" / "emcc",
-                ]
-                emcc = next((p for p in emcc_candidates if p.is_file()), None)
-                if emcc:
-                    try:
-                        if os.name == "nt":
-                            command = ['cmd.exe', '/d', '/c', f'call "{env_script}" >nul && call "{emcc}" --version']
-                        else:
-                            command = [str(emcc), "--version"]
-                        probe = subprocess.run(command, cwd=str(emsdk), capture_output=True, text=False, timeout=30)
-                        output = (probe.stdout or probe.stderr or b"").decode("utf-8-sig", errors="replace").strip()
-                        if probe.returncode == 0:
-                            result["emsdk"]["version"] = output.splitlines()[0][:160] if output else "Emscripten ready"
-                        else:
-                            result["emsdk"]["ok"] = False
-                            result["emsdk"]["error"] = output[-1000:]
-                    except Exception as exc:
-                        result["emsdk"]["ok"] = False
-                        result["emsdk"]["error"] = str(exc)
+                if os.name == "nt":
+                    # Let emsdk_env.bat configure PATH, then resolve emcc from that environment.
+                    # Force an English/UTF-8 console code page and never expose localized cmd output.
+                    command_line = (
+                        f'chcp 65001>nul && call "{env_script}" >nul '
+                        '&& where emcc >nul && emcc --version'
+                    )
+                    command = ["cmd.exe", "/d", "/s", "/c", command_line]
                 else:
+                    command_line = f'. "{env_script}" >/dev/null 2>&1 && command -v emcc >/dev/null && emcc --version'
+                    command = ["/bin/sh", "-c", command_line]
+                try:
+                    probe = subprocess.run(
+                        command,
+                        cwd=str(emsdk),
+                        capture_output=True,
+                        text=False,
+                        timeout=45,
+                        env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "VSLANG": "1033"},
+                    )
+                    output_bytes = probe.stdout or probe.stderr or b""
+                    output = output_bytes.decode("utf-8", errors="replace").strip()
+                    if probe.returncode == 0:
+                        first_line = next((line.strip() for line in output.splitlines() if line.strip()), "")
+                        result["emsdk"].update(
+                            ok=True,
+                            version=first_line[:160] if first_line else "Emscripten ready",
+                        )
+                    else:
+                        result["emsdk"]["ok"] = False
+                        result["emsdk"]["error"] = (
+                            f"emsdk environment found, but emcc --version failed (exit code {probe.returncode})."
+                        )
+                except subprocess.TimeoutExpired:
                     result["emsdk"]["ok"] = False
-                    result["emsdk"]["error"] = "Emscripten compiler was not found in the SDK."
+                    result["emsdk"]["error"] = "Emscripten environment check timed out."
+                except Exception as exc:
+                    result["emsdk"]["ok"] = False
+                    result["emsdk"]["error"] = f"Emscripten check failed: {type(exc).__name__}."
+            else:
+                result["emsdk"]["ok"] = False
+                result["emsdk"]["error"] = (
+                    "emsdk_env.bat was not found in the selected folder."
+                    if os.name == "nt"
+                    else "emsdk_env.sh was not found in the selected folder."
+                )
 
             wasm_candidates = []
             if wasm_opt_value:
