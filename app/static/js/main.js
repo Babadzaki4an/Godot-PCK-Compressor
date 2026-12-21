@@ -79,6 +79,41 @@ document.addEventListener('DOMContentLoaded', () => {
     let toolsCheckRunning = false;
     let toolsCheckedOnce = false;
     const refreshToolsBtn = document.getElementById('refreshBuildToolsBtn');
+    const statusRoot = document.getElementById('buildToolsStatus');
+
+    async function copyDependencyHint(state) {
+        const hint = state?.dataset.tooltip;
+        if (!hint) return;
+        try {
+            await navigator.clipboard.writeText(hint);
+        } catch (_) {
+            const field = document.createElement('textarea');
+            field.value = hint;
+            field.setAttribute('readonly', '');
+            field.style.position = 'fixed';
+            field.style.opacity = '0';
+            document.body.appendChild(field);
+            field.select();
+            document.execCommand('copy');
+            field.remove();
+        }
+        state.dataset.copied = 'true';
+        window.setTimeout(() => delete state.dataset.copied, 1200);
+    }
+
+    if (statusRoot) {
+        statusRoot.addEventListener('click', (event) => {
+            const state = event.target.closest('.dependency-state');
+            if (state) copyDependencyHint(state);
+        });
+        statusRoot.addEventListener('keydown', (event) => {
+            const state = event.target.closest('.dependency-state');
+            if (state && (event.key === 'Enter' || event.key === ' ')) {
+                event.preventDefault();
+                copyDependencyHint(state);
+            }
+        });
+    }
 
     async function checkBuildTools(force = false) {
         const statusRoot = document.getElementById('buildToolsStatus');
