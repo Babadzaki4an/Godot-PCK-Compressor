@@ -46,10 +46,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const buildProfileSelect = document.getElementById('buildProfileSelect');
 
     const customDir = () => (localStorage.getItem('app:customBuildScript') || '').trim();
+    const savedBuildProfile = () => localStorage.getItem('app:selectedBuildProfile') || '';
+    const savedCustomScript = () => localStorage.getItem('app:selectedCustomScript') || '';
     const loadProfileOptions = async () => {
         const path = customDir();
         const select = customScriptSelect;
         if (!select) return;
+        const previousSelection = select.value || savedCustomScript();
         select.innerHTML = '';
         const empty = document.createElement('option');
         empty.value = '';
@@ -67,6 +70,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     select.appendChild(option);
                 });
             }
+            if (Array.from(select.options).some((option) => option.value === previousSelection)) {
+                select.value = previousSelection;
+            }
         } catch (error) {
             console.error('Failed to load custom.py profiles:', error);
         }
@@ -75,6 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loadBuildProfileOptions = async () => {
         if (!buildProfileSelect) return;
         const path = savedPath('gdbuildProfilesPath');
+        const previousSelection = buildProfileSelect.value || savedBuildProfile();
         buildProfileSelect.innerHTML = '';
         const empty = document.createElement('option');
         empty.value = '';
@@ -92,10 +99,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     buildProfileSelect.appendChild(option);
                 });
             }
+            if (Array.from(buildProfileSelect.options).some((option) => option.value === previousSelection)) {
+                buildProfileSelect.value = previousSelection;
+            }
         } catch (error) {
             console.error('Failed to load build profiles:', error);
         }
     };
+
+    customScriptSelect?.addEventListener('change', () => {
+        localStorage.setItem('app:selectedCustomScript', customScriptSelect.value);
+    });
+    buildProfileSelect?.addEventListener('change', () => {
+        localStorage.setItem('app:selectedBuildProfile', buildProfileSelect.value);
+    });
 
     const loadExistingCustomFiles = async () => {
         const path = customDir();
@@ -204,37 +221,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const statusEl = document.getElementById('engineBuildStatus');
     const logEl = document.getElementById('engineBuildLog');
     const resultEl = document.getElementById('engineBuildResult');
-    const copyLogBtn = document.getElementById('copyEngineBuildLogBtn');
-
-    copyLogBtn?.addEventListener('click', async () => {
-        const content = [logEl?.textContent, resultEl?.textContent]
-            .filter((value) => value && value.trim())
-            .join('\n');
-        if (!content) {
-            showToast(t('build_log_empty'), 'error', 2500);
-            return;
-        }
-
-        try {
-            if (navigator.clipboard?.writeText) {
-                await navigator.clipboard.writeText(content);
-            } else {
-                const temporaryInput = document.createElement('textarea');
-                temporaryInput.value = content;
-                temporaryInput.style.position = 'fixed';
-                temporaryInput.style.opacity = '0';
-                document.body.appendChild(temporaryInput);
-                temporaryInput.select();
-                const copied = document.execCommand('copy');
-                temporaryInput.remove();
-                if (!copied) throw new Error('Clipboard copy is unavailable');
-            }
-            showToast(t('build_log_copied'), 'success', 2500);
-        } catch (error) {
-            console.error('Failed to copy build log:', error);
-            showToast(t('build_log_copy_failed'), 'error', 3000);
-        }
-    });
     let activeJobId = null;
     let logOffset = 0;
     let pollHandle = null;
