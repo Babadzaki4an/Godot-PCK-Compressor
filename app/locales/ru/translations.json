@@ -338,5 +338,7 @@
     "settings_tools_install_progress": "Ход установки",
     "settings_tools_install_godot": "Загрузить / обновить исходники",
     "settings_tools_install_emsdk": "Установить Emscripten SDK",
-    "settings_tools_install_wasm": "Установить Binaryen / wasm-opt"
+    "settings_tools_install_wasm": "Установить Binaryen / wasm-opt",
+    "install_success_toast": "Компонент успешно установлен.",
+    "install_start_failed": "Не удалось запустить установку."
 }
