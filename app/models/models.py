@@ -44,7 +44,6 @@ class EngineBuildRequest(BaseModel):
     """Параметры сборки WebAssembly-шаблона Godot."""
     source_path: str
     emsdk_path: str
-    scons_path: str = ""
     target: str = "template_release"
     jobs: int = 4
     build_profile_name: str = ""
