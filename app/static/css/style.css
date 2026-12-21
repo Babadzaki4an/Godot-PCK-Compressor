@@ -783,25 +783,14 @@ input[type="checkbox"] {
 }
 
 
-/* Dependency status tooltip: visible on hover and keyboard focus. */
+/* Dependency status tooltip; copy remains available by clicking the status. */
 #buildToolsStatus .dependency-state {
     position: relative;
     display: inline-block;
     cursor: pointer;
     outline-offset: 3px;
 }
-#buildToolsStatus .dependency-state::before {
-    content: " ⧉";
-    display: inline-block;
-    margin-left: 3px;
-    font-size: 11px;
-    opacity: .7;
-}
-#buildToolsStatus .dependency-state[data-copied="true"]::before {
-    content: " ✓";
-    color: var(--success);
-    opacity: 1;
-}
+#buildToolsStatus .dependency-state::before { content: none !important; }
 #buildToolsStatus .dependency-state::after {
     content: attr(data-tooltip);
     position: absolute;
@@ -833,6 +822,15 @@ input[type="checkbox"] {
     visibility: visible;
     transform: translateY(0);
 }
-
-/* Dependency rows intentionally show only name, status and folder selector. */
-#buildToolsStatus .dependency-detail { display: none !important; }
+.install-tool-btn {
+    display:inline-flex; align-items:center; justify-content:center;
+    flex:0 0 32px; width:32px; height:32px; padding:0;
+    border:1px solid var(--border-color); border-radius:5px;
+    background:var(--btn-bg); color:var(--text-primary); cursor:pointer;
+}
+.install-tool-btn:hover:not(:disabled) { background:var(--btn-hover); }
+.install-tool-btn:disabled { opacity:.45; cursor:wait; }
+.dependency-install-progress { margin-top:9px; }
+.dependency-install-message { color:var(--text-muted); font-size:12px; margin-bottom:5px; overflow-wrap:anywhere; }
+.dependency-progress-track { height:5px; background:var(--input-bg); border-radius:4px; overflow:hidden; }
+#dependencyProgressFill { height:100%; width:0; background:var(--accent); transition:width .2s ease; }
