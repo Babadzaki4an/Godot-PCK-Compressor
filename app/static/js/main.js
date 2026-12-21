@@ -242,6 +242,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     const parts = message.split('|');
                     return (window.i18n?.t('install_downloading', 'Downloading') || 'Downloading') + ' ' + parts[1] + ' / ' + parts[2] + ' MB';
                 }
+                if (message.startsWith('install_godot_fetch|')) {
+                    const percent = message.split('|')[1] || '0';
+                    return (window.i18n?.t('install_godot_fetch', 'Receiving Godot source objects') || 'Receiving Godot source objects') + ' · ' + percent + '%';
+                }
                 return window.i18n?.t(message, message);
             };
             if (installMessage) installMessage.textContent = translateInstallMessage('install_preparing');
