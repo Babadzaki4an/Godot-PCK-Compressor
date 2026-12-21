@@ -181,6 +181,9 @@
 }
 
 .build-log-panel {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
     overflow: hidden;
     border: 1px solid var(--border, #444);
     border-radius: 6px;
@@ -219,8 +222,10 @@
 }
 
 .build-log {
-    min-height: 220px;
-    max-height: 420px;
+    box-sizing: border-box;
+    height: 300px;
+    min-height: 0;
+    max-height: 300px;
     overflow: auto;
     margin: 0;
     padding: 12px;
@@ -391,4 +396,21 @@
         flex-direction: column;
         gap: 6px;
     }
+}
+
+
+/* The build console has a fixed viewport; new output scrolls inside it. */
+.build-log {
+    overflow-x: hidden;
+    overflow-y: auto;
+    contain: layout paint;
+}
+.build-progress > span {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.build-engine-panel,
+.build-log-panel {
+    min-width: 0;
 }
