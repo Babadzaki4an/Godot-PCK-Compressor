@@ -1011,3 +1011,34 @@ input[type="checkbox"] {
     cursor: help;
 }
 .dependency-progress-track { height: 6px; }
+
+
+.dependency-install-message { position: relative; }
+.dependency-install-message[data-tooltip]:not([data-tooltip=""])::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    z-index: 1100;
+    left: 0;
+    bottom: calc(100% + 8px);
+    width: max-content;
+    max-width: min(520px, 78vw);
+    padding: 9px 11px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background: var(--card-bg, #252733);
+    color: var(--text-primary);
+    box-shadow: 0 6px 22px rgba(0,0,0,.3);
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.45;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .12s ease, visibility .12s ease;
+}
+.dependency-install-message[data-tooltip]:not([data-tooltip=""]):hover::after {
+    opacity: 1;
+    visibility: visible;
+}
