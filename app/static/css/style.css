@@ -864,7 +864,7 @@ input[type="checkbox"] {
     100% { transform:translateX(310%); }
 }
 
-/* Godot source controls: one clean sequence — path, version, browse, download. */
+/* Godot source controls: path, version, browse, reset and download stay on one row. */
 .dependency-row.godot-source-row {
     grid-template-columns: 145px 90px minmax(0, 1fr);
     align-items: center;
@@ -872,10 +872,10 @@ input[type="checkbox"] {
 }
 .dependency-row.godot-source-row > .dependency-name,
 .dependency-row.godot-source-row > .dependency-state {
-    align-self: start;
-    padding-top: 9px;
+    align-self: center;
+    padding-top: 0;
 }
-.godot-source-panel {
+.dependency-row.godot-source-row .godot-source-panel {
     grid-column: 3;
     grid-row: 1;
     display: grid;
@@ -883,30 +883,34 @@ input[type="checkbox"] {
     gap: 5px;
     min-width: 0;
     width: 100%;
+    margin: 0;
 }
-.godot-source-controls {
+.dependency-row.godot-source-row .godot-source-controls {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(112px, 142px) 34px 34px;
+    grid-template-columns: minmax(0, 1fr) 92px repeat(3, 34px);
     align-items: center;
     gap: 6px;
     min-width: 0;
     width: 100%;
 }
-.godot-source-controls > .text-input {
+.dependency-row.godot-source-row .godot-source-controls > .text-input {
     width: 100%;
     min-width: 0;
     height: 34px;
     padding: 5px 9px;
     font-size: 12px;
 }
-.godot-source-controls select.text-input {
+.dependency-row.godot-source-row .godot-source-controls select.text-input {
     cursor: pointer;
+    padding-left: 6px;
+    padding-right: 18px;
 }
-.godot-source-controls .path-pick-btn,
-.godot-source-controls .install-tool-btn {
+.dependency-row.godot-source-row .godot-source-controls .path-pick-btn,
+.dependency-row.godot-source-row .godot-source-controls .path-reset-btn,
+.dependency-row.godot-source-row .godot-source-controls .install-tool-btn {
     width: 34px;
-    height: 34px;
     min-width: 34px;
+    height: 34px;
 }
 .godot-source-current {
     min-height: 14px;
@@ -923,14 +927,16 @@ input[type="checkbox"] {
         grid-template-columns: 112px 72px minmax(0, 1fr);
         column-gap: 8px;
     }
-    .godot-source-controls {
-        grid-template-columns: minmax(0, 1fr) minmax(104px, 126px) 32px 32px;
+    .dependency-row.godot-source-row .godot-source-controls {
+        grid-template-columns: minmax(0, 1fr) 82px repeat(3, 32px);
         gap: 5px;
     }
-    .godot-source-controls .path-pick-btn,
-    .godot-source-controls .install-tool-btn {
+    .dependency-row.godot-source-row .godot-source-controls .path-pick-btn,
+    .dependency-row.godot-source-row .godot-source-controls .path-reset-btn,
+    .dependency-row.godot-source-row .godot-source-controls .install-tool-btn {
         width: 32px;
         min-width: 32px;
+        height: 32px;
     }
 }
 @media (max-width: 620px) {
@@ -941,54 +947,37 @@ input[type="checkbox"] {
     .dependency-row.godot-source-row > .dependency-name,
     .dependency-row.godot-source-row > .dependency-state {
         grid-row: 1;
-        padding-top: 0;
     }
     .dependency-row.godot-source-row .godot-source-panel {
         grid-column: 1 / -1;
         grid-row: 2;
     }
-    .godot-source-controls {
-        grid-template-columns: minmax(0, 1fr) minmax(104px, 126px) 32px 32px;
+    .dependency-row.godot-source-row .godot-source-controls {
+        grid-template-columns: minmax(0, 1fr) 82px repeat(3, 32px);
     }
 }
 
-/* Give the source path most of the row; keep the version selector compact. */
-.dependency-row.godot-source-row { grid-template-columns: 112px 72px minmax(0, 1fr); }
-.dependency-row.godot-source-row .godot-source-panel { min-width: 0; width: 100%; margin: 0; }
-.dependency-row.godot-source-row .godot-source-controls {
-    width: 100%; min-width: 0;
-    grid-template-columns: minmax(0, 1fr) 92px 34px 34px;
+/* Consistent inner spacing for every row in the path-settings section. */
+.build-section > .field-row {
+    align-items: center;
+    gap: 16px;
+    margin: 0 16px 14px;
+}
+.build-section > .field-row:first-of-type {
+    margin-top: 16px;
+}
+.build-section > .field-row:last-child {
+    margin-bottom: 16px;
+}
+.build-section > .field-row > label {
+    margin: 0;
+    line-height: 1.4;
+}
+.build-section .folder-selector {
+    flex: 1;
+    min-width: 0;
     gap: 6px;
 }
-.dependency-row.godot-source-row .godot-source-controls > .text-input:first-child { min-width: 0; width: 100%; }
-.dependency-row.godot-source-row .godot-source-controls select.text-input {
-    width: 100%; min-width: 0; padding-left: 6px; padding-right: 18px;
-}
-.build-wasm-opt-toggle {
-    display: inline-flex; align-items: center; gap: 8px;
-    margin: 4px 0 12px; color: var(--text-secondary);
-    font-size: 13px; cursor: pointer;
-}
-.build-wasm-opt-toggle input { width: 15px; height: 15px; accent-color: var(--accent); }
-@media (max-width: 900px) {
-    .dependency-row.godot-source-row { grid-template-columns: 104px 68px minmax(0, 1fr); }
-    .dependency-row.godot-source-row .godot-source-controls { grid-template-columns: minmax(0, 1fr) 86px 32px 32px; }
-}
-@media (max-width: 620px) {
-    .dependency-row.godot-source-row { grid-template-columns: minmax(0, 1fr) auto; }
-    .dependency-row.godot-source-row .godot-source-controls { grid-template-columns: minmax(0, 1fr) 86px 32px 32px; }
-}
-
-
-/* Align Godot controls with the same columns used by every dependency row. */
-.dependency-row.godot-source-row { grid-template-columns:145px 90px minmax(0,1fr); column-gap:12px; }
-.dependency-row.godot-source-row > .dependency-name,.dependency-row.godot-source-row > .dependency-state { align-self:center; padding-top:0; }
-.dependency-row.godot-source-row .godot-source-panel { grid-column:3; grid-row:1; min-width:0; width:100%; margin:0; }
-.dependency-row.godot-source-row .godot-source-controls { display:grid; grid-template-columns:minmax(0,1fr) 92px 34px 34px; width:100%; min-width:0; gap:6px; }
-@media(max-width:900px){.dependency-row.godot-source-row{grid-template-columns:120px 90px minmax(0,1fr)}.dependency-row.godot-source-row .godot-source-controls{grid-template-columns:minmax(0,1fr) 86px 32px 32px}}
-@media(max-width:620px){.dependency-row.godot-source-row{grid-template-columns:1fr auto}.dependency-row.godot-source-row .godot-source-panel{grid-column:1/-1;grid-row:2}.dependency-row.godot-source-row .godot-source-controls{grid-template-columns:minmax(0,1fr) 86px 32px 32px}}
-
-
 /* Keep the installer card compact and prevent layout jumps as status text changes. */
 .dependency-install-progress {
     min-height: 76px;
