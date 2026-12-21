@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 
 
-GODOT_SOURCE_URL = "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/godot-4.8-stable.tar.xz"
+GODOT_SOURCE_URL = "https://github.com/godotengine/godot/archive/refs/tags/4.8-stable.tar.gz"
 EMSDK_ZIP_URL = "https://codeload.github.com/emscripten-core/emsdk/zip/refs/heads/main"
 GITHUB_HEADERS = {"User-Agent": "Godot-PCK-Compressor", "Accept": "application/vnd.github+json"}
 
@@ -103,7 +103,7 @@ class InstallJob:
         self.update("Downloading Godot 4.8 source archive", 1)
         self._download(GODOT_SOURCE_URL, archive_path)
         self.update("Extracting Godot source", 50)
-        with tarfile.open(archive_path, "r:xz") as archive:
+        with tarfile.open(archive_path, "r:gz") as archive:
             self._safe_tar_extract(archive, self.destination)
         candidates = [p for p in self.destination.iterdir() if p.is_dir() and (p / "SConstruct").is_file()]
         if not candidates and (self.destination / "SConstruct").is_file():
