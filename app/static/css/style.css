@@ -784,17 +784,15 @@ input[type="checkbox"] {
 }
 
 
-/* Dependency status tooltip; copy remains available by clicking the status. */
-#buildToolsStatus .dependency-state,
+/* One reusable tooltip for dependency states, including installer progress. */
+.dependency-state,
 .dependency-install-message {
     position: relative;
     display: inline-block;
     cursor: pointer;
     outline-offset: 3px;
 }
-#buildToolsStatus .dependency-state::before { content: none !important; }
-#buildToolsStatus .dependency-state::after,
-.dependency-install-message::after {
+.dependency-state::after {
     content: attr(data-tooltip);
     position: absolute;
     z-index: 1000;
@@ -819,10 +817,8 @@ input[type="checkbox"] {
     transform: translateY(3px);
     transition: opacity .12s ease, transform .12s ease, visibility .12s;
 }
-#buildToolsStatus .dependency-state:hover::after,
-#buildToolsStatus .dependency-state:focus-visible::after,
-.dependency-install-message:hover::after,
-.dependency-install-message:focus-visible::after {
+.dependency-state:hover::after,
+.dependency-state:focus-visible::after {
     opacity: 1;
     visibility: visible;
     transform: translateY(0);
