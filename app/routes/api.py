@@ -149,12 +149,6 @@ class ApiRouter(BaseRouter):
                         probe_output[-1200:] if probe_output
                         else f"SCons check exited with code {probe.returncode}."
                     )
-                else:
-                    result["scons"]["ok"] = False
-                    result["scons"]["error"] = (
-                        probe_output[-1200:] if probe_output
-                        else f"SCons check exited with code {probe.returncode}."
-                    )
             except Exception as exc:
                 result["scons"]["ok"] = False
                 result["scons"]["error"] = f"{type(exc).__name__}: {exc}"
