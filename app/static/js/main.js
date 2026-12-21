@@ -219,4 +219,5 @@ document.addEventListener('DOMContentLoaded', () => {
         if (toolsCheckedOnce) checkBuildTools();
     });
 
+    if (pages.settings?.classList.contains('active')) checkBuildTools();
 });
