@@ -108,12 +108,18 @@ class InstallJob:
                     break
                 output.write(chunk)
                 downloaded += len(chunk)
+                downloaded_mb = downloaded / (1024 * 1024)
                 if total:
+                    total_mb = max(1, total // (1024 * 1024))
                     percent = min(100, int(downloaded * 100 / total))
                     self.update(
-                        f"install_downloading|{downloaded // (1024 * 1024)}|{max(1, total // (1024 * 1024))}|{percent}",
+                        f"install_downloading|{downloaded_mb:.1f}|{total_mb}|{percent}",
                         min(45, int(downloaded * 45 / total))
                     )
+                else:
+                    # Some codeload responses are chunked and omit Content-Length.
+                    # Report real bytes received and let the UI show indeterminate progress.
+                    self.update(f"install_downloading|{downloaded_mb:.1f}|?|")
         if not target.is_file() or target.stat().st_size == 0:
             raise RuntimeError("The downloaded archive is empty.")
 
@@ -317,7 +323,7 @@ class InstallJob:
                 command, cwd=self.destination, shell=(os.name == "nt"),
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1",
-                     "EMSDK_PROGRESS": "1", "CI": "1"},
+                     "EMSDK_PROGRESS": "1"},
                 bufsize=0
             )
             with self.process_lock:
