@@ -485,3 +485,13 @@ class ToolInstaller:
         with cls._lock:
             job = cls._jobs.get(job_id)
         return job.snapshot() if job else None
+
+    @classmethod
+    def cancel(cls, job_id: str):
+        with cls._lock:
+            job = cls._jobs.get(job_id)
+        if not job:
+            return None
+        if job.status in ("starting", "running"):
+            job.cancel()
+        return job.snapshot()
