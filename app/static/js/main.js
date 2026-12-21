@@ -28,10 +28,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     menuItems.forEach(item => {
-        item.addEventListener('click', () => {\n            switchPage(item.dataset.page);\n            if (item.dataset.page === 'settings') checkBuildTools();\n        });
+        item.addEventListener('click', () => {
+            switchPage(item.dataset.page);
+            if (item.dataset.page === 'settings') checkBuildTools();
+        });
     });
 
-    if (document.getElementById('page-settings')?.classList.contains('active')) checkBuildTools();\n\n    // Активируем пункт меню для начальной страницы
+    if (document.getElementById('page-settings')?.classList.contains('active')) checkBuildTools();
+
+    // Активируем пункт меню для начальной страницы
     const activePage = document.querySelector('.page.active');
     if (activePage) {
         menuItems.forEach(item => {
