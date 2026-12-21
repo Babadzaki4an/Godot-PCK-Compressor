@@ -328,3 +328,67 @@
     outline-offset:2px;
 }
 .group-reset-btn i { font-size:10px; }
+
+
+/* Engine build settings use the same disclosure component as Compression. */
+.build-engine-settings {
+    margin: 0;
+}
+.build-engine-settings .collapsible-header {
+    align-items: center;
+}
+.build-engine-settings .collapsible-header h2 {
+    flex: 1;
+    min-width: 0;
+}
+.build-engine-settings .collapsible-content {
+    margin-top: 12px;
+}
+
+/* SCons does not expose a dependable total-task count, so show honest indeterminate progress. */
+.build-progress {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+.build-progress-track {
+    flex: 1;
+    min-width: 80px;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--border, var(--border-color));
+}
+#engineBuildProgressFill {
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transition: width .25s ease;
+}
+.build-progress.is-active #engineBuildProgressFill {
+    width: 34%;
+    animation: engine-build-progress 1.35s ease-in-out infinite;
+}
+.build-progress.is-complete #engineBuildProgressFill {
+    background: #36b37e;
+    animation: none;
+}
+.build-progress.is-error #engineBuildProgressFill {
+    background: #e05252;
+    animation: none;
+}
+@keyframes engine-build-progress {
+    from { transform: translateX(-115%); }
+    to { transform: translateX(310%); }
+}
+@media (max-width: 640px) {
+    .build-progress {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 6px;
+    }
+}
