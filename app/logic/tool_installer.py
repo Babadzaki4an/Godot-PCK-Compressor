@@ -316,7 +316,8 @@ class InstallJob:
             process = subprocess.Popen(
                 command, cwd=self.destination, shell=(os.name == "nt"),
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
+                env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1",
+                     "EMSDK_PROGRESS": "1", "CI": "1"},
                 bufsize=0
             )
             with self.process_lock:
