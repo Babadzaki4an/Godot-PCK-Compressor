@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import locale
 import os
+import unicodedata
 from functools import lru_cache
 
 
@@ -65,15 +66,25 @@ def decode_process_output(data: bytes | bytearray | memoryview | str | None,
 
     candidates = ("utf-8",) + _system_encodings() + ("cp866", "cp1251")
     seen: set[str] = set()
+    decoded: list[tuple[int, str]] = []
     for encoding in candidates:
         key = encoding.lower().replace("_", "-")
         if key in seen:
             continue
         seen.add(key)
         try:
-            return raw.decode(encoding, errors="strict")
+            text = raw.decode(encoding, errors="strict")
         except (UnicodeDecodeError, LookupError):
             continue
+        # Several legacy Windows code pages can decode the same byte sequence.
+        # Prefer natural text over a technically valid but visibly garbled decode.
+        cyrillic = sum("\\u0400" <= char <= "\\u052f" for char in text)
+        letters = sum(char.isalpha() for char in text)
+        box_drawing = sum("\\u2500" <= char <= "\\u259f" for char in text)
+        controls = sum(unicodedata.category(char) == "Cc" and char not in "\\r\\n\\t" for char in text)
+        decoded.append((cyrillic * 3 + letters - box_drawing * 5 - controls * 10, text))
+    if decoded:
+        return max(decoded, key=lambda item: item[0])[1]
 
     # Last resort: retain readable text and replace only undecodable bytes.
     for encoding in candidates:
