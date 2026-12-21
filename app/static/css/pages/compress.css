@@ -263,3 +263,11 @@
 .settings-collapsible > .collapsible-content.open {
     max-height: 1200px;
 }
+
+/* Disclosure controls remain visible on narrow layouts. */
+.collapsible-block .toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+}
