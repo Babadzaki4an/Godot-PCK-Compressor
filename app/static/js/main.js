@@ -319,7 +319,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         installMessage.dataset.tooltip = state.message || '';
                     }
                     const emsdkLiveStep = typeof state.message === 'string' && state.message.startsWith('install_emsdk_step|');
-                    if (installPercent) installPercent.textContent = (state.progress || 0) + '%';
+                    if (installPercent) {
+                        const downloadParts = typeof state.message === 'string' && state.message.startsWith('install_downloading|')
+                            ? state.message.split('|') : null;
+                        const reportedPercent = downloadParts?.[3];
+                        installPercent.textContent = reportedPercent !== undefined
+                            ? reportedPercent + '%' : (state.progress || 0) + '%';
+                    }
                     const progressTrack = installFill?.parentElement;
                     if (progressTrack) progressTrack.classList.toggle('is-indeterminate', emsdkLiveStep && !emsdkHasPercent);
                     if (installFill) installFill.style.width = (state.progress || 0) + '%';
