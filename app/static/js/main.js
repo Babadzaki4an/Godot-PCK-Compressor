@@ -182,6 +182,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    ['engineSrcPath', 'emsdkPath', 'wasmOptPath'].forEach((id) => {
+        const input = document.getElementById(id);
+        input?.addEventListener('change', () => {
+            toolsCheckedOnce = false;
+            checkBuildTools(true);
+        });
+    });
+
     if (refreshToolsBtn) refreshToolsBtn.addEventListener('click', () => checkBuildTools(true));
 
 
@@ -313,12 +321,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 activeInstallJobId = job.id;
                 let state = job;
                 while (state.status === 'starting' || state.status === 'running') {
-                    if (installMessage) {
-                        installMessage.textContent = translateInstallMessage(state.message);
-                        installMessage.title = state.message || '';
-                        installMessage.dataset.tooltip = state.message || '';
-                    }
                     const emsdkLiveStep = typeof state.message === 'string' && state.message.startsWith('install_emsdk_step|');
+                    const emsdkStepOutput = emsdkLiveStep ? state.message.split('|').slice(2).join('|') : '';
+                    const emsdkHasPercent = /(?<!\\d)\\d{1,3}%/.test(emsdkStepOutput);
+                    if (installMessage) {
+                        const translatedMessage = translateInstallMessage(state.message);
+                        installMessage.textContent = translatedMessage;
+                        installMessage.title = translatedMessage;
+                        installMessage.dataset.tooltip = [translatedMessage, emsdkStepOutput].filter(Boolean).join(' · ');
+                        installMessage.setAttribute('tabindex', '0');
+                    }
                     if (installPercent) {
                         const downloadParts = typeof state.message === 'string' && state.message.startsWith('install_downloading|')
                             ? state.message.split('|') : null;
