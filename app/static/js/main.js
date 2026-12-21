@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
         about: document.getElementById('page-about')
     };
 
-    let toolsCheckRunning = false;\n    let toolsCheckedOnce = false;\n\n    function switchPage(pageId) {
+    function switchPage(pageId) {
         Object.values(pages).forEach(p => p.classList.remove('active'));
         if (pages[pageId]) pages[pageId].classList.add('active');
         menuItems.forEach(item => {
@@ -28,10 +28,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     menuItems.forEach(item => {
-        item.addEventListener('click', () => switchPage(item.dataset.page));
+        item.addEventListener('click', () => {\n            switchPage(item.dataset.page);\n            if (item.dataset.page === 'settings') checkBuildTools();\n        });
     });
 
-    // Активируем пункт меню для начальной страницы
+    if (document.getElementById('page-settings')?.classList.contains('active')) checkBuildTools();\n\n    // Активируем пункт меню для начальной страницы
     const activePage = document.querySelector('.page.active');
     if (activePage) {
         menuItems.forEach(item => {
@@ -68,6 +68,70 @@ document.addEventListener('DOMContentLoaded', () => {
         { btnId: 'selectCustomScriptBtn', inputId: 'customBuildScript', type: 'folder' },
         { btnId: 'selectGdbuildBtn', inputId: 'gdbuildProfilesPath', type: 'folder' },
     ];
+
+
+    // Build-tools checks are deliberately initialized only after the page becomes interactive.
+    let toolsCheckRunning = false;
+    let toolsCheckedOnce = false;
+    const refreshToolsBtn = document.getElementById('refreshBuildToolsBtn');
+
+    async function checkBuildTools(force = false) {
+        const statusRoot = document.getElementById('buildToolsStatus');
+        if (!statusRoot || toolsCheckRunning || (toolsCheckedOnce && !force)) return;
+        toolsCheckRunning = true;
+        if (refreshToolsBtn) {
+            refreshToolsBtn.disabled = true;
+            refreshToolsBtn.classList.add('is-loading');
+        }
+        statusRoot.querySelectorAll('.dependency-state').forEach(state => {
+            state.textContent = 'Проверка…';
+            state.dataset.state = 'checking';
+        });
+        const payload = {
+            source_path: document.getElementById('engineSrcPath')?.value || '',
+            emsdk_path: document.getElementById('emsdkPath')?.value || '',
+            wasm_opt_path: document.getElementById('wasmOptPath')?.value || ''
+        };
+        try {
+            const response = await fetch('/api/check-build-tools', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const data = await response.json();
+            const tools = data.tools || {};
+            const labels = { python: 'Python', scons: 'SCons', godot: 'Godot', emsdk: 'Emscripten', wasm_opt: 'wasm-opt' };
+            Object.entries(tools).forEach(([key, item]) => {
+                const row = statusRoot.querySelector('[data-tool="' + key + '"]');
+                if (!row) return;
+                const state = row.querySelector('.dependency-state');
+                const detail = row.querySelector('.dependency-detail');
+                if (state) {
+                    state.textContent = item.ok ? 'Готово' : 'Не найдено';
+                    state.dataset.state = item.ok ? 'ready' : 'missing';
+                }
+                if (detail) {
+                    const value = [item.version, item.path, item.error].filter(Boolean).join(' · ');
+                    detail.textContent = value || (labels[key] || key);
+                }
+            });
+            toolsCheckedOnce = true;
+            const error = document.getElementById('buildToolsError');
+            if (error) { error.hidden = true; error.textContent = ''; }
+        } catch (error) {
+            const box = document.getElementById('buildToolsError');
+            if (box) { box.hidden = false; box.textContent = 'Не удалось проверить инструменты: ' + error.message; }
+        } finally {
+            toolsCheckRunning = false;
+            if (refreshToolsBtn) {
+                refreshToolsBtn.disabled = false;
+                refreshToolsBtn.classList.remove('is-loading');
+            }
+        }
+    }
+
+    if (refreshToolsBtn) refreshToolsBtn.addEventListener('click', () => checkBuildTools(true));
 
     pathSelectors.forEach(({ btnId, inputId, type, filter }) => {
         const btn = document.getElementById(btnId);

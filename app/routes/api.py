@@ -116,10 +116,11 @@ class ApiRouter(BaseRouter):
             try:
                 probe = subprocess.run(
                     [sys.executable, "-c", "import SCons; print(SCons.__version__)"],
-                    capture_output=True, text=True, timeout=15
+                    capture_output=True, text=False, timeout=15
                 )
+                probe_output = (probe.stdout or probe.stderr or b"").decode("utf-8-sig", errors="replace").strip()
                 if probe.returncode == 0:
-                    result["scons"].update(ok=True, version=probe.stdout.strip())
+                    result["scons"].update(ok=True, version=probe_output)
                 else:
                     result["scons"]["error"] = "SCons is not installed in the application's Python environment."
             except Exception as exc:
@@ -131,8 +132,13 @@ class ApiRouter(BaseRouter):
                 if version_file.is_file():
                     result["godot"]["version"] = "Godot source tree (version.py found)"
 
-            env_script = emsdk / ("emsdk_env.bat" if os.name == "nt" else "emsdk_env.sh") if emsdk else None
-            if emsdk and emsdk.is_dir() and env_script.is_file():
+            env_name = "emsdk_env.bat" if os.name == "nt" else "emsdk_env.sh"
+            env_script = None
+            if emsdk and emsdk.is_dir():
+                # Accept the SDK root or a common nested emscripten directory.
+                env_candidates = [emsdk / env_name, emsdk / "emscripten" / env_name]
+                env_script = next((candidate for candidate in env_candidates if candidate.is_file()), None)
+            if env_script is not None:
                 if os.name == "nt":
                     # Let emsdk_env.bat configure PATH, then resolve emcc from that environment.
                     # Force an English/UTF-8 console code page and never expose localized cmd output.
