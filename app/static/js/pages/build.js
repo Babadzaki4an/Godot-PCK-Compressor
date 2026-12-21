@@ -246,6 +246,26 @@ document.addEventListener('DOMContentLoaded', () => {
     let logOffset = 0;
     let pollHandle = null;
     let outputDir = '';
+    let detectedProgress = null;
+
+    const readConsoleProgress = (line) => {
+        const percentMatch = line.match(/\b(\d{1,3})\s*%/);
+        const counterMatch = line.match(/\[\s*(\d+)\s*\/\s*(\d+)\s*\]/);
+        let percent = null;
+        if (percentMatch) {
+            percent = Math.min(100, Number(percentMatch[1]));
+        } else if (counterMatch && Number(counterMatch[2]) > 0) {
+            percent = Math.min(100, Math.round(Number(counterMatch[1]) / Number(counterMatch[2]) * 100));
+        }
+        if (percent === null || !Number.isFinite(percent)) return;
+        detectedProgress = { percent, label: line.trim().slice(0, 100) };
+        if (buildProgress && buildProgressFill && buildProgressText) {
+            buildProgress.classList.remove('is-active');
+            buildProgressFill.style.width = `${percent}%`;
+            buildProgressText.textContent = `${percent}%`;
+            buildProgressText.title = line.trim();
+        }
+    };
 
     const savedPath = (key) => (localStorage.getItem(`app:${key}`) || '').trim();
     window.addEventListener('build-path-reset', (event) => {
@@ -269,7 +289,7 @@ document.addEventListener('DOMContentLoaded', () => {
         buildProgress.classList.toggle('is-active', active);
         buildProgress.classList.toggle('is-complete', state === 'success');
         buildProgress.classList.toggle('is-error', state === 'error' || state === 'stopped');
-        buildProgressFill.style.width = state === 'success' ? '100%' : (active ? '34%' : '0%');
+        buildProgressFill.style.width = state === 'success' ? '100%' : (detectedProgress && state === 'running' ? `${detectedProgress.percent}%` : (active ? '34%' : '0%'));
         const labels = {
             idle: 'build_status_idle',
             starting: 'build_status_starting',
@@ -278,7 +298,8 @@ document.addEventListener('DOMContentLoaded', () => {
             error: 'build_status_error',
             stopped: 'build_status_stopped',
         };
-        buildProgressText.textContent = t(labels[state] || labels.idle);
+        buildProgressText.textContent = state === 'success' ? '100%' : (detectedProgress && state === 'running' ? `${detectedProgress.percent}%` : t(labels[state] || labels.idle));
+        if (state !== 'running') buildProgressText.removeAttribute('title');
     };
 
     const setBuildStatus = (state) => {
@@ -302,6 +323,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await response.json();
             if (!response.ok) throw new Error(data.detail || 'build_status_failed');
             if (data.logs?.length) {
+                data.logs.forEach(readConsoleProgress);
                 logEl.textContent += data.logs.join('\n') + '\n';
                 logEl.scrollTop = logEl.scrollHeight;
             }
@@ -344,6 +366,8 @@ document.addEventListener('DOMContentLoaded', () => {
         logEl.textContent = '';
         resultEl.textContent = '';
         logOffset = 0;
+        detectedProgress = null;
+        buildProgressText?.removeAttribute('title');
         setBuildStatus('starting');
         try {
             const response = await fetch('/build/run-build', {
