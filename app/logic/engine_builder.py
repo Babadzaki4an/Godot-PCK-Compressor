@@ -6,7 +6,6 @@ import subprocess
 import sys
 import ctypes
 import locale
-import tempfile
 import threading
 import uuid
 from collections import deque
@@ -105,28 +104,11 @@ class BuildJob:
             env_script = self.emsdk / "emsdk_env.bat"
             if not env_script.is_file():
                 raise RuntimeError(f"emsdk_env.bat not found: {env_script}")
-            # Run activation from a temporary batch wrapper. Passing a compound
-            # command directly to cmd.exe /c is fragile when paths contain spaces.
-            wrapper_path = None
-            try:
-                fd, wrapper_name = tempfile.mkstemp(
-                    prefix="godot_emsdk_", suffix=".bat", dir=str(self.source)
-                )
-                wrapper_path = Path(wrapper_name)
-                with os.fdopen(fd, "w", encoding="utf-8", newline="\\r\\n") as wrapper:
-                    wrapper.write("@echo off\\r\\n")
-                    wrapper.write(f'call "{env_script}" >nul\\r\\n')
-                    wrapper.write("if errorlevel 1 exit /b %errorlevel%\\r\\n")
-                    wrapper.write("set\\r\\n")
-
-                command_line = f'cmd.exe /d /c ""{wrapper_path}""'
-                result = subprocess.run(
-                    command_line, cwd=self.source, capture_output=True, timeout=60
-                )
-            finally:
-                if wrapper_path and wrapper_path.exists():
-                    wrapper_path.unlink()
-
+            command = f'"call "{env_script}" >nul && set"'
+            result = subprocess.run(
+                ["cmd.exe", "/d", "/s", "/c", command],
+                cwd=self.source, capture_output=True, timeout=60
+            )
             if result.returncode:
                 error = self._decode_output(result.stderr).strip()
                 raise RuntimeError(error or "Failed to activate Emscripten")
