@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -108,6 +109,31 @@ class InstallJob:
             raise RuntimeError(output[-3500:] or f"git {' '.join(args)} failed with exit code {result.returncode}")
         return (result.stdout or b"").decode("utf-8-sig", errors="replace").strip(), output
 
+    def _git_fetch_with_progress(self, tag: str):
+        command = ["git", "-C", str(self.destination), "fetch", "--depth", "1",
+                   "--progress", "origin", "tag", tag]
+        process = subprocess.Popen(
+            command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            bufsize=0
+        )
+        output = bytearray()
+        last_percent = -1
+        while True:
+            chunk = process.stdout.read(4096)
+            if not chunk:
+                break
+            output.extend(chunk)
+            for match in re.findall(rb"(\d{1,3})%", chunk):
+                percent = min(100, int(match))
+                if percent != last_percent:
+                    last_percent = percent
+                    self.update(f"install_godot_fetch|{percent}", 10 + int(percent * 0.76))
+        return_code = process.wait(timeout=1800)
+        decoded = bytes(output).decode("utf-8-sig", errors="replace").strip()
+        if return_code:
+            raise RuntimeError(decoded[-3500:] or f"git fetch failed with exit code {return_code}")
+
     def _install_godot(self, work: Path):
         if not self.version or len(self.version) > 80 or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-" for ch in self.version):
             raise RuntimeError("Invalid Godot version/tag.")
@@ -122,8 +148,9 @@ class InstallJob:
             changes, _ = self._git("-C", str(self.destination), "status", "--porcelain", timeout=20)
             if changes:
                 raise RuntimeError("Godot source folder has local changes. Commit or stash them before switching versions; nothing was overwritten.")
-            self.update("install_godot_update", 8)
-            self._git("-C", str(self.destination), "fetch", "--depth", "1", "origin", "tag", self.version, timeout=1800)
+            self.update("install_godot_update", 5)
+            self._git_fetch_with_progress(self.version)
+            self.update("install_godot_checkout", 90)
             self._git("-C", str(self.destination), "checkout", "--detach", self.version, timeout=120)
             action = "updated"
         else:
@@ -146,7 +173,11 @@ class InstallJob:
         self.update("install_godot_done", 100)
 
     def _install_scons(self):
-        env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+        # Match the sanitized interpreter environment used by the build runner.
+        env = os.environ.copy()
+        for variable in ("PYTHONHOME", "PYTHONPATH", "PYTHONEXECUTABLE", "PYTHONUSERBASE"):
+            env.pop(variable, None)
+        env.update({"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "PIP_USER": "false"})
         self.update("install_scons_check_pip", 5)
         pip_check = subprocess.run([sys.executable, "-m", "pip", "--version"],
                                    capture_output=True, timeout=30, env=env)
@@ -158,7 +189,7 @@ class InstallJob:
             if bootstrap.returncode:
                 raise RuntimeError("pip is unavailable and Python ensurepip could not install it: " + bootstrap_output[-2500:])
         self.update("install_scons_downloading", 25)
-        command = [sys.executable, "-m", "pip", "install", "--upgrade",
+        command = [sys.executable, "-m", "pip", "install", "--upgrade", "--no-user",
                    "--disable-pip-version-check", "--no-input", "SCons>=4.4,<5"]
         result = subprocess.run(command, capture_output=True, timeout=900, env=env)
         output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
@@ -169,7 +200,7 @@ class InstallJob:
                                 capture_output=True, timeout=30, env=env)
         verified = ((verify.stdout or b"") + (verify.stderr or b"")).decode("utf-8-sig", errors="replace").strip()
         if verify.returncode:
-            raise RuntimeError("SCons installation could not be verified: " + verified[-2500:])
+            raise RuntimeError("SCons installation completed, but the build Python cannot import it: " + verified[-2500:])
         self.result_path = sys.executable
         self.update("install_scons_done", 100)
 
