@@ -222,7 +222,7 @@ class InstallJob:
             "--no-input", "--no-warn-script-location", "SCons>=4.4,<5"
         ]
         result = subprocess.run(command, capture_output=True, timeout=900, env=env)
-        output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
+        output = decode_process_output((result.stdout or b"") + (result.stderr or b""))
         if result.returncode:
             raise RuntimeError("pip could not install SCons into the app package directory: " + (output[-3500:] or f"exit code {result.returncode}"))
 
