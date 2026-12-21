@@ -304,7 +304,7 @@
     "settings_tools_title": "Godot build tools check",
     "settings_tools_hint": "Tools are checked automatically when you open Settings. Downloads are never started automatically.",
     "settings_tools_refresh": "Check tools again",
-    "settings_tool_python": "Python / SCons",
+    "settings_tool_python": "Python",
     "settings_tool_godot": "Godot source",
     "settings_tool_emsdk": "Emscripten SDK",
     "settings_tools_checking": "Checking…",
