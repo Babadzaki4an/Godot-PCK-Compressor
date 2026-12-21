@@ -15,8 +15,7 @@ from pathlib import Path
 
 class BuildJob:
     def __init__(self, source: Path, emsdk: Path, target: str, jobs: int,
-                 build_profile: Path, custom_script: Path | None, wasm_opt: Path | None,
-                 scons_path: Path | None):
+                 build_profile: Path, custom_script: Path | None, wasm_opt: Path | None ):
         self.id = uuid.uuid4().hex
         self.source = source
         self.emsdk = emsdk
@@ -25,7 +24,6 @@ class BuildJob:
         self.build_profile = build_profile
         self.custom_script = custom_script
         self.wasm_opt = wasm_opt
-        self.scons_path = scons_path
         self.status = "starting"
         self.return_code = None
         self.error = ""
@@ -194,8 +192,6 @@ class BuildJob:
                 build_env.pop(variable, None)
             build_env["PYTHONIOENCODING"] = "utf-8"
             build_env["PYTHONUTF8"] = "1"
-            if self.scons_path:
-                build_env["PYTHONPATH"] = str(self.scons_path)
 
             scons_check = subprocess.run(
                 [sys.executable, "-m", "SCons", "--version"],
@@ -284,7 +280,7 @@ class EngineBuilder:
     def start(cls, source_path: str, emsdk_path: str, target: str,
               jobs: int, build_profile_name: str = "", profile_dir: str = "",
               custom_script_name: str = "", custom_dir: str = "",
-              wasm_opt_path: str = "", scons_path: str = ""):
+              wasm_opt_path: str = ""):
         source = Path(source_path).expanduser().resolve()
         emsdk = Path(emsdk_path).expanduser().resolve()
 
@@ -326,10 +322,7 @@ class EngineBuilder:
         with cls._lock:
             if cls._job and cls._job.status in ("starting", "running"):
                 raise RuntimeError("build_already_running")
-            scons_folder = Path(scons_path).expanduser().resolve() if scons_path else None
-            if scons_folder and not scons_folder.is_dir():
-                raise ValueError("build_invalid_scons_path")
-            job = BuildJob(source, emsdk, target, jobs, build_profile, custom_script, wasm_opt, scons_folder)
+            job = BuildJob(source, emsdk, target, jobs, build_profile, custom_script, wasm_opt)
             cls._job = job
             job.start()
             return job.snapshot()
