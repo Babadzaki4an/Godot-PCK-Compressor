@@ -417,7 +417,7 @@ class InstallJob:
             platform_name = "x86_64-macos" if sys.maxsize > 2**32 else "arm64-macos"
         else:
             platform_name = "x86_64-linux" if sys.maxsize > 2**32 else "aarch64-linux"
-        asset_name = f"binaryen-version_{version}-{platform_name}.tar.gz"
+        asset_name = f"binaryen-{tag}-{platform_name}.tar.gz"
         asset_url = f"https://github.com/WebAssembly/binaryen/releases/download/{tag}/{asset_name}"
         archive_path = self.destination.parent / (asset_name + ".download")
         try:
