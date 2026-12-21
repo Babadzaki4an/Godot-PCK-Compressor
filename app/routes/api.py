@@ -115,11 +115,16 @@ class ApiRouter(BaseRouter):
             }
             try:
                 # Match the exact interpreter/module command used by the build.
+                scons_env = os.environ.copy()
+                for variable in ("PYTHONHOME", "PYTHONPATH", "PYTHONEXECUTABLE", "PYTHONUSERBASE"):
+                    scons_env.pop(variable, None)
+                scons_env["PYTHONIOENCODING"] = "utf-8"
+                scons_env["PYTHONUTF8"] = "1"
                 probe = subprocess.run(
                     [sys.executable, "-m", "SCons", "--version"],
                     cwd=str(source) if source and source.is_dir() else None,
                     capture_output=True, text=False, timeout=30,
-                    env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+                    env=scons_env
                 )
                 probe_output = ((probe.stdout or b"") + (probe.stderr or b"")).decode(
                     "utf-8-sig", errors="replace"

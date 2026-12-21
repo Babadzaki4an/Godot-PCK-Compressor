@@ -120,13 +120,16 @@ class BuildJob:
                 wrapper_path = Path(wrapper_name)
                 with os.fdopen(fd, "w", encoding="utf-8", newline="") as wrapper:
                     wrapper.write("@echo off\r\n")
-                    wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul\r\n')
+                    wrapper.write("chcp 65001 >nul\r\n")
+                    wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\r\n')
                     wrapper.write("if errorlevel 1 exit /b %errorlevel%\r\n")
                     wrapper.write("set\r\n")
 
                 command_line = f'cmd.exe /d /c ""{wrapper_path}""'
                 wrapper_env = os.environ.copy()
                 wrapper_env["GODOT_EMSDK_ENV_SCRIPT"] = str(env_script)
+                wrapper_env["VSLANG"] = "1033"
+                wrapper_env["PYTHONUTF8"] = "1"
                 result = subprocess.run(
                     command_line, cwd=self.source, env=wrapper_env,
                     capture_output=True, timeout=60
@@ -174,9 +177,19 @@ class BuildJob:
                 return
 
             env = self._load_emsdk_environment()
+
+            # emsdk may prepend its own Python-related variables. Those can make
+            # the app's virtualenv Python unable to import its installed SCons.
+            # Keep all Emscripten PATH/SDK variables, but isolate Python itself.
+            build_env = env.copy()
+            for variable in ("PYTHONHOME", "PYTHONPATH", "PYTHONEXECUTABLE", "PYTHONUSERBASE"):
+                build_env.pop(variable, None)
+            build_env["PYTHONIOENCODING"] = "utf-8"
+            build_env["PYTHONUTF8"] = "1"
+
             scons_check = subprocess.run(
                 [sys.executable, "-m", "SCons", "--version"],
-                cwd=self.source, env=env, capture_output=True, timeout=30
+                cwd=self.source, env=build_env, capture_output=True, timeout=30
             )
             scons_output = self._decode_output(scons_check.stdout + scons_check.stderr).strip()
             if scons_check.returncode or "No module named SCons" in scons_output:
@@ -220,7 +233,7 @@ class BuildJob:
             self.status = "running"
 
             self.process = subprocess.Popen(
-                args, cwd=self.source, env=env,
+                args, cwd=self.source, env=build_env,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 bufsize=0,
                 creationflags=(subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0),
