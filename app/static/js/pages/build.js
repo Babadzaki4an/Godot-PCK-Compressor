@@ -286,7 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const setBuildProgress = (state) => {
         if (!buildProgress || !buildProgressFill || !buildProgressText) return;
         const active = state === 'starting' || state === 'running';
-        buildProgress.classList.toggle('is-active', active);
+        buildProgress.classList.toggle('is-active', active && !detectedProgress);
         buildProgress.classList.toggle('is-complete', state === 'success');
         buildProgress.classList.toggle('is-error', state === 'error' || state === 'stopped');
         buildProgressFill.style.width = state === 'success' ? '100%' : (detectedProgress && state === 'running' ? `${detectedProgress.percent}%` : (active ? '34%' : '0%'));
