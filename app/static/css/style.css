@@ -685,6 +685,7 @@ input[type="checkbox"] {
 .path-pick-btn:hover { background:var(--btn-hover); }
 .dependency-name { color:var(--text-primary); font-size:13px; font-weight:600; }
 .dependency-state { font-size:12px; color:var(--warning); white-space:nowrap; }
+.dependency-state[data-state="idle"] { color:var(--text-muted); }
 .dependency-state[data-state="ready"] { color:var(--success); }
 .dependency-state[data-state="missing"] { color:var(--danger); }
 .dependency-detail { grid-column:3; color:var(--text-muted); font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
