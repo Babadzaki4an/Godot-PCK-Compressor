@@ -281,6 +281,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     const percent = message.split('|')[1] || '0';
                     return (window.i18n?.t('install_godot_fetch', 'Receiving Godot source objects') || 'Receiving Godot source objects') + ' · ' + percent + '%';
                 }
+                if (message.startsWith('install_emsdk_step|')) {
+                    const parts = message.split('|');
+                    const stepLabels = {
+                        update: window.i18n?.t('install_emsdk_update', 'Checking and updating emsdk'),
+                        install: window.i18n?.t('install_emsdk_install', 'Downloading and installing SDK components'),
+                        activate: window.i18n?.t('install_emsdk_activate', 'Activating Emscripten SDK')
+                    };
+                    const label = stepLabels[parts[1]] || 'Installing Emscripten SDK';
+                    const detail = parts.slice(2).join('|').trim();
+                    return detail ? label + ': ' + detail : label + '…';
+                }
                 return window.i18n?.t(message, message);
             };
             if (installMessage) installMessage.textContent = translateInstallMessage('install_preparing');
