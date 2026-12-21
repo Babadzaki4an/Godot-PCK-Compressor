@@ -51,56 +51,6 @@
     animation: tabFadeIn 0.2s ease forwards;
 }
 
-.group-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 16px;
-    border-bottom: 1px solid var(--border, #444);
-    padding-bottom: 8px;
-}
-
-.group-tab {
-    padding: 6px 14px;
-    border: 1px solid var(--border, #444);
-    border-radius: 4px;
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-    font-size: 13px;
-    transition: background 0.15s ease, color 0.15s ease;
-}
-
-.group-tab.active {
-    background: var(--accent);
-    color: #fff;
-    border-color: var(--accent);
-}
-
-.subgroup-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-bottom: 12px;
-}
-
-.subgroup-tab {
-    padding: 4px 10px;
-    border: 1px solid var(--border, #444);
-    border-radius: 4px;
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-    font-size: 12px;
-    transition: background 0.15s ease, color 0.15s ease;
-}
-
-.subgroup-tab.active {
-    background: var(--text-muted);
-    color: var(--bg-app, #1e1e2e);
-    border-color: var(--text-muted);
-}
-
 .file-selector-row {
     display: flex;
     align-items: flex-end;
