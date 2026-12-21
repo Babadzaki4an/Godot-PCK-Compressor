@@ -301,8 +301,4 @@
     "build_custom_script_label": "Скрипт custom.py (необязательно)",
     "build_profile_required": "Сначала выберите файл профиля сборки (.build или .gdbuild).",
     "build_invalid_build_profile": "Файл профиля сборки не найден или имеет неподдерживаемое расширение.",
-    "build_log_copy": "Копировать",
-    "build_log_copied": "Журнал сборки скопирован",
-    "build_log_empty": "Журнал пока пуст",
-    "build_log_copy_failed": "Не удалось скопировать журнал сборки"
 }
