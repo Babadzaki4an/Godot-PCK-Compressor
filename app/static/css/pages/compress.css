@@ -271,3 +271,16 @@
     justify-content: center;
     flex: 0 0 auto;
 }
+
+
+.collapsible-header.is-clickable {
+    cursor: pointer;
+}
+.collapsible-header.is-clickable:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+.collapsible-header.is-clickable .toggle-btn {
+    cursor: pointer;
+}
