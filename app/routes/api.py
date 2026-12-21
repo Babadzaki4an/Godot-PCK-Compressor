@@ -4,7 +4,10 @@ from .router_base import BaseRouter
 from app.models import CheckProjectRequest, Translation
 from app.resources import ResourceManager
 import os
-from fastapi import HTTPException
+import sys
+import subprocess
+from pathlib import Path
+from fastapi import HTTPException, Body
 
 
 
@@ -93,6 +96,99 @@ class ApiRouter(BaseRouter):
                 return {"ok": False, "error": "open folder failed"}
             except Exception as e:
                 return {"ok": False, "error": str(e)}
+
+
+
+        @self.post("/check-build-tools")
+        async def check_build_tools(payload: dict = Body(default={})):
+            source = Path(str(payload.get("source_path") or "")).expanduser()
+            emsdk = Path(str(payload.get("emsdk_path") or "")).expanduser()
+            wasm_opt_value = str(payload.get("wasm_opt_path") or "").strip()
+            result = {
+                "python": {"ok": sys.version_info >= (3, 10), "version": sys.version.split()[0], "path": sys.executable},
+                "scons": {"ok": False, "version": "", "path": sys.executable},
+                "godot": {"ok": False, "version": "", "path": str(source) if str(source) else ""},
+                "emsdk": {"ok": False, "version": "", "path": str(emsdk) if str(emsdk) else ""},
+                "wasm_opt": {"ok": False, "version": "", "path": ""},
+            }
+            try:
+                probe = subprocess.run(
+                    [sys.executable, "-c", "import SCons; print(SCons.__version__)"],
+                    capture_output=True, text=True, timeout=15
+                )
+                if probe.returncode == 0:
+                    result["scons"].update(ok=True, version=probe.stdout.strip())
+                else:
+                    result["scons"]["error"] = "SCons is not installed in the application's Python environment."
+            except Exception as exc:
+                result["scons"]["error"] = str(exc)
+
+            if source.is_dir() and (source / "SConstruct").is_file():
+                result["godot"].update(ok=True, version="SConstruct found")
+                version_file = source / "version.py"
+                if version_file.is_file():
+                    result["godot"]["version"] = "Godot source tree (version.py found)"
+
+            env_script = emsdk / ("emsdk_env.bat" if os.name == "nt" else "emsdk_env.sh")
+            if emsdk.is_dir() and env_script.is_file():
+                result["emsdk"].update(ok=True, version="SDK environment script found")
+                emcc_candidates = [
+                    emsdk / "upstream" / "emscripten" / ("emcc.bat" if os.name == "nt" else "emcc"),
+                    emsdk / "upstream" / "emscripten" / "emcc",
+                ]
+                emcc = next((p for p in emcc_candidates if p.is_file()), None)
+                if emcc:
+                    try:
+                        if os.name == "nt":
+                            command = ['cmd.exe', '/d', '/c', f'""{emcc}"" --version']
+                        else:
+                            command = [str(emcc), "--version"]
+                        probe = subprocess.run(command, cwd=str(emsdk), capture_output=True, text=True, timeout=30)
+                        if probe.returncode == 0:
+                            result["emsdk"]["version"] = (probe.stdout or probe.stderr).splitlines()[0][:160]
+                        else:
+                            result["emsdk"]["ok"] = False
+                            result["emsdk"]["error"] = (probe.stderr or probe.stdout).strip()[-1000:]
+                    except Exception as exc:
+                        result["emsdk"]["ok"] = False
+                        result["emsdk"]["error"] = str(exc)
+                else:
+                    result["emsdk"]["ok"] = False
+                    result["emsdk"]["error"] = "Emscripten compiler was not found in the SDK."
+
+            wasm_candidates = []
+            if wasm_opt_value:
+                selected = Path(wasm_opt_value).expanduser()
+                wasm_candidates.append(selected / ("wasm-opt.exe" if os.name == "nt" else "wasm-opt") if selected.is_dir() else selected)
+            if emsdk.is_dir():
+                wasm_candidates.append(emsdk / "upstream" / "bin" / ("wasm-opt.exe" if os.name == "nt" else "wasm-opt"))
+            wasm = next((p for p in wasm_candidates if p.is_file()), None)
+            if wasm:
+                try:
+                    probe = subprocess.run([str(wasm), "--version"], capture_output=True, text=True, timeout=15)
+                    if probe.returncode == 0:
+                        result["wasm_opt"].update(ok=True, version=(probe.stdout or probe.stderr).strip().splitlines()[0][:160], path=str(wasm))
+                    else:
+                        result["wasm_opt"]["error"] = (probe.stderr or probe.stdout).strip()[-1000:]
+                        result["wasm_opt"]["path"] = str(wasm)
+                except Exception as exc:
+                    result["wasm_opt"]["error"] = str(exc)
+            elif wasm_opt_value:
+                result["wasm_opt"]["error"] = "wasm-opt executable was not found at the selected path."
+            return {"ok": True, "tools": result, "python_executable": sys.executable}
+
+        @self.post("/install-scons")
+        async def install_scons():
+            try:
+                result = subprocess.run(
+                    [sys.executable, "-m", "pip", "install", "SCons>=4.4,<5"],
+                    capture_output=True, text=True, timeout=600
+                )
+                if result.returncode != 0:
+                    raise HTTPException(status_code=500, detail=(result.stderr or result.stdout)[-3000:])
+                return {"ok": True, "python_executable": sys.executable, "output": result.stdout[-2000:]}
+            except subprocess.TimeoutExpired:
+                raise HTTPException(status_code=504, detail="SCons installation timed out.")
 
         @self.post("/get-translation")
         async def get_translation(request: Translation):

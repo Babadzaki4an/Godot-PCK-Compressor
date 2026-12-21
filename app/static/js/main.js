@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
         about: document.getElementById('page-about')
     };
 
-    function switchPage(pageId) {
+    let toolsCheckRunning = false;\n    let toolsCheckedOnce = false;\n\n    function switchPage(pageId) {
         Object.values(pages).forEach(p => p.classList.remove('active'));
         if (pages[pageId]) pages[pageId].classList.add('active');
         menuItems.forEach(item => {
