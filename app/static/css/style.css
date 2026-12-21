@@ -787,8 +787,20 @@ input[type="checkbox"] {
 #buildToolsStatus .dependency-state {
     position: relative;
     display: inline-block;
-    cursor: help;
+    cursor: pointer;
     outline-offset: 3px;
+}
+#buildToolsStatus .dependency-state::before {
+    content: " ⧉";
+    display: inline-block;
+    margin-left: 3px;
+    font-size: 11px;
+    opacity: .7;
+}
+#buildToolsStatus .dependency-state[data-copied="true"]::before {
+    content: " ✓";
+    color: var(--success);
+    opacity: 1;
 }
 #buildToolsStatus .dependency-state::after {
     content: attr(data-tooltip);
