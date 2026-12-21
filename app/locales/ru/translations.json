@@ -353,5 +353,8 @@
     "install_emsdk_title": "Установка Emscripten SDK",
     "settings_wasm_opt_folder": "Папка Binaryen / wasm-opt",
     "settings_wasm_opt_browse": "Выбрать папку Binaryen",
-    "install_wasm_done": "Binaryen / wasm-opt готов"
+    "install_wasm_done": "Binaryen / wasm-opt готов",
+    "install_cancel": "Отменить установку",
+    "install_cancelled": "Установка отменена",
+    "install_cancel_requested": "Отмена установки…"
 }
