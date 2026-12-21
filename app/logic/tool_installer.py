@@ -250,6 +250,9 @@ class InstallJob:
             raise RuntimeError("pip could not install SCons into the app package directory: " + (output[-3500:] or f"exit code {result.returncode}"))
 
         self.update("install_scons_verifying", 88)
+        managed_scons = package_dir / "SCons" / "__init__.py"
+        if not managed_scons.is_file():
+            raise RuntimeError(f"Managed SCons package is missing from {package_dir}; an unrelated global SCons installation is not sufficient.")
         verify_code = "import sys; sys.path.insert(0, %r); import SCons; print(SCons.__version__)" % str(package_dir)
         verify = subprocess.run(
             [sys.executable, "-c", verify_code],
@@ -392,28 +395,30 @@ class InstallJob:
                 f"The selected Binaryen folder is not empty and does not contain {executable}: {self.destination}"
             )
         self.update("install_wasm_lookup", 2)
-        # Resolve the latest release through GitHub's normal redirect instead of
-        # the unauthenticated REST API, which is frequently rate-limited (403).
+        # GitHub's release HTML loads asset links dynamically, so scraping hrefs
+        # from /releases/latest is unreliable. Binaryen uses predictable asset names.
         release_page = urllib.request.Request(
             "https://github.com/WebAssembly/binaryen/releases/latest",
             headers={"User-Agent": "Mozilla/5.0 Godot-PCK-Compressor"}
         )
         with urllib.request.urlopen(release_page, timeout=30) as response:
-            page = response.read().decode("utf-8", errors="replace")
             release_url = response.geturl()
-        tag = release_url.rstrip("/").rsplit("/", 1)[-1]
-        system = "windows" if os.name == "nt" else ("macos" if sys.platform == "darwin" else "linux")
-        asset_links = re.findall(r'href="(/WebAssembly/binaryen/releases/download/[^"]+)"', page)
-        candidates = []
-        for link in asset_links:
-            name = urllib.parse.unquote(link.rsplit("/", 1)[-1])
-            lower = name.lower()
-            if (system in lower and ("x86_64" in lower or "amd64" in lower)
-                    and lower.endswith((".zip", ".tar.gz", ".tgz"))):
-                candidates.append((name, "https://github.com" + link))
-        if not candidates:
-            raise RuntimeError(f"No Binaryen {system} x86_64 release archive was found on the latest release page.")
-        asset_name, asset_url = candidates[0]
+        tag_match = re.search(r"/tag/(version_\d+(?:\.[A-Za-z0-9._-]+)?)", release_url)
+        if not tag_match:
+            raise RuntimeError(f"Could not determine the latest Binaryen release tag from: {release_url}")
+        tag = tag_match.group(1)
+        version_match = re.match(r"version_(\d+)", tag)
+        if not version_match:
+            raise RuntimeError(f"Unrecognized Binaryen release tag: {tag}")
+        version = version_match.group(1)
+        if os.name == "nt":
+            platform_name = "x86_64-windows"
+        elif sys.platform == "darwin":
+            platform_name = "x86_64-macos" if sys.maxsize > 2**32 else "arm64-macos"
+        else:
+            platform_name = "x86_64-linux" if sys.maxsize > 2**32 else "aarch64-linux"
+        asset_name = f"binaryen-version_{version}-{platform_name}.tar.gz"
+        asset_url = f"https://github.com/WebAssembly/binaryen/releases/download/{tag}/{asset_name}"
         archive_path = self.destination.parent / (asset_name + ".download")
         try:
             self.update(f"Downloading Binaryen {tag}", 5)
