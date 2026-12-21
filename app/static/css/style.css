@@ -834,3 +834,16 @@ input[type="checkbox"] {
 .dependency-install-message { color:var(--text-muted); font-size:12px; margin-bottom:5px; overflow-wrap:anywhere; }
 .dependency-progress-track { height:5px; background:var(--input-bg); border-radius:4px; overflow:hidden; }
 #dependencyProgressFill { height:100%; width:0; background:var(--accent); transition:width .2s ease; }
+
+/* Godot source version selector sits inline with the destination folder. */
+.godot-source-controls #godotSourceVersion {
+    flex: 0 0 112px;
+    width: 112px;
+    max-width: 112px;
+    height: 32px;
+    padding: 4px 6px;
+    font-size: 12px;
+}
+.dependency-row[data-tool="scons"] .dependency-actions {
+    grid-column: 3;
+}
