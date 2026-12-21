@@ -308,7 +308,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 let state = job;
                 while (state.status === 'starting' || state.status === 'running') {
                     if (installMessage) installMessage.textContent = translateInstallMessage(state.message);
-                    if (installPercent) installPercent.textContent = (state.progress || 0) + '%';
+                    const emsdkLiveStep = typeof state.message === 'string' && state.message.startsWith('install_emsdk_step|');
+                    const emsdkHasPercent = emsdkLiveStep && /\\d{1,3}%/.test(state.message);
+                    if (installPercent) installPercent.textContent = emsdkLiveStep && !emsdkHasPercent ? '…' : (state.progress || 0) + '%';
+                    const progressTrack = installFill?.parentElement;
+                    if (progressTrack) progressTrack.classList.toggle('is-indeterminate', emsdkLiveStep && !emsdkHasPercent);
                     if (installFill) installFill.style.width = (state.progress || 0) + '%';
                     await new Promise(resolve => window.setTimeout(resolve, 900));
                     const poll = await fetch('/api/install-tool/' + encodeURIComponent(job.id));
@@ -322,7 +326,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     input.value = state.result_path || destination;
                     input.dispatchEvent(new Event('input', { bubbles: true }));
                 }
-                if (installFill) installFill.style.width = '100%';
+                if (installFill) {
+                    installFill.style.width = '100%';
+                    installFill.parentElement?.classList.remove('is-indeterminate');
+                }
                 if (installMessage) installMessage.textContent = translateInstallMessage(state.message || 'install_done');
                 if (installPercent) installPercent.textContent = '100%';
                 showToast(window.i18n?.t('install_success_toast', 'Component installed successfully.') || 'Component installed successfully.', 'success', 3500);
