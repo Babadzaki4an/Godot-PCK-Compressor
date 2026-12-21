@@ -281,7 +281,7 @@ class InstallJob:
         for index, command in enumerate(commands):
             result = subprocess.run(command, cwd=self.destination, capture_output=True, timeout=2400,
                                     env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
-            output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
+            output = decode_process_output((result.stdout or b"") + (result.stderr or b""))
             if result.returncode:
                 raise RuntimeError(output[-3500:] or f"emsdk command failed with exit code {result.returncode}")
             progress = (60, 82, 96)[index]
