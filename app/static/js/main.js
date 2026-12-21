@@ -198,20 +198,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const godotSourcePath = document.getElementById('engineSrcPath');
     const godotSourceCurrent = document.getElementById('godotSourceCurrent');
     async function refreshGodotSourceVersion(selectCurrent = false) {
-        if (!godotSourcePath || !godotSourceCurrent) return;
+        if (!godotSourcePath) return;
         const selectedPath = godotSourcePath.value.trim();
-        console.info('[Godot source version] Requesting Python diagnostic; selected path:', selectedPath || '<empty>');
         try {
-            // Send even an empty path: the Python endpoint logs why detection cannot start.
+            // The Python endpoint owns diagnostics; this request is made even for an empty path.
             const response = await fetch('/api/godot-source-version?path=' + encodeURIComponent(selectedPath));
             const data = await response.json();
             if (!data.ok) {
-                godotSourceCurrent.textContent = data.description ||
-                    window.i18n?.t('settings_tools_current_version_unknown', 'In folder: not detected') ||
-                    'In folder: not detected';
+                if (godotSourceCurrent) {
+                    godotSourceCurrent.textContent = data.description ||
+                        window.i18n?.t('settings_tools_current_version_unknown', 'In folder: not detected') ||
+                        'In folder: not detected';
+                }
                 return;
             }
-            godotSourceCurrent.textContent = data.tag || data.description || '—';
+            if (godotSourceCurrent) godotSourceCurrent.textContent = data.tag || data.description || '—';
             if (selectCurrent && data.tag && godotVersionSelect) {
                 let currentOption = Array.from(godotVersionSelect.options).find(option => option.value === data.tag);
                 if (!currentOption) {
@@ -223,7 +224,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 godotVersionSelect.value = data.tag;
             }
         } catch (_) {
-            godotSourceCurrent.textContent = window.i18n?.t('settings_tools_current_version_unknown', 'In folder: not detected') || 'In folder: not detected';
+            if (godotSourceCurrent) {
+                godotSourceCurrent.textContent = window.i18n?.t('settings_tools_current_version_unknown', 'In folder: not detected') || 'In folder: not detected';
+            }
         }
     }
     godotSourcePath?.addEventListener('change', () => refreshGodotSourceVersion(true));
