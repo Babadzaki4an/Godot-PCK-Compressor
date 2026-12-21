@@ -123,8 +123,8 @@ class InstallJob:
             if changes:
                 raise RuntimeError("Godot source folder has local changes. Commit or stash them before switching versions; nothing was overwritten.")
             self.update(f"Updating existing Godot clone to {self.version}", 8)
-            self._git("-C", str(self.destination), "fetch", "--depth", "1", "origin", f"refs/tags/{self.version}", timeout=1800)
-            self._git("-C", str(self.destination), "checkout", "--detach", "FETCH_HEAD", timeout=120)
+            self._git("-C", str(self.destination), "fetch", "--depth", "1", "origin", "tag", self.version, timeout=1800)
+            self._git("-C", str(self.destination), "checkout", "--detach", self.version, timeout=120)
             action = "updated"
         else:
             self.update(f"Cloning Godot source tag {self.version}", 2)
