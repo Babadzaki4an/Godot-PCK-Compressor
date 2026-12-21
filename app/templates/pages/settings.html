@@ -12,14 +12,12 @@
 
 <details class="settings-group dependency-section settings-collapsible">
     <summary class="settings-collapse-heading">
-        <h3 data-i18n="settings_tools_title">Проверка инструментов сборки</h3>
-        <i class="fas fa-chevron-down settings-collapse-icon" aria-hidden="true"></i>
-    </summary>
-    <div class="dependency-heading">
         <button id="refreshBuildToolsBtn" class="button second-button refresh-tools-btn" type="button" data-i18n-title="settings_tools_refresh" title="Check again" aria-label="Check build tools again">
             <i class="fas fa-sync-alt"></i>
         </button>
-    </div>
+        <h3 data-i18n="settings_tools_title">Проверка инструментов сборки</h3>
+        <i class="fas fa-chevron-down settings-collapse-icon" aria-hidden="true"></i>
+    </summary>
     <div id="buildToolsStatus" aria-live="polite">
         <div class="dependency-row" data-tool="python"><div class="dependency-name" data-i18n="settings_tool_python">Python</div><div class="dependency-state" data-state="idle" data-i18n="settings_tools_not_checked">—</div><div class="dependency-actions"></div></div>
         <div class="dependency-row" data-tool="scons"><div class="dependency-name">SCons</div><div class="dependency-state" data-state="idle" data-i18n="settings_tools_not_checked">—</div><div class="dependency-actions"><button class="install-tool-btn" data-install-tool="scons" type="button" data-i18n-title="settings_tools_install_scons" title="Install SCons"><i class="fas fa-download"></i></button></div></div>
