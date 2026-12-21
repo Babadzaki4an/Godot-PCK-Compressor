@@ -300,5 +300,5 @@
     "build_build_profile_label": "Файл профиля сборки (.build / .gdbuild)",
     "build_custom_script_label": "Скрипт custom.py (необязательно)",
     "build_profile_required": "Сначала выберите файл профиля сборки (.build или .gdbuild).",
-    "build_invalid_build_profile": "Файл профиля сборки не найден или имеет неподдерживаемое расширение.",
+    "build_invalid_build_profile": "Файл профиля сборки не найден или имеет неподдерживаемое расширение."
 }
