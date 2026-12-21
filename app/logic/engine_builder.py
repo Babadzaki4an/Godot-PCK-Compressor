@@ -113,11 +113,11 @@ class BuildJob:
                     prefix="godot_emsdk_", suffix=".bat", dir=str(self.source)
                 )
                 wrapper_path = Path(wrapper_name)
-                with os.fdopen(fd, "w", encoding="utf-8", newline="\\r\\n") as wrapper:
-                    wrapper.write("@echo off\\r\\n")
+                with os.fdopen(fd, "w", encoding="utf-8", newline="") as wrapper:
+                    wrapper.write("@echo off\r\n")
                     wrapper.write(f'call "{env_script}" >nul\\r\\n')
-                    wrapper.write("if errorlevel 1 exit /b %errorlevel%\\r\\n")
-                    wrapper.write("set\\r\\n")
+                    wrapper.write("if errorlevel 1 exit /b %errorlevel%\r\n")
+                    wrapper.write("set\r\n")
 
                 command_line = f'cmd.exe /d /c ""{wrapper_path}""'
                 wrapper_env = os.environ.copy()
