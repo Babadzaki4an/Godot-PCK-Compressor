@@ -294,27 +294,47 @@ class InstallJob:
                 bufsize=0
             )
             output_tail = bytearray()
+            pending = bytearray()
             last_line = ""
             try:
+                # emsdk reports download progress with carriage returns as well as newlines.
                 while True:
-                    raw_line = process.stdout.readline()
-                    if not raw_line:
+                    chunk = process.stdout.read(1024)
+                    if not chunk:
                         if process.poll() is not None:
                             break
                         continue
-                    output_tail.extend(raw_line)
+                    output_tail.extend(chunk)
                     if len(output_tail) > 16000:
                         del output_tail[:-12000]
-                    line = decode_process_output(raw_line).strip()
-                    if not line:
-                        continue
-                    last_line = " ".join(line.split())[-220:]
-                    percentages = re.findall(r"(?<!\d)(\d{1,3})%", line)
+                    pending.extend(chunk)
+                    while b"\n" in pending or b"\r" in pending:
+                        positions = [p for p in (pending.find(b"\n"), pending.find(b"\r")) if p >= 0]
+                        split_at = min(positions)
+                        raw_line = bytes(pending[:split_at])
+                        del pending[:split_at + 1]
+                        line = decode_process_output(raw_line).strip()
+                        if not line:
+                            continue
+                        last_line = " ".join(line.split())[-220:]
+                        percentages = re.findall(r"(?<!\d)(\d{1,3})%", line)
+                        if percentages:
+                            percent = max(0, min(100, int(percentages[-1])))
+                            progress = start_progress + int((end_progress - start_progress) * percent / 100)
+                            self.update(f"install_emsdk_step|{step}|{last_line}", progress)
+                        else:
+                            self.update(f"install_emsdk_step|{step}|{last_line}")
+                    # Update even before a line terminator arrives.
+                    partial = decode_process_output(pending).strip()
+                    percentages = re.findall(r"(?<!\d)(\d{1,3})%", partial)
                     if percentages:
                         percent = max(0, min(100, int(percentages[-1])))
                         progress = start_progress + int((end_progress - start_progress) * percent / 100)
-                        self.update(f"install_emsdk_step|{step}|{last_line}", progress)
-                    else:
+                        self.update(f"install_emsdk_step|{step}|{' '.join(partial.split())[-220:]}", progress)
+                if pending:
+                    line = decode_process_output(pending).strip()
+                    if line:
+                        last_line = " ".join(line.split())[-220:]
                         self.update(f"install_emsdk_step|{step}|{last_line}")
                 return_code = process.wait(timeout=30)
             except Exception:
