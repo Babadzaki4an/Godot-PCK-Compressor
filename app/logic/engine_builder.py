@@ -134,6 +134,8 @@ class BuildJob:
                     key, value = item.split(b"=", 1)
                     env[os.fsdecode(key)] = os.fsdecode(value)
 
+        # Keep Python/SCons output deterministic even when Windows uses a legacy OEM code page.
+        env["PYTHONIOENCODING"] = "utf-8"
         if self.wasm_opt:
             env["PATH"] = str(self.wasm_opt.parent) + os.pathsep + env.get("PATH", "")
         return env
