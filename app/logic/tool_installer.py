@@ -146,22 +146,32 @@ class InstallJob:
         self.update(f"Godot {self.version} {action} ({commit[:12]})", 100)
 
     def _install_scons(self):
-        self.update("Installing SCons into the Python environment used by this app", 5)
+        env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+        self.update("install_scons_check_pip", 5)
+        pip_check = subprocess.run([sys.executable, "-m", "pip", "--version"],
+                                   capture_output=True, timeout=30, env=env)
+        if pip_check.returncode:
+            self.update("install_scons_bootstrap_pip", 12)
+            bootstrap = subprocess.run([sys.executable, "-m", "ensurepip", "--upgrade"],
+                                       capture_output=True, timeout=180, env=env)
+            bootstrap_output = ((bootstrap.stdout or b"") + (bootstrap.stderr or b"")).decode("utf-8-sig", errors="replace")
+            if bootstrap.returncode:
+                raise RuntimeError("pip is unavailable and Python ensurepip could not install it: " + bootstrap_output[-2500:])
+        self.update("install_scons_downloading", 25)
         command = [sys.executable, "-m", "pip", "install", "--upgrade",
-                   "--disable-pip-version-check", "SCons>=4.4,<5"]
-        result = subprocess.run(command, capture_output=True, timeout=600,
-                                env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+                   "--disable-pip-version-check", "--no-input", "SCons>=4.4,<5"]
+        result = subprocess.run(command, capture_output=True, timeout=900, env=env)
         output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
         if result.returncode:
-            raise RuntimeError(output[-3000:] or f"pip exited with code {result.returncode}")
-        verify_env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+            raise RuntimeError(output[-3500:] or f"pip exited with code {result.returncode}")
+        self.update("install_scons_verifying", 88)
         verify = subprocess.run([sys.executable, "-m", "SCons", "--version"],
-                                capture_output=True, timeout=30, env=verify_env)
+                                capture_output=True, timeout=30, env=env)
         verified = ((verify.stdout or b"") + (verify.stderr or b"")).decode("utf-8-sig", errors="replace").strip()
         if verify.returncode:
-            raise RuntimeError("SCons installation could not be verified: " + verified[-2000:])
+            raise RuntimeError("SCons installation could not be verified: " + verified[-2500:])
         self.result_path = sys.executable
-        self.update(verified or "SCons installed and verified", 100)
+        self.update("install_scons_done", 100)
 
     def _install_emsdk(self, work: Path):
         self._require_empty_or_create(self.destination)
