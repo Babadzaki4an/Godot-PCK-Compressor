@@ -227,6 +227,16 @@ document.addEventListener('DOMContentLoaded', () => {
     let outputDir = '';
 
     const savedPath = (key) => (localStorage.getItem(`app:${key}`) || '').trim();
+    window.addEventListener('build-path-reset', (event) => {
+        const inputId = event.detail?.inputId;
+        if (inputId === 'customBuildScript') {
+            loadExistingCustomFiles();
+            loadProfileOptions();
+        } else if (inputId === 'gdbuildProfilesPath') {
+            loadBuildProfileOptions();
+        }
+    });
+
     document.getElementById('tabEngineBtn')?.addEventListener('click', () => {
         loadBuildProfileOptions();
         loadProfileOptions();
