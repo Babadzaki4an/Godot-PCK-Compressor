@@ -662,21 +662,30 @@ input[type="checkbox"] {
     }
 }
 
-/* Build tools status panel */
-.dependency-section { background: rgba(0, 0, 0, 0.12); border: 1px solid var(--border-color); border-radius: 8px; }
-.dependency-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.dependency-heading h3 { flex: 1; }
-.refresh-tools-btn { width: 38px; height: 38px; min-width: 38px !important; border-radius: 50%; padding: 0 !important; }
-.refresh-tools-btn.is-loading i { animation: tools-spin 0.8s linear infinite; }
-@keyframes tools-spin { to { transform: rotate(360deg); } }
-.dependency-hint { color: var(--text-muted); font-size: 13px; margin: 0 0 8px; }
-.dependency-row { display: grid; grid-template-columns: minmax(130px, 190px) minmax(90px, 130px) minmax(180px, 1fr) auto; gap: 10px; align-items: center; padding: 11px 0; border-top: 1px solid var(--border-color); }
-.dependency-name { color: var(--text-primary); font-size: 14px; font-weight: 600; }
-.dependency-state { font-size: 13px; color: var(--warning); }
-.dependency-state[data-state="ready"] { color: var(--success); }
-.dependency-state[data-state="missing"] { color: var(--danger); }
-.dependency-detail { color: var(--text-muted); font-size: 12px; overflow-wrap: anywhere; }
-.dependency-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
-.dependency-download-link { font-size: 12px; white-space: nowrap; }
-.dependency-error { color: var(--danger); font-size: 13px; margin-top: 8px; overflow-wrap: anywhere; }
-@media (max-width: 850px) { .dependency-row { grid-template-columns: 1fr 1fr; } .dependency-detail { grid-column: 1 / -1; } .dependency-actions { grid-column: 1 / -1; } }
+
+/* Compact build-tools panel */
+.dependency-section { padding:10px 14px; margin-bottom:14px; background:rgba(0,0,0,.10); border:1px solid var(--border-color); border-radius:8px; gap:0; }
+.dependency-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.dependency-heading h3 { flex:1; margin:0 0 6px; padding-bottom:7px; }
+.refresh-tools-btn { display:inline-flex; align-items:center; justify-content:center; flex:0 0 34px; width:34px; height:34px; padding:0; border:1px solid var(--border-color); border-radius:50%; background:var(--btn-bg); color:var(--text-primary); cursor:pointer; line-height:1; }
+.refresh-tools-btn:hover:not(:disabled) { background:var(--btn-hover); }
+.refresh-tools-btn:disabled { opacity:.55; cursor:wait; }
+.refresh-tools-btn.is-loading i { animation:tools-spin .8s linear infinite; }
+@keyframes tools-spin { to { transform:rotate(360deg); } }
+.dependency-row { display:grid; grid-template-columns:145px 112px minmax(180px,1fr) minmax(0,auto); gap:8px 12px; align-items:center; padding:7px 0; border-top:1px solid var(--border-color); }
+.dependency-name { color:var(--text-primary); font-size:13px; font-weight:600; }
+.dependency-state { font-size:12px; color:var(--warning); white-space:nowrap; }
+.dependency-state[data-state="ready"] { color:var(--success); }
+.dependency-state[data-state="missing"] { color:var(--danger); }
+.dependency-detail { grid-column:3 / 5; color:var(--text-muted); font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
+.dependency-path { display:flex; align-items:center; gap:5px; min-width:0; }
+.dependency-path .text-input { width:100%; min-width:0; height:32px; padding:5px 8px; font-size:12px; }
+.path-pick-btn { display:inline-flex; align-items:center; justify-content:center; flex:0 0 34px; width:34px; height:32px; padding:0; border:1px solid var(--border-color); border-radius:5px; background:var(--btn-bg); color:var(--text-primary); cursor:pointer; }
+.path-pick-btn:hover { background:var(--btn-hover); }
+.dependency-actions { display:flex; align-items:center; gap:7px; }
+.dependency-actions:empty { display:none; }
+.dependency-actions button { padding:5px 9px; font-size:12px; }
+.dependency-download-link { font-size:11px; white-space:nowrap; }
+.dependency-error { color:var(--danger); font-size:12px; margin-top:6px; overflow-wrap:anywhere; }
+@media (max-width:900px) { .dependency-row { grid-template-columns:120px 100px minmax(140px,1fr); } .dependency-detail,.dependency-actions { grid-column:3 / 4; } }
+@media (max-width:620px) { .dependency-row { grid-template-columns:1fr auto; gap:5px 8px; } .dependency-state { justify-self:end; } .dependency-path,.dependency-detail,.dependency-actions { grid-column:1 / -1; } }

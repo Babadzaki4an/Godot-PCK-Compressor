@@ -111,7 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const actions = row.querySelector('.dependency-actions');
         state.dataset.state = data.ok ? 'ready' : 'missing';
         state.textContent = data.ok ? toolText('settings_tools_ready') : toolText('settings_tools_missing');
-        detail.textContent = [data.version, data.path, data.error].filter(Boolean).join(' · ');
+        detail.textContent = [data.version, data.error].filter(Boolean).join(' · ');
         actions.replaceChildren();
 
         if (name === 'python' && !data.ok) {
@@ -121,11 +121,6 @@ document.addEventListener('DOMContentLoaded', () => {
             install.addEventListener('click', installScons);
             actions.appendChild(install);
         } else if (name !== 'python' && !data.ok) {
-            const choose = document.createElement('button');
-            choose.className = 'button second-button button-compact';
-            choose.textContent = toolText('settings_tools_choose_folder');
-            choose.addEventListener('click', () => chooseToolPath(name));
-            actions.appendChild(choose);
             const link = document.createElement('a');
             link.className = 'dependency-download-link';
             link.target = '_blank';
@@ -218,6 +213,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (refreshToolsBtn) refreshToolsBtn.addEventListener('click', checkBuildTools);
+    ['engineSrcPath', 'emsdkPath', 'wasmOptPath'].forEach(id => {
+        const input = document.getElementById(id);
+        if (input) input.addEventListener('change', checkBuildTools);
+    });
     window.addEventListener('language-changed', () => {
         if (toolsCheckedOnce) checkBuildTools();
     });
