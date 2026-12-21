@@ -278,7 +278,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 buildProgressFill.style.width = `${detectedProgress.percent}%`;
                 buildProgressText.textContent = `${detectedProgress.percent}% · ${currentBuildActivity}`;
             } else {
-                buildProgressText.textContent = `Выполняется: ${currentBuildActivity}`;
+                buildProgressText.textContent = `${t('build_progress_activity')}: ${currentBuildActivity}`;
             }
             buildProgressText.title = trimmedLine;
         }
