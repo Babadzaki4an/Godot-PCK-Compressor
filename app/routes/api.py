@@ -406,7 +406,7 @@ class ApiRouter(BaseRouter):
                 fields = {}
                 for key in ("major", "minor", "patch", "status"):
                     found = re.search(
-                        rf"^\\s*{key}\\s*=\\s*['\\\"]?([^#'\\\"\\s]+)",
+                        rf"^\s*{key}\s*=\s*['\\\"]?([^#'\\\"\s]+)",
                         version_text, re.MULTILINE
                     )
                     if found:
@@ -429,7 +429,7 @@ class ApiRouter(BaseRouter):
                 )
                 branch_name = _decode_process_output(current.stdout).strip()
                 match = re.search(
-                    r"(?:^|[/_-])(\\d+\\.\\d+)(?:[-_](stable|rc[0-9]*|beta[0-9]*|dev[0-9]*))?$",
+                    r"(?:^|[/_-])(\d+\\.\d+)(?:[-_](stable|rc[0-9]*|beta[0-9]*|dev[0-9]*))?$",
                     branch_name, re.IGNORECASE
                 )
                 if match:
