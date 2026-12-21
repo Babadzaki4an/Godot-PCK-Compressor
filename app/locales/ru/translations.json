@@ -312,5 +312,7 @@
     "settings_tools_missing": "Требует внимания",
     "settings_tools_install_scons": "Установить SCons",
     "settings_tools_choose_folder": "Выбрать папку",
-    "settings_tools_download": "Официальная загрузка"
+    "settings_tools_download": "Официальная загрузка",
+    "settings_tool_scons": "SCons",
+    "build_invalid_scons_path": "Папка с SCons не найдена."
 }
