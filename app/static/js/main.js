@@ -182,8 +182,34 @@ document.addEventListener('DOMContentLoaded', () => {
     if (refreshToolsBtn) refreshToolsBtn.addEventListener('click', () => checkBuildTools(true));
 
 
-    // Load selectable Godot tags from the official repository API.
+    // Detect the exact revision checked out in the selected source folder.
     const godotVersionSelect = document.getElementById('godotSourceVersion');
+    const godotSourcePath = document.getElementById('engineSrcPath');
+    const godotSourceCurrent = document.getElementById('godotSourceCurrent');
+    async function refreshGodotSourceVersion(selectCurrent = false) {
+        if (!godotSourcePath || !godotSourceCurrent || !godotSourcePath.value.trim()) {
+            if (godotSourceCurrent) godotSourceCurrent.textContent = window.i18n?.t('settings_tools_current_version_unknown', 'In folder: not detected') || 'In folder: not detected';
+            return;
+        }
+        try {
+            const response = await fetch('/api/godot-source-version?path=' + encodeURIComponent(godotSourcePath.value.trim()));
+            const data = await response.json();
+            if (!data.ok) {
+                godotSourceCurrent.textContent = window.i18n?.t('settings_tools_current_version_unknown', 'In folder: not detected') || 'In folder: not detected';
+                return;
+            }
+            const prefix = window.i18n?.t('settings_tools_current_version', 'In folder:') || 'In folder:';
+            godotSourceCurrent.textContent = prefix + ' ' + (data.tag || data.description || '—');
+            if (selectCurrent && data.tag && godotVersionSelect &&
+                Array.from(godotVersionSelect.options).some(option => option.value === data.tag)) {
+                godotVersionSelect.value = data.tag;
+            }
+        } catch (_) {
+            godotSourceCurrent.textContent = window.i18n?.t('settings_tools_current_version_unknown', 'In folder: not detected') || 'In folder: not detected';
+        }
+    }
+    godotSourcePath?.addEventListener('change', () => refreshGodotSourceVersion(true));
+    godotSourcePath?.addEventListener('blur', () => refreshGodotSourceVersion(true));
     if (godotVersionSelect) {
         fetch('/api/godot-versions')
             .then(response => response.json())
@@ -200,8 +226,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     godotVersionSelect.appendChild(option);
                 });
                 godotVersionSelect.value = versions.includes(saved) ? saved : versions[0];
+                refreshGodotSourceVersion(true);
             })
             .catch(error => console.warn('Could not load Godot tags:', error));
+    } else {
+        refreshGodotSourceVersion();
     }
 
     // Background installers: destinations are used only by tools that install into folders.
@@ -280,6 +309,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (installMessage) installMessage.textContent = translateInstallMessage(state.message || 'install_done');
                 if (installPercent) installPercent.textContent = '100%';
                 showToast(window.i18n?.t('install_success_toast', 'Component installed successfully.') || 'Component installed successfully.', 'success', 3500);
+                if (tool === 'godot') await refreshGodotSourceVersion(true);
                 toolsCheckedOnce = false;
                 await checkBuildTools(true);
             } catch (error) {
