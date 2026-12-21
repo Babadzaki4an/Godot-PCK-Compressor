@@ -343,7 +343,7 @@ class ApiRouter(BaseRouter):
             try:
                 with urllib.request.urlopen(request, timeout=20) as response:
                     tags = json.loads(response.read().decode("utf-8"))
-                versions = [item["name"] for item in tags if item.get("name", "").startswith(("4.", "3."))]
+                versions = [item["name"] for item in tags if item.get("name", "").startswith("4.")]
                 if "4.8-stable" not in versions:
                     versions.insert(0, "4.8-stable")
                 return {"versions": versions}
