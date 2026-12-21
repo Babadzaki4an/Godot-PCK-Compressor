@@ -343,5 +343,7 @@
     "install_start_failed": "Could not start installation.",
     "install_godot_fetch": "Receiving Godot source objects",
     "install_godot_checkout": "Checking out selected Godot version…",
-    "settings_tools_godot_version": "Engine version"
+    "settings_tools_godot_version": "Engine version",
+    "settings_tools_current_version": "In folder:",
+    "settings_tools_current_version_unknown": "In folder: not detected"
 }
