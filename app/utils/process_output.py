@@ -63,7 +63,7 @@ def decode_process_output(data: bytes | bytearray | memoryview | str | None,
             except UnicodeDecodeError:
                 continue
 
-    candidates = ("utf-8",) + _system_encodings() + ("cp1251", "cp866")
+    candidates = ("utf-8",) + _system_encodings() + ("cp866", "cp1251")
     seen: set[str] = set()
     for encoding in candidates:
         key = encoding.lower().replace("_", "-")
