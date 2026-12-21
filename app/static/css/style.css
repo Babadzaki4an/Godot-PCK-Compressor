@@ -1025,3 +1025,40 @@ input[type="checkbox"] {
     cursor: pointer;
 }
 .dependency-install-cancel:disabled { opacity: .45; cursor: default; }
+
+
+/* Settings disclosure sections */
+.settings-collapsible {
+    padding: 0;
+    overflow: hidden;
+}
+.settings-collapse-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+.settings-collapse-heading::-webkit-details-marker {
+    display: none;
+}
+.settings-collapse-heading h3 {
+    margin: 0;
+}
+.settings-collapse-icon {
+    color: var(--text-muted);
+    transition: transform 0.18s ease;
+}
+.settings-collapsible[open] .settings-collapse-icon {
+    transform: rotate(180deg);
+}
+.settings-collapsible > :not(summary) {
+    margin-left: 16px;
+    margin-right: 16px;
+}
+.settings-collapsible > :last-child {
+    margin-bottom: 16px;
+}
