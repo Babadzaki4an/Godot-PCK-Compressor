@@ -857,7 +857,7 @@ input[type="checkbox"] {
     height:100%; width:0; border-radius:8px;
     background:var(--accent); transition:width .25s ease;
 }
-#dependencyProgressFill.is-indeterminate {
+.dependency-progress-track.is-indeterminate #dependencyProgressFill {
     width:35% !important;
     animation: dependency-progress-indeterminate 1.35s ease-in-out infinite;
 }
