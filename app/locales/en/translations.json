@@ -329,7 +329,7 @@
     "install_emsdk_extract_repo": "Extracting installer…",
     "install_emsdk_toolchain": "Downloading and installing Emscripten SDK…",
     "install_emsdk_installed": "Emscripten components downloaded",
-    "install_emsdk_activate": "Activating Emscripten SDK…",
+    "install_emsdk_activate": "Finalizing SDK",
     "install_wasm_lookup": "Looking up latest Binaryen release…",
     "install_wasm_download": "Downloading Binaryen…",
     "install_wasm_extract": "Extracting Binaryen…",
@@ -347,5 +347,10 @@
     "settings_tools_current_version": "In folder:",
     "settings_tools_current_version_unknown": "In folder: not detected",
     "settings_tools_not_checked": "Not checked",
-    "build_apply_wasm_opt": "Apply wasm-opt during build"
+    "build_apply_wasm_opt": "Apply wasm-opt during build",
+    "install_emsdk_update": "Preparing SDK",
+    "install_emsdk_install": "Downloading and installing SDK components",
+    "install_emsdk_title": "Installing Emscripten SDK",
+    "settings_wasm_opt_folder": "Binaryen / wasm-opt folder",
+    "settings_wasm_opt_browse": "Choose Binaryen folder"
 }
