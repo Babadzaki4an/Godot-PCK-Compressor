@@ -1125,3 +1125,14 @@ input[type="checkbox"] {
     min-width: 0;
     gap: 6px;
 }
+
+
+/* Restore separators between individual settings rows. */
+.build-section .field-row {
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+.build-section .field-row:last-child {
+    border-bottom: 0;
+    padding-bottom: 2px;
+}
