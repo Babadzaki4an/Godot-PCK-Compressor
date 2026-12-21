@@ -895,6 +895,8 @@ input[type="checkbox"] {
     line-height: 1.25;
 }
 #godotSourceCurrent {
+    grid-column: 3;
+    grid-row: 1;
     display: block;
     min-width: 0;
     overflow: hidden;
@@ -905,6 +907,8 @@ input[type="checkbox"] {
     white-space: nowrap;
 }
 .godot-source-version select {
+    grid-column: 2;
+    grid-row: 1;
     display: block;
     width: 100%;
     min-width: 0;
