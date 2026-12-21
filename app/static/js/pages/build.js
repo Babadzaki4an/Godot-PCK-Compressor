@@ -315,7 +315,7 @@ document.addEventListener('DOMContentLoaded', () => {
             error: 'build_status_error',
             stopped: 'build_status_stopped',
         };
-        buildProgressText.textContent = state === 'success' ? '100%' : (detectedProgress && state === 'running' ? `${detectedProgress.percent}% · ${currentBuildActivity}` : (state === 'running' && currentBuildActivity ? `Выполняется: ${currentBuildActivity}` : t(labels[state] || labels.idle)));
+        buildProgressText.textContent = state === 'success' ? '100%' : (detectedProgress && state === 'running' ? `${detectedProgress.percent}% · ${currentBuildActivity}` : (state === 'running' && currentBuildActivity ? `${t('build_progress_activity')}: ${currentBuildActivity}` : t(labels[state] || labels.idle)));
         if (state === 'running' && currentBuildActivity) buildProgressText.title = currentBuildActivity;
         else if (state !== 'running') buildProgressText.removeAttribute('title');
     };
