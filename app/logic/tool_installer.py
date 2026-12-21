@@ -240,38 +240,51 @@ class InstallJob:
         self.update("install_scons_done", 100)
 
     def _install_emsdk(self, work: Path):
-        self._require_empty_or_create(self.destination)
-        archive_path = work / "emsdk.zip"
-        self.update("install_emsdk_download_repo", 1)
-        self._download(EMSDK_ZIP_URL, archive_path)
-        self.update("install_emsdk_extract_repo", 46)
-        staging = work / "emsdk-extracted"
-        staging.mkdir()
-        with zipfile.ZipFile(archive_path) as archive:
-            self._safe_zip_extract(archive, staging)
-        roots = [p for p in staging.iterdir() if p.is_dir()]
-        if len(roots) != 1:
-            raise RuntimeError("Unexpected emsdk archive structure.")
-        shutil.copytree(roots[0], self.destination, dirs_exist_ok=True)
+        self.destination.mkdir(parents=True, exist_ok=True)
         script = self.destination / ("emsdk.bat" if os.name == "nt" else "emsdk")
+        if not script.is_file():
+            if any(self.destination.iterdir()):
+                raise RuntimeError(
+                    f"The selected folder is not an Emscripten SDK folder: {self.destination}. "
+                    "Choose an empty folder or the existing emsdk root."
+                )
+            archive_path = work / "emsdk.zip"
+            self.update("install_emsdk_download_repo", 1)
+            self._download(EMSDK_ZIP_URL, archive_path)
+            self.update("install_emsdk_extract_repo", 46)
+            staging = work / "emsdk-extracted"
+            staging.mkdir()
+            with zipfile.ZipFile(archive_path) as archive:
+                self._safe_zip_extract(archive, staging)
+            roots = [p for p in staging.iterdir() if p.is_dir()]
+            if len(roots) != 1:
+                raise RuntimeError("Unexpected emsdk archive structure.")
+            shutil.copytree(roots[0], self.destination, dirs_exist_ok=True)
+            script = self.destination / ("emsdk.bat" if os.name == "nt" else "emsdk")
         if not script.is_file():
             raise RuntimeError("emsdk launcher was not found after extraction.")
         self.update("install_emsdk_toolchain", 48)
         if os.name == "nt":
             commands = [
+                ["cmd.exe", "/d", "/s", "/c", f'call "{script}" update'],
                 ["cmd.exe", "/d", "/s", "/c", f'call "{script}" install latest'],
                 ["cmd.exe", "/d", "/s", "/c", f'call "{script}" activate latest'],
             ]
         else:
-            commands = [["bash", str(script), "install", "latest"], ["bash", str(script), "activate", "latest"]]
+            commands = [
+                ["bash", str(script), "update"],
+                ["bash", str(script), "install", "latest"],
+                ["bash", str(script), "activate", "latest"],
+            ]
         for index, command in enumerate(commands):
             result = subprocess.run(command, cwd=self.destination, capture_output=True, timeout=2400,
                                     env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
             output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
             if result.returncode:
                 raise RuntimeError(output[-3500:] or f"emsdk command failed with exit code {result.returncode}")
-            self.update("install_emsdk_activate" if index else "install_emsdk_installed",
-                        72 if index == 0 else 96)
+            progress = (60, 82, 96)[index]
+            key = ("install_emsdk_update", "install_emsdk_installed", "install_emsdk_activate")[index]
+            self.update(key, progress)
         env_name = "emsdk_env.bat" if os.name == "nt" else "emsdk_env.sh"
         if not (self.destination / env_name).is_file():
             raise RuntimeError(f"{env_name} was not found after installation.")
