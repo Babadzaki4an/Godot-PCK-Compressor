@@ -185,16 +185,10 @@ class ApiRouter(BaseRouter):
                 result["scons"]["ok"] = False
                 result["scons"]["error"] = f"{type(exc).__name__}: {exc}"
 
-            # The combined UI row is ready only when Python AND SCons are ready.
-            result["python"]["ok"] = bool(sys.version_info >= (3, 10) and result["scons"]["ok"])
+            result["python"]["ok"] = sys.version_info >= (3, 10)
             result["python"]["version"] = f"Python {sys.version.split()[0]}"
-            if result["scons"]["ok"]:
-                result["python"]["version"] += f" · {result['scons']['version']}"
-            else:
-                result["python"]["error"] = (
-                    "SCons missing for this app interpreter: "
-                    + result["scons"].get("error", "python -m SCons --version failed")
-                )
+            if not result["python"]["ok"]:
+                result["python"]["error"] = "Python 3.10 or newer is required."
 
             if source and source.is_dir() and (source / "SConstruct").is_file():
                 result["godot"].update(ok=True, version="SConstruct found")
