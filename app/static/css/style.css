@@ -857,55 +857,58 @@ input[type="checkbox"] {
     background:var(--accent); transition:width .25s ease;
 }
 
-/* Godot source controls: compact single-row layout consistent with other dependencies. */
-.godot-source-row {
+/* Godot source row: fixed version column and flexible path controls. */
+.dependency-row.godot-source-row {
+    grid-template-columns: 145px 90px minmax(0, 1fr);
     align-items: center;
-    grid-template-rows: auto;
 }
 .godot-source-panel {
     grid-column: 3;
     grid-row: 1;
-    display: flex;
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
     align-items: center;
-    gap: 7px;
+    gap: 9px;
     width: 100%;
     min-width: 0;
     max-width: 100%;
 }
 .godot-source-version {
     display: flex;
-    flex: 0 0 132px;
     flex-direction: column;
     gap: 3px;
     min-width: 0;
+    width: 100%;
 }
 .godot-version-meta {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 4px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
     min-width: 0;
 }
 .godot-version-meta label {
     margin: 0;
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.2;
 }
 #godotSourceCurrent {
-    min-width: 0;
+    display: block;
+    max-width: 100%;
     overflow: hidden;
     color: var(--text-muted);
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 .godot-source-version select {
+    display: block;
     width: 100%;
     min-width: 0;
     height: 32px;
-    padding: 4px 7px;
+    padding: 4px 8px;
     border: 1px solid var(--input-border);
     border-radius: 5px;
     background: var(--input-bg);
@@ -914,19 +917,18 @@ input[type="checkbox"] {
 }
 .godot-source-controls {
     display: flex;
-    flex: 1 1 auto;
     align-items: center;
     gap: 5px;
     min-width: 0;
-    width: auto;
+    width: 100%;
 }
 .godot-source-controls .text-input {
     flex: 1 1 0;
     width: 0;
     min-width: 0;
     height: 32px;
-    padding: 5px 7px;
-    font-size: 11px;
+    padding: 5px 8px;
+    font-size: 12px;
 }
 .godot-source-controls .path-pick-btn,
 .godot-source-controls .install-tool-btn {
@@ -938,17 +940,18 @@ input[type="checkbox"] {
     .dependency-row.godot-source-row {
         grid-template-columns: 110px 76px minmax(0, 1fr);
     }
-    .godot-source-panel { gap: 5px; }
-    .godot-source-version { flex-basis: 112px; }
+    .godot-source-panel {
+        grid-template-columns: 112px minmax(0, 1fr);
+        gap: 6px;
+    }
 }
 @media (max-width: 620px) {
     .dependency-row.godot-source-row {
         grid-template-columns: 1fr auto;
     }
-    .godot-source-panel {
+    .dependency-row.godot-source-row .godot-source-panel {
         grid-column: 1 / -1;
         grid-row: 2;
-        flex-wrap: wrap;
+        grid-template-columns: minmax(112px, 130px) minmax(0, 1fr);
     }
-    .godot-source-version { flex: 0 0 125px; }
 }
