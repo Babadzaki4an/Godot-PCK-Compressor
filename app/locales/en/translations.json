@@ -301,8 +301,4 @@
     "build_custom_script_label": "custom.py script (optional)",
     "build_profile_required": "Select a build profile (.build or .gdbuild) first.",
     "build_invalid_build_profile": "The selected build profile was not found or has an unsupported extension.",
-    "build_log_copy": "Copy",
-    "build_log_copied": "Build log copied",
-    "build_log_empty": "The build log is empty",
-    "build_log_copy_failed": "Failed to copy build log"
 }
