@@ -120,8 +120,11 @@ class BuildJob:
                     wrapper.write("set\\r\\n")
 
                 command_line = f'cmd.exe /d /c ""{wrapper_path}""'
+                wrapper_env = os.environ.copy()
+                wrapper_env["GODOT_EMSDK_ENV_SCRIPT"] = str(env_script)
                 result = subprocess.run(
-                    command_line, cwd=self.source, capture_output=True, timeout=60
+                    command_line, cwd=self.source, env=wrapper_env,
+                    capture_output=True, timeout=60
                 )
             finally:
                 if wrapper_path and wrapper_path.exists():
