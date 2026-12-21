@@ -308,6 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     custom_script_name: customScriptSelect.value,
                     custom_dir: customDir(),
                     wasm_opt_path: savedPath('wasmOptPath'),
+                    apply_wasm_opt: document.getElementById('applyWasmOpt')?.checked || false,
                 }),
             });
             const data = await response.json();
