@@ -40,6 +40,8 @@ class BuildRouter(BaseRouter):
                     emsdk_path=request.emsdk_path,
                     target=request.target,
                     jobs=request.jobs,
+                    keep_going=request.keep_going,
+                    explain_build=request.explain_build,
                     build_profile_name=request.build_profile_name,
                     profile_dir=request.profile_dir,
                     custom_script_name=request.custom_script_name,
