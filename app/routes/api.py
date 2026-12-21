@@ -374,7 +374,7 @@ class ApiRouter(BaseRouter):
                 return {"ok": False, "tag": "", "description": "Godot Git source folder not found."}
             try:
                 tag = subprocess.run(
-                    ["git", "-C", str(source), "describe", "--tags", "--exact-match", "HEAD"],
+                    ["git", "-C", str(source), "describe", "--tags", "--abbrev=0", "HEAD"],
                     capture_output=True, text=False, timeout=15
                 )
                 if tag.returncode == 0:
