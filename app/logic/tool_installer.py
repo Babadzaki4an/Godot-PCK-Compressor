@@ -15,6 +15,8 @@ import uuid
 import zipfile
 from pathlib import Path
 
+from app.utils.process_output import decode_process_output
+
 
 GODOT_SOURCE_URL = "https://github.com/godotengine/godot/archive/refs/tags/4.8-stable.tar.gz"
 EMSDK_ZIP_URL = "https://codeload.github.com/emscripten-core/emsdk/zip/refs/heads/main"
@@ -125,10 +127,10 @@ class InstallJob:
             ["git", *args], capture_output=True, text=False, timeout=timeout,
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}
         )
-        output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace").strip()
+        output = decode_process_output((result.stdout or b"") + (result.stderr or b"")).strip()
         if result.returncode:
             raise RuntimeError(output[-3500:] or f"git {' '.join(args)} failed with exit code {result.returncode}")
-        return (result.stdout or b"").decode("utf-8-sig", errors="replace").strip(), output
+        return decode_process_output(result.stdout).strip(), output
 
     def _git_fetch_with_progress(self, tag: str):
         command = ["git", "-C", str(self.destination), "fetch", "--depth", "1",
@@ -151,7 +153,7 @@ class InstallJob:
                     last_percent = percent
                     self.update(f"install_godot_fetch|{percent}", 10 + int(percent * 0.76))
         return_code = process.wait(timeout=1800)
-        decoded = bytes(output).decode("utf-8-sig", errors="replace").strip()
+        decoded = decode_process_output(output).strip()
         if return_code:
             raise RuntimeError(decoded[-3500:] or f"git fetch failed with exit code {return_code}")
 
@@ -209,7 +211,7 @@ class InstallJob:
             self.update("install_scons_bootstrap_pip", 12)
             bootstrap = subprocess.run([sys.executable, "-m", "ensurepip", "--upgrade"],
                                        capture_output=True, timeout=180, env=env)
-            bootstrap_output = ((bootstrap.stdout or b"") + (bootstrap.stderr or b"")).decode("utf-8-sig", errors="replace")
+            bootstrap_output = decode_process_output((bootstrap.stdout or b"") + (bootstrap.stderr or b""))
             if bootstrap.returncode:
                 raise RuntimeError("pip is unavailable for the app Python interpreter: " + bootstrap_output[-2500:])
 
@@ -230,7 +232,7 @@ class InstallJob:
             [sys.executable, "-c", verify_code],
             capture_output=True, timeout=30, env=env
         )
-        verified = ((verify.stdout or b"") + (verify.stderr or b"")).decode("utf-8-sig", errors="replace").strip()
+        verified = decode_process_output((verify.stdout or b"") + (verify.stderr or b"")).strip()
         if verify.returncode:
             raise RuntimeError(
                 "SCons files were downloaded, but this app's Python interpreter cannot import them. "
