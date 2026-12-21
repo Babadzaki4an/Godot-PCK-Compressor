@@ -1,5 +1,6 @@
 // main.js – навигация, переключение языка, выбор путей
-document.addEventListener('DOMContentLoaded', () => {\n    let defaultPathsReady = Promise.resolve();
+document.addEventListener('DOMContentLoaded', () => {
+    let defaultPathsReady = Promise.resolve();
     // --- Сворачивание меню ---
     const sidebar = document.getElementById('sidebar');
     const toggleBtn = document.getElementById('toggleSidebarBtn');
