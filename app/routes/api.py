@@ -354,34 +354,45 @@ class ApiRouter(BaseRouter):
             import urllib.request
             try:
                 versions = []
-                for page in range(1, 101):
-                    url = f"https://api.github.com/repos/godotengine/godot/tags?per_page=100&page={page}"
+                # Releases API returns published releases directly. The tags API
+                # also contains thousands of non-release tags and can push stable
+                # maintenance releases far beyond the first pages.
+                for page in range(1, 21):
+                    url = f"https://api.github.com/repos/godotengine/godot/releases?per_page=100&page={page}"
                     request = urllib.request.Request(
                         url,
                         headers={"User-Agent": "Godot-PCK-Compressor", "Accept": "application/vnd.github+json"}
                     )
                     with urllib.request.urlopen(request, timeout=20) as response:
-                        tags = json.loads(response.read().decode("utf-8"))
-                    if not tags:
+                        releases = json.loads(response.read().decode("utf-8"))
+                    if not releases:
                         break
                     versions.extend(
-                        item["name"] for item in tags
-                        if re.fullmatch(r"4\.\d+(?:\.\d+)?-stable", item.get("name", ""))
+                        release.get("tag_name", "")
+                        for release in releases
+                        if re.fullmatch(r"4\\.\\d+(?:\\.\\d+)?-stable", release.get("tag_name", ""))
+                        and not release.get("draft", False)
+                        and not release.get("prerelease", False)
                     )
-                    if len(tags) < 100:
+                    if len(releases) < 100:
                         break
 
                 def version_key(tag):
-                    numbers = re.fullmatch(r"4\.(\d+)(?:\.(\d+))?-stable", tag)
+                    numbers = re.fullmatch(r"4\\.(\\d+)(?:\\.(\\d+))?-stable", tag)
                     return (4, int(numbers.group(1)), int(numbers.group(2) or 0))
 
                 versions = sorted(set(versions), key=version_key, reverse=True)
+                if not versions:
+                    raise RuntimeError("GitHub returned no stable Godot 4 releases.")
                 return {"versions": versions}
             except Exception as exc:
                 return {
                     "versions": [
-                        "4.8-stable", "4.7-stable", "4.6-stable", "4.5-stable",
-                        "4.4-stable", "4.3-stable", "4.2-stable", "4.1-stable", "4.0-stable"
+                        "4.8-stable", "4.7.2-stable", "4.7.1-stable", "4.7-stable",
+                        "4.6.3-stable", "4.6.2-stable", "4.6.1-stable", "4.6-stable",
+                        "4.5.2-stable", "4.5.1-stable", "4.5-stable",
+                        "4.4.1-stable", "4.4-stable", "4.3-stable", "4.2-stable",
+                        "4.1-stable", "4.0-stable"
                     ],
                     "error": str(exc)
                 }
