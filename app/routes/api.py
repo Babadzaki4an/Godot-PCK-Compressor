@@ -388,7 +388,7 @@ class ApiRouter(BaseRouter):
                 )
                 branch_name = _decode_process_output(branch.stdout).strip()
                 branch_match = re.search(
-                    r"(?:^|[/_-])(\\d+\\.\\d+)(?:[-_](stable|rc[0-9]*|beta[0-9]*|dev[0-9]*))?$",
+                    r"(?:^|[/_-])(\d+\.\d+)(?:[-_](stable|rc[0-9]*|beta[0-9]*|dev[0-9]*))?$",
                     branch_name,
                     re.IGNORECASE
                 )
