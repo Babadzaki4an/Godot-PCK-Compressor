@@ -249,3 +249,17 @@
     outline: none;
     border-color: var(--accent);
 }
+
+/* Shared disclosure panels used by Compression, Settings and Build. */
+.settings-collapsible > .collapsible-content {
+    margin: 0;
+    padding: 0;
+}
+.settings-collapse-heading {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+}
+.settings-collapsible > .collapsible-content.open {
+    max-height: 1200px;
+}
