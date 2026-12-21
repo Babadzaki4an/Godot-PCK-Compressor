@@ -368,6 +368,34 @@ class ApiRouter(BaseRouter):
             except Exception as exc:
                 return {"versions": ["4.8-stable", "4.7-stable", "4.6-stable", "4.5-stable", "4.4-stable", "4.3-stable", "4.2-stable", "4.1-stable", "4.0-stable"], "error": str(exc)}
 
+        @self.get("/godot-source-version")
+        async def godot_source_version(path: str = ""):
+            source = Path(path).expanduser() if path else None
+            if not source or not source.is_dir() or not (source / ".git").exists() or not (source / "SConstruct").is_file():
+                return {"ok": False, "tag": "", "description": "Godot Git source folder not found."}
+            try:
+                tag = subprocess.run(
+                    ["git", "-C", str(source), "describe", "--tags", "--exact-match", "HEAD"],
+                    capture_output=True, text=False, timeout=15
+                )
+                if tag.returncode == 0:
+                    current = _decode_process_output(tag.stdout).strip()
+                    return {"ok": True, "tag": current, "description": current}
+                commit = subprocess.run(
+                    ["git", "-C", str(source), "rev-parse", "--short", "HEAD"],
+                    capture_output=True, text=False, timeout=15
+                )
+                branch = subprocess.run(
+                    ["git", "-C", str(source), "branch", "--show-current"],
+                    capture_output=True, text=False, timeout=15
+                )
+                commit_id = _decode_process_output(commit.stdout).strip()
+                branch_name = _decode_process_output(branch.stdout).strip()
+                description = f"{branch_name or 'detached'} · {commit_id}" if commit_id else "Unknown Git revision"
+                return {"ok": True, "tag": "", "description": description}
+            except Exception as exc:
+                return {"ok": False, "tag": "", "description": f"{type(exc).__name__}: {exc}"}
+
         @self.post("/install-tool")
         async def install_tool(payload: dict = Body(default={})):
             try:
