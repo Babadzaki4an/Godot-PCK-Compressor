@@ -275,7 +275,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (installFill) installFill.style.width = '100%';
                 if (installMessage) installMessage.textContent = translateInstallMessage(state.message || 'install_done');
                 if (installPercent) installPercent.textContent = '100%';
-                showToast('Компонент успешно установлен.', 'success', 3500);
+                showToast(window.i18n?.t('install_success_toast', 'Component installed successfully.') || 'Component installed successfully.', 'success', 3500);
                 toolsCheckedOnce = false;
                 await checkBuildTools(true);
             } catch (error) {
