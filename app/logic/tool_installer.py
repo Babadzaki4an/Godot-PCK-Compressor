@@ -267,10 +267,13 @@ class InstallJob:
             raise RuntimeError("emsdk launcher was not found after extraction.")
         self.update("install_emsdk_toolchain", 48)
         if os.name == "nt":
+            # Use the same cmd.exe invocation style as the working build launcher.
+            # Passing a quoted BAT path as an argv token makes cmd try to execute
+            # the quote characters as part of the command name.
             commands = [
-                ["cmd.exe", "/d", "/s", "/c", f'call "{script}" update'],
-                ["cmd.exe", "/d", "/s", "/c", f'call "{script}" install latest'],
-                ["cmd.exe", "/d", "/s", "/c", f'call "{script}" activate latest'],
+                f'call "{script}" update',
+                f'call "{script}" install latest',
+                f'call "{script}" activate latest',
             ]
         else:
             commands = [
@@ -279,8 +282,11 @@ class InstallJob:
                 ["bash", str(script), "activate", "latest"],
             ]
         for index, command in enumerate(commands):
-            result = subprocess.run(command, cwd=self.destination, capture_output=True, timeout=2400,
-                                    env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+            result = subprocess.run(
+                command, cwd=self.destination, shell=(os.name == "nt"),
+                capture_output=True, timeout=2400,
+                env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+            )
             output = decode_process_output((result.stdout or b"") + (result.stderr or b""))
             if result.returncode:
                 raise RuntimeError(output[-3500:] or f"emsdk command failed with exit code {result.returncode}")
