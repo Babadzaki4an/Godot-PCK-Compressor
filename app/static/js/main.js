@@ -317,9 +317,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Resolve the source version after persisted paths have been restored, even
-    // when the user does not open Settings manually during this session.
-    loadGodotVersions();
+    // Godot version lookup is deferred until the user opens Settings.
 
     // Background installers: destinations are used only by tools that install into folders.
     const installProgress = document.getElementById('dependencyInstallProgress');
