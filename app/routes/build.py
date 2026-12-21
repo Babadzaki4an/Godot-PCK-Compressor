@@ -38,7 +38,6 @@ class BuildRouter(BaseRouter):
                 return EngineBuilder.start(
                     source_path=request.source_path,
                     emsdk_path=request.emsdk_path,
-                    scons_path=request.scons_path,
                     target=request.target,
                     jobs=request.jobs,
                     build_profile_name=request.build_profile_name,
