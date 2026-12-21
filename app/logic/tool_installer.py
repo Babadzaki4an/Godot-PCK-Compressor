@@ -190,7 +190,7 @@ class InstallJob:
                 raise RuntimeError("pip is unavailable and Python ensurepip could not install it: " + bootstrap_output[-2500:])
         self.update("install_scons_downloading", 25)
         command = [sys.executable, "-m", "pip", "install", "--upgrade", "--no-user",
-                   "--disable-pip-version-check", "--no-input", "SCons>=4.4,<5"]
+                   "--isolated", "--disable-pip-version-check", "--no-input", "SCons>=4.4,<5"]
         result = subprocess.run(command, capture_output=True, timeout=900, env=env)
         output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
         if result.returncode:
