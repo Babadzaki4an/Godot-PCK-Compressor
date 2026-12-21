@@ -235,7 +235,17 @@ document.addEventListener('DOMContentLoaded', () => {
             const buttons = Array.from(document.querySelectorAll('[data-install-tool]'));
             buttons.forEach((item) => { item.disabled = true; });
             if (installProgress) installProgress.hidden = false;
-            if (installMessage) installMessage.textContent = 'Подготовка установки…';
+            const installPercent = document.getElementById('dependencyInstallPercent');
+            const translateInstallMessage = (message) => {
+                if (!message) return window.i18n?.t('install_preparing', 'Preparing installation') || 'Preparing installation';
+                if (message.startsWith('install_downloading|')) {
+                    const parts = message.split('|');
+                    return (window.i18n?.t('install_downloading', 'Downloading') || 'Downloading') + ' ' + parts[1] + ' / ' + parts[2] + ' MB';
+                }
+                return window.i18n?.t(message, message);
+            };
+            if (installMessage) installMessage.textContent = translateInstallMessage('install_preparing');
+            if (installPercent) installPercent.textContent = '0%';
             if (installFill) installFill.style.width = '0%';
             try {
                 const response = await fetch('/api/install-tool', {
@@ -247,7 +257,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!response.ok) throw new Error(job.detail || 'Не удалось запустить установку');
                 let state = job;
                 while (state.status === 'starting' || state.status === 'running') {
-                    if (installMessage) installMessage.textContent = state.message || 'Установка…';
+                    if (installMessage) installMessage.textContent = translateInstallMessage(state.message);
+                    if (installPercent) installPercent.textContent = (state.progress || 0) + '%';
                     if (installFill) installFill.style.width = (state.progress || 0) + '%';
                     await new Promise(resolve => window.setTimeout(resolve, 900));
                     const poll = await fetch('/api/install-tool/' + encodeURIComponent(job.id));
@@ -262,12 +273,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     input.dispatchEvent(new Event('input', { bubbles: true }));
                 }
                 if (installFill) installFill.style.width = '100%';
-                if (installMessage) installMessage.textContent = state.message || 'Установка завершена';
+                if (installMessage) installMessage.textContent = translateInstallMessage(state.message || 'install_done');
+                if (installPercent) installPercent.textContent = '100%';
                 showToast('Компонент успешно установлен.', 'success', 3500);
                 toolsCheckedOnce = false;
                 await checkBuildTools(true);
             } catch (error) {
-                if (installMessage) installMessage.textContent = 'Ошибка установки';
+                if (installMessage) installMessage.textContent = window.i18n?.t('install_failed', 'Installation failed') || 'Installation failed';
                 showToast(String(error.message || error), 'error', 6000);
             } finally {
                 activeInstall = false;
