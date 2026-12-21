@@ -341,8 +341,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     if (installPercent) {
                         const reportedPercent = downloadParts?.[3];
-                        installPercent.textContent = reportedPercent !== undefined
-                            ? reportedPercent + '%' : (state.progress || 0) + '%';
+                        installPercent.textContent = downloadParts?.[2] === '?'
+                            ? downloadParts[1] + ' MB'
+                            : (reportedPercent !== undefined
+                                ? reportedPercent + '%' : (state.progress || 0) + '%');
                     }
                     const progressTrack = installFill?.parentElement;
                     const downloadWithoutSize = Boolean(downloadParts && downloadParts[2] === '?');
