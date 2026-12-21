@@ -345,5 +345,6 @@
     "install_godot_checkout": "Переключение на выбранную версию Godot…",
     "settings_tools_godot_version": "Версия движка",
     "settings_tools_current_version": "В папке:",
-    "settings_tools_current_version_unknown": "В папке: не определена"
+    "settings_tools_current_version_unknown": "В папке: не определена",
+    "settings_tools_not_checked": "Не проверено"
 }
