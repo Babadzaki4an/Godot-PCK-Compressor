@@ -188,15 +188,18 @@ document.addEventListener('DOMContentLoaded', () => {
         fetch('/api/godot-versions')
             .then(response => response.json())
             .then(data => {
-                const saved = godotVersionSelect.value || '4.8-stable';
+                const saved = godotVersionSelect.value || '';
+                const versions = Array.isArray(data.versions) && data.versions.length
+                    ? data.versions
+                    : ['4.8-stable'];
                 godotVersionSelect.replaceChildren();
-                (data.versions || ['4.8-stable']).forEach(version => {
+                versions.forEach(version => {
                     const option = document.createElement('option');
                     option.value = version;
                     option.textContent = version;
                     godotVersionSelect.appendChild(option);
                 });
-                godotVersionSelect.value = (data.versions || []).includes(saved) ? saved : '4.8-stable';
+                godotVersionSelect.value = versions.includes(saved) ? saved : versions[0];
             })
             .catch(error => console.warn('Could not load Godot tags:', error));
     }
