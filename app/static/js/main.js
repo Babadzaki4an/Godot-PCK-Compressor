@@ -323,7 +323,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 while (state.status === 'starting' || state.status === 'running') {
                     const emsdkLiveStep = typeof state.message === 'string' && state.message.startsWith('install_emsdk_step|');
                     const emsdkStepOutput = emsdkLiveStep ? state.message.split('|').slice(2).join('|') : '';
-                    const emsdkHasPercent = /(?<!\\d)\\d{1,3}%/.test(emsdkStepOutput);
+                    const emsdkHasPercent = /(?<!\d)\d{1,3}%/.test(emsdkStepOutput);
                     if (installMessage) {
                         const translatedMessage = translateInstallMessage(state.message);
                         installMessage.textContent = translatedMessage;
