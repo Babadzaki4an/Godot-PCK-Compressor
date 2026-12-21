@@ -1,6 +1,7 @@
 // main.js – навигация, переключение языка, выбор путей
 document.addEventListener('DOMContentLoaded', () => {
     let defaultPathsReady = Promise.resolve();
+    let defaultBuildPaths = {};
     // --- Сворачивание меню ---
     const sidebar = document.getElementById('sidebar');
     const toggleBtn = document.getElementById('toggleSidebarBtn');
@@ -86,6 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return response.json();
         })
         .then(paths => {
+            defaultBuildPaths = paths;
             Object.entries(paths).forEach(([id, path]) => {
                 const input = document.getElementById(id);
                 const storageKey = 'app:' + id;
@@ -96,6 +98,26 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         })
         .catch(error => console.warn('Could not initialize default build folders:', error));
+
+    document.querySelectorAll('[data-reset-default]').forEach((button) => {
+        button.addEventListener('click', async () => {
+            await defaultPathsReady;
+            const inputId = button.dataset.resetDefault;
+            const input = document.getElementById(inputId);
+            const defaultPath = defaultBuildPaths[inputId];
+            if (!input || !defaultPath) return;
+            input.value = defaultPath;
+            localStorage.setItem('app:' + inputId, defaultPath);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            window.dispatchEvent(new CustomEvent('build-path-reset', { detail: { inputId } }));
+            if (['engineSrcPath', 'emsdkPath', 'wasmOptPath'].includes(inputId)) {
+                toolsCheckedOnce = false;
+                checkBuildTools(true);
+            }
+        });
+    });
+
 
 
     // Build-tools checks are deliberately initialized only after the page becomes interactive.
