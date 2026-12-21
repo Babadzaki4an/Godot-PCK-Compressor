@@ -312,5 +312,7 @@
     "settings_tools_missing": "Needs attention",
     "settings_tools_install_scons": "Install SCons",
     "settings_tools_choose_folder": "Choose folder",
-    "settings_tools_download": "Official download"
+    "settings_tools_download": "Official download",
+    "settings_tool_scons": "SCons",
+    "build_invalid_scons_path": "The selected SCons folder was not found."
 }
