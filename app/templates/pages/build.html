@@ -101,6 +101,7 @@
 
     {% for group in build_params | map(attribute="group") | unique | sort %}
     <div class="group-content" data-group="{{ group }}">
+        <div class="group-content-toolbar"><button type="button" class="group-reset-btn" data-i18n-title="settings_reset_default" title="Сбросить по умолчанию"><i class="fas fa-rotate-left"></i><span data-i18n="settings_reset_default">{{ _("settings_reset_default") }}</span></button></div>
         {% if group == "modules" %}
         <div class="subgroup-tabs">
             {% for sg in build_params | selectattr("group", "equalto", group) | map(attribute="subgroup") | unique | sort %}
@@ -109,6 +110,7 @@
         </div>
         {% for sg in build_params | selectattr("group", "equalto", group) | map(attribute="subgroup") | unique | sort %}
         <div class="subgroup-content" data-subgroup="{{ sg }}">
+            <div class="subgroup-content-toolbar"><button type="button" class="group-reset-btn" data-i18n-title="settings_reset_default" title="Сбросить по умолчанию"><i class="fas fa-rotate-left"></i><span data-i18n="settings_reset_default">{{ _("settings_reset_default") }}</span></button></div>
             <div class="build-params-list">
                 {% for p in build_params | selectattr("group", "equalto", group) | selectattr("subgroup", "equalto", sg) %}
                 <div class="build-param">
