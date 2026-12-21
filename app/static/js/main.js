@@ -201,8 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 godotSourceCurrent.textContent = window.i18n?.t('settings_tools_current_version_unknown', 'In folder: not detected') || 'In folder: not detected';
                 return;
             }
-            const prefix = window.i18n?.t('settings_tools_current_version', 'In folder:') || 'In folder:';
-            godotSourceCurrent.textContent = prefix + ' ' + (data.tag || data.description || '—');
+            godotSourceCurrent.textContent = data.tag || data.description || '—';
             if (selectCurrent && data.tag && godotVersionSelect &&
                 Array.from(godotVersionSelect.options).some(option => option.value === data.tag)) {
                 godotVersionSelect.value = data.tag;
