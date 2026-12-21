@@ -857,6 +857,14 @@ input[type="checkbox"] {
     height:100%; width:0; border-radius:8px;
     background:var(--accent); transition:width .25s ease;
 }
+#dependencyProgressFill.is-indeterminate {
+    width:35% !important;
+    animation: dependency-progress-indeterminate 1.35s ease-in-out infinite;
+}
+@keyframes dependency-progress-indeterminate {
+    0% { transform:translateX(-110%); }
+    100% { transform:translateX(310%); }
+}
 
 /* Godot source controls: one clean sequence — path, version, browse, download. */
 .dependency-row.godot-source-row {
