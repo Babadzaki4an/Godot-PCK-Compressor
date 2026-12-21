@@ -346,5 +346,6 @@
     "settings_tools_godot_version": "Engine version",
     "settings_tools_current_version": "In folder:",
     "settings_tools_current_version_unknown": "In folder: not detected",
-    "settings_tools_not_checked": "Not checked"
+    "settings_tools_not_checked": "Not checked",
+    "build_apply_wasm_opt": "Apply wasm-opt during build"
 }
