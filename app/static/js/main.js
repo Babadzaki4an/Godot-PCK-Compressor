@@ -295,6 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (installMessage) {
                 installMessage.textContent = translateInstallMessage('install_preparing');
                 installMessage.title = '';
+                installMessage.dataset.tooltip = '';
             }
             if (installPercent) installPercent.textContent = '0%';
             if (installFill) installFill.style.width = '0%';
@@ -311,6 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (installMessage) {
                         installMessage.textContent = translateInstallMessage(state.message);
                         installMessage.title = state.message || '';
+                        installMessage.dataset.tooltip = state.message || '';
                     }
                     const emsdkLiveStep = typeof state.message === 'string' && state.message.startsWith('install_emsdk_step|');
                     const emsdkHasPercent = emsdkLiveStep && /\d{1,3}%/.test(state.message);
