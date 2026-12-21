@@ -32,6 +32,20 @@ class ApiRouter(BaseRouter):
         super().__init__(prefix=prefix)
 
     def register_routes(self):
+        @self.get("/default-build-paths")
+        async def default_build_paths():
+            root = Path.home() / ".godot_pck_compressor"
+            folders = {
+                "engineSrcPath": root / "godot-source",
+                "emsdkPath": root / "emsdk",
+                "wasmOptPath": root / "binaryen",
+                "customBuildScript": root / "build-scripts",
+                "gdbuildProfilesPath": root / "build-profiles",
+            }
+            for folder in folders.values():
+                folder.mkdir(parents=True, exist_ok=True)
+            return {key: str(folder) for key, folder in folders.items()}
+
         @self.get("/select-folder")
         async def select_folder():
             folder_path = DialogHelper.select_folder(title="Выберите папку с билдом Godot")
