@@ -360,5 +360,6 @@
     "settings_reset_default": "Сбросить к папке по умолчанию",
     "build_single_thread": "Однопоточная сборка",
     "build_keep_going": "Продолжать сборку после ошибок независимых задач",
-    "build_explain": "Показывать причины пересборки файлов (SCons)"
+    "build_explain": "Показывать причины пересборки файлов (SCons)",
+    "build_progress_activity": "Выполняется"
 }
