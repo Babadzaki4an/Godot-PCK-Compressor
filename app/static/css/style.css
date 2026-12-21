@@ -785,14 +785,16 @@ input[type="checkbox"] {
 
 
 /* Dependency status tooltip; copy remains available by clicking the status. */
-#buildToolsStatus .dependency-state {
+#buildToolsStatus .dependency-state,
+.dependency-install-message {
     position: relative;
     display: inline-block;
     cursor: pointer;
     outline-offset: 3px;
 }
 #buildToolsStatus .dependency-state::before { content: none !important; }
-#buildToolsStatus .dependency-state::after {
+#buildToolsStatus .dependency-state::after,
+.dependency-install-message::after {
     content: attr(data-tooltip);
     position: absolute;
     z-index: 1000;
@@ -818,7 +820,8 @@ input[type="checkbox"] {
     transition: opacity .12s ease, transform .12s ease, visibility .12s;
 }
 #buildToolsStatus .dependency-state:hover::after,
-#buildToolsStatus .dependency-state:focus-visible::after {
+#buildToolsStatus .dependency-state:focus-visible::after,
+.dependency-install-message:hover::after {
     opacity: 1;
     visibility: visible;
     transform: translateY(0);
@@ -1013,32 +1016,16 @@ input[type="checkbox"] {
 .dependency-progress-track { height: 6px; }
 
 
-.dependency-install-message { position: relative; }
-.dependency-install-message[data-tooltip]:not([data-tooltip=""])::after {
-    content: attr(data-tooltip);
-    position: absolute;
-    z-index: 1100;
-    left: 0;
-    bottom: calc(100% + 8px);
-    width: max-content;
-    max-width: min(520px, 78vw);
-    padding: 9px 11px;
+
+
+.dependency-install-cancel {
+    margin-top: 8px;
+    padding: 4px 10px;
     border: 1px solid var(--border-color);
-    border-radius: 7px;
-    background: var(--card-bg, #252733);
+    border-radius: 5px;
+    background: var(--btn-bg);
     color: var(--text-primary);
-    box-shadow: 0 6px 22px rgba(0,0,0,.3);
     font-size: 11px;
-    font-weight: 400;
-    line-height: 1.45;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity .12s ease, visibility .12s ease;
+    cursor: pointer;
 }
-.dependency-install-message[data-tooltip]:not([data-tooltip=""]):hover::after {
-    opacity: 1;
-    visibility: visible;
-}
+.dependency-install-cancel:disabled { opacity: .45; cursor: default; }
