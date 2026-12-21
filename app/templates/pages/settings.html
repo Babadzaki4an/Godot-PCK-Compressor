@@ -7,12 +7,15 @@
         <option value="{{ code }}">{{ name }}</option>
         {% endfor %}
     </select>
-</div>
+</details>
 
 
-<div class="settings-group dependency-section">
+<details class="settings-group dependency-section settings-collapsible">
+    <summary class="settings-collapse-heading">
+        <h3 data-i18n="settings_tools_title">Проверка инструментов сборки</h3>
+        <i class="fas fa-chevron-down settings-collapse-icon" aria-hidden="true"></i>
+    </summary>
     <div class="dependency-heading">
-        <h3 data-i18n="settings_tools_title">Build tools check</h3>
         <button id="refreshBuildToolsBtn" class="button second-button refresh-tools-btn" type="button" data-i18n-title="settings_tools_refresh" title="Check again" aria-label="Check build tools again">
             <i class="fas fa-sync-alt"></i>
         </button>
@@ -31,16 +34,18 @@
         <button type="button" class="dependency-install-cancel" id="dependencyInstallCancel" data-i18n="install_cancel">Отменить</button>
     </div>
     <div class="dependency-error" id="buildToolsError" hidden></div>
-</div>
+</details>
 
-<!-- Настройки сборки движка -->
-<div class="settings-group build-section">
-    <h3 data-i18n="settings_build_title">Настройки сборки движка</h3>
+<details class="settings-group build-section settings-collapsible">
+    <summary class="settings-collapse-heading">
+        <h3 data-i18n="settings_build_title">Папки и скрипты сборки</h3>
+        <i class="fas fa-chevron-down settings-collapse-icon" aria-hidden="true"></i>
+    </summary>
 
     <div class="field-row">
         <label for="customBuildScript" data-i18n="settings_custom_script">Папка со скриптами сборки:</label>
         <div class="folder-selector">
-            <input type="text" id="customBuildScript" data-persist placeholder="C:/path/to/build-scripts" class="text-input">
+            <input type="text" id="customBuildScript" data-persist placeholder=".godot_pck_compressor/build-scripts" class="text-input">
             <button id="selectCustomScriptBtn" class="button second-button"><i class="fas fa-folder-open"></i></button>
         </div>
     </div>
@@ -48,7 +53,7 @@
     <div class="field-row">
         <label for="gdbuildProfilesPath" data-i18n="settings_gdbuild_profiles">Папка с профилями .gdbuild:</label>
         <div class="folder-selector">
-            <input type="text" id="gdbuildProfilesPath" data-persist placeholder="C:/path/to/profiles" class="text-input">
+            <input type="text" id="gdbuildProfilesPath" data-persist placeholder=".godot_pck_compressor/build-profiles" class="text-input">
             <button id="selectGdbuildBtn" class="button second-button"><i class="fas fa-folder-open"></i></button>
         </div>
     </div>
