@@ -191,7 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const saved = godotVersionSelect.value || '';
                 const versions = Array.isArray(data.versions) && data.versions.length
                     ? data.versions
-                    : ['4.8-stable'];
+                    : ['4.8-stable', '4.7-stable', '4.6-stable', '4.5-stable', '4.4-stable', '4.3-stable', '4.2-stable', '4.1-stable', '4.0-stable'];
                 godotVersionSelect.replaceChildren();
                 versions.forEach(version => {
                     const option = document.createElement('option');
