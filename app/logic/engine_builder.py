@@ -162,6 +162,7 @@ class BuildJob:
 
         # Keep Python/SCons output deterministic even when Windows uses a legacy OEM code page.
         env["PYTHONIOENCODING"] = "utf-8"
+        env["PYTHONUTF8"] = "1"
         if self.wasm_opt:
             env["PATH"] = str(self.wasm_opt.parent) + os.pathsep + env.get("PATH", "")
         return env

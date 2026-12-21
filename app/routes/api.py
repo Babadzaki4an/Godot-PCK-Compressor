@@ -114,17 +114,36 @@ class ApiRouter(BaseRouter):
                 "wasm_opt": {"ok": False, "version": "", "path": ""},
             }
             try:
+                # Match the exact SCons entry point used by EngineBuilder.
                 probe = subprocess.run(
-                    [sys.executable, "-c", "import SCons; print(SCons.__version__)"],
-                    capture_output=True, text=False, timeout=15
+                    [sys.executable, "-m", "SCons", "--version"],
+                    capture_output=True, text=False, timeout=30,
+                    env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
                 )
-                probe_output = (probe.stdout or probe.stderr or b"").decode("utf-8-sig", errors="replace").strip()
+                probe_output = ((probe.stdout or b"") + (probe.stderr or b"")).decode(
+                    "utf-8-sig", errors="replace"
+                ).strip()
                 if probe.returncode == 0:
-                    result["scons"].update(ok=True, version=probe_output)
+                    result["scons"].update(ok=True, version=probe_output.splitlines()[0] if probe_output else "SCons ready")
                 else:
-                    result["scons"]["error"] = "SCons is not installed in the application's Python environment."
+                    result["scons"]["error"] = (
+                        probe_output[-1200:] if probe_output
+                        else "SCons cannot be started with the application's Python interpreter."
+                    )
             except Exception as exc:
-                result["scons"]["error"] = str(exc)
+                result["scons"]["error"] = f"{type(exc).__name__}: {exc}"
+
+            # The UI intentionally has one combined Python / SCons row.
+            # It must not report Ready unless BOTH checks pass.
+            result["python"]["ok"] = bool(result["python"]["ok"] and result["scons"]["ok"])
+            if result["scons"]["ok"]:
+                result["python"]["version"] = (
+                    f"Python {result['python']['version']} · {result['scons']['version']}"
+                )
+            else:
+                result["python"]["error"] = result["scons"].get(
+                    "error", "SCons is unavailable in the application's Python environment."
+                )
 
             if source and source.is_dir() and (source / "SConstruct").is_file():
                 result["godot"].update(ok=True, version="SConstruct found")
@@ -223,11 +242,30 @@ class ApiRouter(BaseRouter):
             try:
                 result = subprocess.run(
                     [sys.executable, "-m", "pip", "install", "SCons>=4.4,<5"],
-                    capture_output=True, text=True, timeout=600
+                    capture_output=True, text=False, timeout=600,
+                    env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
                 )
+                stdout = (result.stdout or b"").decode("utf-8-sig", errors="replace")
+                stderr = (result.stderr or b"").decode("utf-8-sig", errors="replace")
                 if result.returncode != 0:
-                    raise HTTPException(status_code=500, detail=(result.stderr or result.stdout)[-3000:])
-                return {"ok": True, "python_executable": sys.executable, "output": result.stdout[-2000:]}
+                    raise HTTPException(status_code=500, detail=(stderr or stdout)[-3000:])
+                verify = subprocess.run(
+                    [sys.executable, "-m", "SCons", "--version"],
+                    capture_output=True, text=False, timeout=30,
+                    env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+                )
+                verify_output = ((verify.stdout or b"") + (verify.stderr or b"")).decode(
+                    "utf-8-sig", errors="replace"
+                ).strip()
+                if verify.returncode != 0:
+                    raise HTTPException(
+                        status_code=500,
+                        detail="SCons installation completed but the build entry point still fails: " + verify_output[-2000:]
+                    )
+                return {
+                    "ok": True, "python_executable": sys.executable,
+                    "output": stdout[-2000:], "verified": verify_output
+                }
             except subprocess.TimeoutExpired:
                 raise HTTPException(status_code=504, detail="SCons installation timed out.")
 
