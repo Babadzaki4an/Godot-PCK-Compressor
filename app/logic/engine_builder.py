@@ -322,8 +322,14 @@ class EngineBuilder:
         if apply_wasm_opt:
             if not wasm_opt_path:
                 raise ValueError("build_wasm_opt_path_required")
-            wasm_opt = Path(wasm_opt_path).expanduser().resolve()
-            if not wasm_opt.is_file():
+            selected_wasm_opt = Path(wasm_opt_path).expanduser().resolve()
+            executable_name = "wasm-opt.exe" if os.name == "nt" else "wasm-opt"
+            if selected_wasm_opt.is_dir():
+                matches = sorted(selected_wasm_opt.rglob(executable_name))
+                wasm_opt = matches[0] if matches else None
+            else:
+                wasm_opt = selected_wasm_opt if selected_wasm_opt.is_file() and selected_wasm_opt.name.lower() == executable_name.lower() else None
+            if wasm_opt is None or not wasm_opt.is_file():
                 raise ValueError("build_invalid_wasm_opt")
 
         with cls._lock:
