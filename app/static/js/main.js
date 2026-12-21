@@ -30,11 +30,14 @@ document.addEventListener('DOMContentLoaded', () => {
     menuItems.forEach(item => {
         item.addEventListener('click', () => {
             switchPage(item.dataset.page);
-            if (item.dataset.page === 'settings') checkBuildTools();
+            if (item.dataset.page === 'settings') {
+                checkBuildTools();
+                loadGodotVersions();
+                refreshGodotSourceVersion();
+            }
         });
     });
 
-    if (document.getElementById('page-settings')?.classList.contains('active')) checkBuildTools();
 
     // Активируем пункт меню для начальной страницы
     const activePage = document.querySelector('.page.active');
@@ -210,27 +213,31 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     godotSourcePath?.addEventListener('change', () => refreshGodotSourceVersion(true));
     godotSourcePath?.addEventListener('blur', () => refreshGodotSourceVersion(true));
-    if (godotVersionSelect) {
-        fetch('/api/godot-versions')
-            .then(response => response.json())
-            .then(data => {
-                const saved = godotVersionSelect.value || '';
-                const versions = Array.isArray(data.versions) && data.versions.length
-                    ? data.versions
-                    : ['4.8-stable', '4.7-stable', '4.6-stable', '4.5-stable', '4.4-stable', '4.3-stable', '4.2-stable', '4.1-stable', '4.0-stable'];
-                godotVersionSelect.replaceChildren();
-                versions.forEach(version => {
-                    const option = document.createElement('option');
-                    option.value = version;
-                    option.textContent = version;
-                    godotVersionSelect.appendChild(option);
-                });
-                godotVersionSelect.value = versions.includes(saved) ? saved : versions[0];
-                refreshGodotSourceVersion(true);
-            })
-            .catch(error => console.warn('Could not load Godot tags:', error));
-    } else {
-        refreshGodotSourceVersion();
+    let godotVersionsLoaded = false;
+    async function loadGodotVersions() {
+        if (!godotVersionSelect || godotVersionsLoaded) return;
+        godotVersionsLoaded = true;
+        try {
+            const response = await fetch('/api/godot-versions');
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const data = await response.json();
+            const saved = godotVersionSelect.value || '';
+            const versions = Array.isArray(data.versions) && data.versions.length
+                ? data.versions
+                : ['4.8-stable', '4.7-stable', '4.6-stable', '4.5-stable', '4.4-stable', '4.3-stable', '4.2-stable', '4.1-stable', '4.0-stable'];
+            godotVersionSelect.replaceChildren();
+            versions.forEach(version => {
+                const option = document.createElement('option');
+                option.value = version;
+                option.textContent = version;
+                godotVersionSelect.appendChild(option);
+            });
+            godotVersionSelect.value = versions.includes(saved) ? saved : versions[0];
+            await refreshGodotSourceVersion(true);
+        } catch (error) {
+            godotVersionsLoaded = false;
+            console.warn('Could not load Godot tags:', error);
+        }
     }
 
     // Background installers: destinations are used only by tools that install into folders.
