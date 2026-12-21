@@ -18,6 +18,15 @@
         "group": "features"
     },
     {
+        "name": "disable_2d",
+        "values": [
+            "yes",
+            "no"
+        ],
+        "description": "param_disable_2d",
+        "group": "features"
+    },
+    {
         "name": "disable_3d",
         "values": [
             "yes",
@@ -36,6 +45,15 @@
         "group": "features"
     },
     {
+        "name": "disable_physics_2d",
+        "values": [
+            "yes",
+            "no"
+        ],
+        "description": "param_disable_physics_2d",
+        "group": "features"
+    },
+    {
         "name": "disable_physics_3d",
         "values": [
             "yes",
@@ -45,13 +63,77 @@
         "group": "features"
     },
     {
+        "name": "disable_navigation_2d",
+        "values": [
+            "yes",
+            "no"
+        ],
+        "description": "param_disable_navigation_2d",
+        "group": "features"
+    },
+    {
+        "name": "disable_navigation_3d",
+        "values": [
+            "yes",
+            "no"
+        ],
+        "description": "param_disable_navigation_3d",
+        "group": "features"
+    },
+    {
+        "name": "disable_xr",
+        "values": [
+            "yes",
+            "no"
+        ],
+        "description": "param_disable_xr",
+        "group": "features"
+    },
+    {
+        "name": "disable_exceptions",
+        "values": [
+            "yes",
+            "no"
+        ],
+        "description": "param_disable_exceptions",
+        "group": "features"
+    },
+    {
+        "name": "disable_overrides",
+        "values": [
+            "yes",
+            "no"
+        ],
+        "description": "param_disable_overrides",
+        "group": "features"
+    },
+    {
+        "name": "disable_path_overrides",
+        "values": [
+            "yes",
+            "no"
+        ],
+        "description": "param_disable_path_overrides",
+        "group": "features"
+    },
+    {
         "name": "minizip",
         "values": [
             "yes",
             "no"
         ],
-        "description": "param_minizip_opt",
+        "description": "param_minizip",
         "group": "features"
+    },
+    {
+        "name": "module_astcenc_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_astcenc",
+        "group": "modules",
+        "subgroup": "images"
     },
     {
         "name": "module_basis_universal_enabled",
@@ -60,6 +142,26 @@
             "yes"
         ],
         "description": "param_basis_universal",
+        "group": "modules",
+        "subgroup": "images"
+    },
+    {
+        "name": "module_bcdec_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_bcdec",
+        "group": "modules",
+        "subgroup": "images"
+    },
+    {
+        "name": "module_betsy_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_betsy",
         "group": "modules",
         "subgroup": "images"
     },
@@ -81,7 +183,7 @@
         ],
         "description": "param_camera",
         "group": "modules",
-        "subgroup": "images"
+        "subgroup": "other"
     },
     {
         "name": "module_csg_enabled",
@@ -92,6 +194,16 @@
         "description": "param_csg",
         "group": "modules",
         "subgroup": "3d"
+    },
+    {
+        "name": "module_cvtt_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_cvtt",
+        "group": "modules",
+        "subgroup": "images"
     },
     {
         "name": "module_dds_enabled",
@@ -124,6 +236,16 @@
         "subgroup": "images"
     },
     {
+        "name": "module_fbx_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_fbx",
+        "group": "modules",
+        "subgroup": "3d"
+    },
+    {
         "name": "module_freetype_enabled",
         "values": [
             "no",
@@ -144,6 +266,16 @@
         "subgroup": "other"
     },
     {
+        "name": "module_glslang_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_glslang",
+        "group": "modules",
+        "subgroup": "render"
+    },
+    {
         "name": "module_gltf_enabled",
         "values": [
             "no",
@@ -152,6 +284,16 @@
         "description": "param_gltf",
         "group": "modules",
         "subgroup": "3d"
+    },
+    {
+        "name": "module_godot_physics_2d_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_godot_physics_2d",
+        "group": "modules",
+        "subgroup": "physics"
     },
     {
         "name": "module_godot_physics_3d_enabled",
@@ -184,6 +326,16 @@
         "subgroup": "images"
     },
     {
+        "name": "module_interactive_music_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_interactive_music",
+        "group": "modules",
+        "subgroup": "audio"
+    },
+    {
         "name": "module_jolt_physics_enabled",
         "values": [
             "no",
@@ -211,7 +363,7 @@
         ],
         "description": "param_jsonrpc",
         "group": "modules",
-        "subgroup": "other"
+        "subgroup": "network"
     },
     {
         "name": "module_ktx_enabled",
@@ -231,7 +383,7 @@
         ],
         "description": "param_lightmapper_rd",
         "group": "modules",
-        "subgroup": "other"
+        "subgroup": "3d"
     },
     {
         "name": "module_mbedtls_enabled",
@@ -241,7 +393,7 @@
         ],
         "description": "param_mbedtls",
         "group": "modules",
-        "subgroup": "other"
+        "subgroup": "network"
     },
     {
         "name": "module_meshoptimizer_enabled",
@@ -254,26 +406,6 @@
         "subgroup": "3d"
     },
     {
-        "name": "module_minimp3_enabled",
-        "values": [
-            "no",
-            "yes"
-        ],
-        "description": "param_minimp3",
-        "group": "modules",
-        "subgroup": "audio"
-    },
-    {
-        "name": "module_minizip_enabled",
-        "values": [
-            "no",
-            "yes"
-        ],
-        "description": "param_minizip",
-        "group": "modules",
-        "subgroup": "other"
-    },
-    {
         "name": "module_mobile_vr_enabled",
         "values": [
             "no",
@@ -281,7 +413,27 @@
         ],
         "description": "param_mobile_vr",
         "group": "modules",
-        "subgroup": "other"
+        "subgroup": "xr"
+    },
+    {
+        "name": "module_mono_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_mono",
+        "group": "modules",
+        "subgroup": "scripting"
+    },
+    {
+        "name": "module_mp3_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_mp3",
+        "group": "modules",
+        "subgroup": "audio"
     },
     {
         "name": "module_msdfgen_enabled",
@@ -289,7 +441,7 @@
             "no",
             "yes"
         ],
-        "description": "param_msdf",
+        "description": "param_msdfgen",
         "group": "modules",
         "subgroup": "text"
     },
@@ -304,14 +456,24 @@
         "subgroup": "network"
     },
     {
-        "name": "module_navigation_enabled",
+        "name": "module_navigation_2d_enabled",
         "values": [
             "no",
             "yes"
         ],
-        "description": "param_navigation",
+        "description": "param_navigation_2d",
         "group": "modules",
-        "subgroup": "other"
+        "subgroup": "navigation"
+    },
+    {
+        "name": "module_navigation_3d_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_navigation_3d",
+        "group": "modules",
+        "subgroup": "navigation"
     },
     {
         "name": "module_noise_enabled",
@@ -321,7 +483,17 @@
         ],
         "description": "param_noise",
         "group": "modules",
-        "subgroup": "3d"
+        "subgroup": "other"
+    },
+    {
+        "name": "module_objectdb_profiler_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_objectdb_profiler",
+        "group": "modules",
+        "subgroup": "debug"
     },
     {
         "name": "module_ogg_enabled",
@@ -341,47 +513,17 @@
         ],
         "description": "param_openxr",
         "group": "modules",
-        "subgroup": "other"
+        "subgroup": "xr"
     },
     {
-        "name": "module_opus_enabled",
+        "name": "module_raycast_enabled",
         "values": [
             "no",
             "yes"
         ],
-        "description": "param_opus",
+        "description": "param_raycast",
         "group": "modules",
-        "subgroup": "audio"
-    },
-    {
-        "name": "module_pvr_enabled",
-        "values": [
-            "no",
-            "yes"
-        ],
-        "description": "param_pvr",
-        "group": "modules",
-        "subgroup": "images"
-    },
-    {
-        "name": "module_regex_enabled",
-        "values": [
-            "no",
-            "yes"
-        ],
-        "description": "param_regex",
-        "group": "modules",
-        "subgroup": "other"
-    },
-    {
-        "name": "module_squish_enabled",
-        "values": [
-            "no",
-            "yes"
-        ],
-        "description": "param_squish",
-        "group": "modules",
-        "subgroup": "images"
+        "subgroup": "3d"
     },
     {
         "name": "module_svg_enabled",
@@ -399,7 +541,7 @@
             "no",
             "yes"
         ],
-        "description": "param_text_adv",
+        "description": "param_text_server_adv",
         "group": "modules",
         "subgroup": "text"
     },
@@ -409,9 +551,19 @@
             "no",
             "yes"
         ],
-        "description": "param_text_fb",
+        "description": "param_text_server_fb",
         "group": "modules",
         "subgroup": "text"
+    },
+    {
+        "name": "module_texture_streaming_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_texture_streaming",
+        "group": "modules",
+        "subgroup": "images"
     },
     {
         "name": "module_tga_enabled",
@@ -431,7 +583,17 @@
         ],
         "description": "param_theora",
         "group": "modules",
-        "subgroup": "audio"
+        "subgroup": "video"
+    },
+    {
+        "name": "module_tilemap_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_tilemap",
+        "group": "modules",
+        "subgroup": "2d"
     },
     {
         "name": "module_tinyexr_enabled",
@@ -442,16 +604,6 @@
         "description": "param_tinyexr",
         "group": "modules",
         "subgroup": "images"
-    },
-    {
-        "name": "module_translate_enabled",
-        "values": [
-            "no",
-            "yes"
-        ],
-        "description": "param_translate",
-        "group": "modules",
-        "subgroup": "other"
     },
     {
         "name": "module_upnp_enabled",
@@ -474,6 +626,26 @@
         "subgroup": "3d"
     },
     {
+        "name": "module_visionos_xr_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_visionos_xr",
+        "group": "modules",
+        "subgroup": "xr"
+    },
+    {
+        "name": "module_visual_shader_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_visual_shader",
+        "group": "modules",
+        "subgroup": "render"
+    },
+    {
         "name": "module_vorbis_enabled",
         "values": [
             "no",
@@ -482,6 +654,16 @@
         "description": "param_vorbis",
         "group": "modules",
         "subgroup": "audio"
+    },
+    {
+        "name": "module_webp_enabled",
+        "values": [
+            "no",
+            "yes"
+        ],
+        "description": "param_webp",
+        "group": "modules",
+        "subgroup": "images"
     },
     {
         "name": "module_webrtc_enabled",
@@ -511,7 +693,7 @@
         ],
         "description": "param_webxr",
         "group": "modules",
-        "subgroup": "other"
+        "subgroup": "xr"
     },
     {
         "name": "module_xatlas_unwrap_enabled",
@@ -519,7 +701,7 @@
             "no",
             "yes"
         ],
-        "description": "param_xatlas",
+        "description": "param_xatlas_unwrap",
         "group": "modules",
         "subgroup": "3d"
     },
@@ -532,6 +714,15 @@
         "description": "param_zip",
         "group": "modules",
         "subgroup": "other"
+    },
+    {
+        "name": "modules_enabled_by_default",
+        "values": [
+            "yes",
+            "no"
+        ],
+        "description": "param_modules_enabled_by_default",
+        "group": "modules"
     },
     {
         "name": "debug_symbols",
@@ -587,70 +778,6 @@
         "group": "optimization"
     },
     {
-        "name": "shell",
-        "values": [
-            "default",
-            "custom"
-        ],
-        "description": "param_shell",
-        "group": "web"
-    },
-    {
-        "name": "threads",
-        "values": [
-            "yes",
-            "no"
-        ],
-        "description": "param_threads",
-        "group": "web"
-    },
-    {
-        "name": "disable_2d",
-        "values": [
-            "yes",
-            "no"
-        ],
-        "description": "param_disable_2d",
-        "group": "features"
-    },
-    {
-        "name": "disable_navigation_2d",
-        "values": [
-            "yes",
-            "no"
-        ],
-        "description": "param_disable_navigation_2d",
-        "group": "features"
-    },
-    {
-        "name": "disable_navigation_3d",
-        "values": [
-            "yes",
-            "no"
-        ],
-        "description": "param_disable_navigation_3d",
-        "group": "features"
-    },
-    {
-        "name": "disable_xr",
-        "values": [
-            "yes",
-            "no"
-        ],
-        "description": "param_disable_xr",
-        "group": "features"
-    },
-    {
-        "name": "module_godot_physics_2d_enabled",
-        "values": [
-            "no",
-            "yes"
-        ],
-        "description": "param_godot_physics_2d",
-        "group": "modules",
-        "subgroup": "physics"
-    },
-    {
         "name": "dev_build",
         "values": [
             "yes",
@@ -678,6 +805,15 @@
         "group": "optimization"
     },
     {
+        "name": "threads",
+        "values": [
+            "yes",
+            "no"
+        ],
+        "description": "param_threads",
+        "group": "web"
+    },
+    {
         "name": "rendering_device",
         "values": [
             "yes",
@@ -696,50 +832,13 @@
         "group": "render"
     },
     {
-        "name": "javascript_eval",
+        "name": "forward_mobile_renderer",
         "values": [
             "yes",
             "no"
         ],
-        "description": "param_javascript_eval",
-        "group": "web"
-    },
-    {
-        "name": "dlink_enabled",
-        "values": [
-            "yes",
-            "no"
-        ],
-        "description": "param_dlink_enabled",
-        "group": "web"
-    },
-    {
-        "name": "disable_physics_2d",
-        "values": [
-            "yes",
-            "no"
-        ],
-        "description": "param_disable_physics_2d",
-        "group": "features"
-    },
-    {
-        "name": "module_webp_enabled",
-        "values": [
-            "no",
-            "yes"
-        ],
-        "description": "param_webp",
-        "group": "modules",
-        "subgroup": "images"
-    },
-    {
-        "name": "webgl2",
-        "values": [
-            "yes",
-            "no"
-        ],
-        "description": "param_webgl2",
-        "group": "web"
+        "description": "param_forward_mobile_renderer",
+        "group": "render"
     },
     {
         "name": "d3d12",
@@ -796,75 +895,75 @@
         "group": "render"
     },
     {
-        "name": "forward_mobile_renderer",
+        "name": "javascript_eval",
         "values": [
             "yes",
             "no"
         ],
-        "description": "param_forward_mobile_renderer",
-        "group": "render"
+        "description": "param_javascript_eval",
+        "group": "web"
     },
     {
-        "name": "separate_asm",
+        "name": "dlink_enabled",
         "values": [
             "yes",
             "no"
         ],
-        "description": "param_separate_asm",
-        "group": "optimization"
+        "description": "param_dlink_enabled",
+        "group": "web"
     },
     {
-        "name": "include_debug_symbols",
+        "name": "wasm_simd",
         "values": [
             "yes",
             "no"
         ],
-        "description": "param_include_debug_symbols",
-        "group": "optimization"
+        "description": "param_wasm_simd",
+        "group": "web"
     },
     {
-        "name": "closure",
+        "name": "use_closure_compiler",
         "values": [
             "yes",
             "no"
         ],
-        "description": "param_closure",
-        "group": "optimization"
+        "description": "param_use_closure_compiler",
+        "group": "web"
     },
     {
-        "name": "modules_enabled_by_default",
+        "name": "use_ubsan",
         "values": [
             "yes",
             "no"
         ],
-        "description": "param_modules_enabled_by_default",
-        "group": "modules"
+        "description": "param_use_ubsan",
+        "group": "web"
     },
     {
-        "name": "disable_exceptions",
+        "name": "use_asan",
         "values": [
             "yes",
             "no"
         ],
-        "description": "param_disable_exceptions",
-        "group": "features"
+        "description": "param_use_asan",
+        "group": "web"
     },
     {
-        "name": "disable_overrides",
+        "name": "use_lsan",
         "values": [
             "yes",
             "no"
         ],
-        "description": "param_disable_overrides",
-        "group": "features"
+        "description": "param_use_lsan",
+        "group": "web"
     },
     {
-        "name": "disable_path_overrides",
+        "name": "use_safe_heap",
         "values": [
             "yes",
             "no"
         ],
-        "description": "param_disable_path_overrides",
-        "group": "features"
+        "description": "param_use_safe_heap",
+        "group": "web"
     }
 ]
