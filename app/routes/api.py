@@ -221,7 +221,7 @@ class ApiRouter(BaseRouter):
                             wrapper.write("emcc --version\r\n")
                             wrapper.write('set "EMCC_EXIT_CODE=%ERRORLEVEL%"\r\n')
                             wrapper.write('exit /b %EMCC_EXIT_CODE%\r\n')
-                        command = ["cmd.exe", "/d", "/c", f'""{wrapper_path}""']
+                        command = ["cmd.exe", "/d", "/c", f'call "{wrapper_path}"']
                         check_env = {
                             **os.environ,
                             "GODOT_EMSDK_ENV_SCRIPT": str(env_script),
