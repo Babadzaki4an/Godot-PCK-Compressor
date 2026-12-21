@@ -188,6 +188,7 @@ class ApiRouter(BaseRouter):
                             wrapper.write("chcp 65001 >nul\r\n")
                             wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\r\n')
                             wrapper.write("if errorlevel 1 (echo EMSDK_ACTIVATION_FAILED & exit /b 21)\r\n")
+                            wrapper.write("chcp 65001 >nul\r\n")
                             wrapper.write("where emcc >nul 2>&1\r\n")
                             wrapper.write("if errorlevel 1 (echo EMCC_NOT_FOUND & exit /b 22)\r\n")
                             wrapper.write("emcc --version\r\n")
@@ -216,21 +217,21 @@ class ApiRouter(BaseRouter):
                     if os.name != "nt":
                         probe = subprocess.run(command, cwd=str(emsdk), capture_output=True, text=False, timeout=60,
                                                env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
-                    output_bytes = (probe.stdout or b"") + b"\n" + (probe.stderr or b"")
-                    output = output_bytes.decode("utf-8-sig", errors="replace").strip()
-                    if "EMSDK_ACTIVATION_FAILED" in output:
-                        output = "emsdk_env.bat failed to activate. Check SDK installation and required tools."
-                    elif "EMCC_NOT_FOUND" in output:
-                        output = "emcc was not found on PATH after SDK activation."
+                    # Do not expose cmd.exe's locale-dependent diagnostics: on Windows
+                    # they may be OEM-encoded and become mojibake in the web UI.
+                    stdout = (probe.stdout or b"").decode("utf-8-sig", errors="replace").strip()
                     if probe.returncode == 0:
-                        first_line = next((line.strip() for line in output.splitlines() if line.strip()), "")
+                        first_line = next((line.strip() for line in stdout.splitlines() if line.strip()), "")
                         result["emsdk"].update(ok=True, version=first_line[:160] if first_line else "Emscripten ready")
                     else:
+                        if probe.returncode == 21 or "EMSDK_ACTIVATION_FAILED" in stdout:
+                            reason = "emsdk_env.bat could not activate the SDK. Check that the SDK is installed correctly."
+                        elif probe.returncode == 22 or "EMCC_NOT_FOUND" in stdout:
+                            reason = "emcc was not found after SDK activation. Check the Emscripten installation."
+                        else:
+                            reason = f"Emscripten check failed (exit code {probe.returncode}). Raw Windows console output was suppressed to avoid encoding corruption."
                         result["emsdk"]["ok"] = False
-                        result["emsdk"]["error"] = (
-                            f"Emscripten activation/check failed (exit code {probe.returncode}). "
-                            + (output[-1200:] if output else "No diagnostic output was returned.")
-                        )
+                        result["emsdk"]["error"] = reason
                 except subprocess.TimeoutExpired:
                     result["emsdk"]["ok"] = False
                     result["emsdk"]["error"] = "Emscripten environment check timed out."

@@ -91,6 +91,8 @@ document.addEventListener('DOMContentLoaded', () => {
         statusRoot.querySelectorAll('.dependency-state').forEach(state => {
             state.textContent = 'Проверка…';
             state.dataset.state = 'checking';
+            state.dataset.tooltip = 'Выполняется проверка компонента…';
+            state.setAttribute('aria-label', 'Выполняется проверка компонента');
         });
         const payload = {
             source_path: document.getElementById('engineSrcPath')?.value || '',
@@ -124,15 +126,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 const ready = key === 'python'
                     ? Boolean(item.ok && tools.scons && tools.scons.ok && !sconsMissing)
                     : Boolean(item.ok);
+                const sconsError = key === 'python' && tools.scons && !tools.scons.ok
+                    ? (tools.scons.error || item.error || 'SCons is unavailable')
+                    : '';
+                const diagnostic = sconsError || item.error || '';
+                const tooltipText = ready
+                    ? [item.version, item.path].filter(Boolean).join(' · ') || (labels[key] || key) + ': ready'
+                    : diagnostic || (labels[key] || key) + ': check failed; verify the selected path and installation';
                 if (state) {
                     state.textContent = ready ? 'Готово' : 'Не найдено';
                     state.dataset.state = ready ? 'ready' : 'missing';
+                    state.dataset.tooltip = tooltipText;
+                    state.setAttribute('aria-label', tooltipText);
+                    state.setAttribute('tabindex', '0');
                 }
                 if (detail) {
-                    const sconsError = key === 'python' && tools.scons && !tools.scons.ok
-                        ? (tools.scons.error || item.error || 'SCons is unavailable')
-                        : '';
-                    const value = [item.version, item.path, sconsError || item.error].filter(Boolean).join(' · ');
+                    const value = [item.version, item.path, diagnostic].filter(Boolean).join(' · ');
                     detail.textContent = value || (labels[key] || key);
                 }
             });

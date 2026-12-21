@@ -92,7 +92,7 @@ class BuildJob:
     def _decode_output(data: bytes) -> str:
         if not data:
             return ""
-        for encoding in ("utf-8", "cp65001", BuildJob._windows_oem_encoding(), "cp866",
+        for encoding in ("utf-8-sig", "cp65001", "utf-8", BuildJob._windows_oem_encoding(), "cp866",
                          locale.getpreferredencoding(False) or "utf-8", "cp1251"):
             try:
                 return data.decode(encoding)
@@ -123,6 +123,7 @@ class BuildJob:
                     wrapper.write("chcp 65001 >nul\r\n")
                     wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\r\n')
                     wrapper.write("if errorlevel 1 exit /b %errorlevel%\r\n")
+                    wrapper.write("chcp 65001 >nul\r\n")
                     wrapper.write("set\r\n")
 
                 command_line = f'cmd.exe /d /c ""{wrapper_path}""'

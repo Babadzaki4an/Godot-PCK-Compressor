@@ -781,3 +781,43 @@ input[type="checkbox"] {
         gap: 4px;
     }
 }
+
+
+/* Dependency status tooltip: visible on hover and keyboard focus. */
+#buildToolsStatus .dependency-state {
+    position: relative;
+    display: inline-block;
+    cursor: help;
+    outline-offset: 3px;
+}
+#buildToolsStatus .dependency-state::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    z-index: 1000;
+    left: 0;
+    bottom: calc(100% + 9px);
+    width: max-content;
+    max-width: min(360px, 72vw);
+    padding: 9px 11px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background: var(--card-bg, #252733);
+    color: var(--text-primary);
+    box-shadow: 0 6px 22px rgba(0,0,0,.28);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.45;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(3px);
+    transition: opacity .12s ease, transform .12s ease, visibility .12s;
+}
+#buildToolsStatus .dependency-state:hover::after,
+#buildToolsStatus .dependency-state:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
