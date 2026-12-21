@@ -351,7 +351,17 @@ class InstallJob:
         self.result_path = str(self.destination)
 
     def _install_binaryen(self):
-        self._require_empty_or_create(self.destination)
+        executable = "wasm-opt.exe" if os.name == "nt" else "wasm-opt"
+        self.destination.mkdir(parents=True, exist_ok=True)
+        existing = list(self.destination.rglob(executable))
+        if existing:
+            self.result_path = str(existing[0].parent)
+            self.update("install_wasm_done", 100)
+            return
+        if any(self.destination.iterdir()):
+            raise RuntimeError(
+                f"The selected Binaryen folder is not empty and does not contain {executable}: {self.destination}"
+            )
         self.update("install_wasm_lookup", 2)
         request = urllib.request.Request("https://api.github.com/repos/WebAssembly/binaryen/releases/latest",
                                          headers=GITHUB_HEADERS)
