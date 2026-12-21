@@ -12,6 +12,8 @@ import uuid
 from collections import deque
 from pathlib import Path
 
+from app.logic.tool_installer import add_scons_packages_to_env
+
 
 class BuildJob:
     def __init__(self, source: Path, emsdk: Path, target: str, jobs: int,
@@ -192,6 +194,7 @@ class BuildJob:
                 build_env.pop(variable, None)
             build_env["PYTHONIOENCODING"] = "utf-8"
             build_env["PYTHONUTF8"] = "1"
+            add_scons_packages_to_env(build_env)
 
             scons_check = subprocess.run(
                 [sys.executable, "-m", "SCons", "--version"],
