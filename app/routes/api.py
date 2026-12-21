@@ -354,10 +354,10 @@ class ApiRouter(BaseRouter):
                         break
                     versions.extend(
                         item["name"] for item in tags
-                        if re.fullmatch(r"4\\.\\d+(?:\\.\\d+)?-stable", item.get("name", ""))
+                        if re.fullmatch(r"4\.\d+(?:\.\d+)?-stable", item.get("name", ""))
                     )
                 def version_key(tag):
-                    numbers = re.match(r"4\\.(\\d+)(?:\\.(\\d+))?-stable", tag)
+                    numbers = re.match(r"4\.(\d+)(?:\.(\d+))?-stable", tag)
                     return tuple(int(part or 0) for part in numbers.groups())
                 versions = sorted(set(versions), key=version_key, reverse=True)
                 return {"versions": versions}
