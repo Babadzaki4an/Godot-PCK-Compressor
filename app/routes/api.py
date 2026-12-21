@@ -400,7 +400,7 @@ class ApiRouter(BaseRouter):
                 for line in branch_text.splitlines():
                     name = line.strip().lstrip("* ").replace("remotes/origin/", "")
                     match = re.search(
-                        r"(?:^|[/_-])(\\d+\\.\\d+)(?:[-_](stable|rc[0-9]*|beta[0-9]*|dev[0-9]*))?$",
+                        r"(?:^|[/_-])(\d+\.\d+)(?:[-_](stable|rc[0-9]*|beta[0-9]*|dev[0-9]*))?$",
                         name, re.IGNORECASE
                     )
                     if match:
