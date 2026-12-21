@@ -131,14 +131,16 @@ class BuildJob:
                     wrapper.write("if errorlevel 1 exit /b %errorlevel%\r\n")
                     wrapper.write("set\r\n")
 
-                command_line = ["cmd.exe", "/u", "/d", "/c", f'call "{wrapper_path}"']
+                # Match the working build launcher in main: let Windows cmd.exe
+                # execute a command string through the shell instead of passing a
+                # quoted BAT path as an argv token (which cmd treats as a command name).
                 wrapper_env = os.environ.copy()
                 wrapper_env["GODOT_EMSDK_ENV_SCRIPT"] = str(env_script)
                 wrapper_env["VSLANG"] = "1033"
                 wrapper_env["PYTHONUTF8"] = "1"
                 result = subprocess.run(
-                    command_line, cwd=self.source, env=wrapper_env,
-                    capture_output=True, timeout=60
+                    f'call "{wrapper_path}"', cwd=self.source, env=wrapper_env,
+                    shell=True, capture_output=True, timeout=60
                 )
             finally:
                 if wrapper_path and wrapper_path.exists():
@@ -147,9 +149,9 @@ class BuildJob:
             if result.returncode:
                 error = (result.stderr or b"").decode("utf-16le", errors="replace").strip()
                 raise RuntimeError(error or "Failed to activate Emscripten")
-            # cmd.exe /u makes the built-in set command emit UTF-16LE.
-            # Decode that defined format instead of guessing OEM/ANSI code pages.
-            set_output = (result.stdout or b"").decode("utf-16le", errors="strict")
+            # shell=True uses the same cmd.exe invocation style as the working
+            # launcher in main; decode its console output using Windows code pages.
+            set_output = self._decode_output(result.stdout or b"")
             env = {}
             for line in set_output.splitlines():
                 if "=" in line:
