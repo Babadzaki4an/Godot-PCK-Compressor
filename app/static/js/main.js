@@ -206,7 +206,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const response = await fetch('/api/godot-source-version?path=' + encodeURIComponent(godotSourcePath.value.trim()));
             const data = await response.json();
             if (!data.ok) {
-                godotSourceCurrent.textContent = window.i18n?.t('settings_tools_current_version_unknown', 'In folder: not detected') || 'In folder: not detected';
+                godotSourceCurrent.textContent = data.description ||
+                    window.i18n?.t('settings_tools_current_version_unknown', 'In folder: not detected') ||
+                    'In folder: not detected';
                 return;
             }
             godotSourceCurrent.textContent = data.tag || data.description || '—';
