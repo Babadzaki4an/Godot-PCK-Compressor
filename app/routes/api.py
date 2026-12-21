@@ -435,14 +435,7 @@ class ApiRouter(BaseRouter):
                     debug(f"version.py AST syntax error: {exc}")
 
                 if not fields:
-                    for key in ("major", "minor", "patch", "status"):
-                        found = re.search(
-                            rf"^\\s*{key}\\s*=\\s*['\\\"]?([^#'\\\"]+?)['\\\"]?\\s*(?:#.*)?$",
-                            version_text, re.MULTILINE
-                        )
-                        if found:
-                            fields[key] = found.group(1).strip()
-                    debug(f"Regex fallback fields: {fields!r}")
+                    debug("No version assignments could be parsed from version.py")
 
                 if fields.get("major", "").isdigit() and fields.get("minor", "").isdigit():
                     version = fields["major"] + "." + fields["minor"]
