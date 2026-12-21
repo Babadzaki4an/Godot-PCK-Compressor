@@ -89,7 +89,8 @@ document.addEventListener('DOMContentLoaded', () => {
             Object.entries(paths).forEach(([id, path]) => {
                 const input = document.getElementById(id);
                 const storageKey = 'app:' + id;
-                if (!input || input.value.trim() || localStorage.getItem(storageKey)) return;
+                const savedPath = localStorage.getItem(storageKey);
+                if (!input || input.value.trim() || (savedPath && savedPath.trim())) return;
                 input.value = path;
                 localStorage.setItem(storageKey, path);
             });
