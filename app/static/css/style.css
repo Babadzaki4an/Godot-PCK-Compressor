@@ -1008,8 +1008,7 @@ input[type="checkbox"] {
     height: 17px;
     min-height: 17px;
     margin: 0 0 8px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow: visible;
     white-space: nowrap;
     cursor: help;
 }
