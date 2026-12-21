@@ -281,18 +281,50 @@ class InstallJob:
                 ["bash", str(script), "install", "latest"],
                 ["bash", str(script), "activate", "latest"],
             ]
+        step_names = ("update", "install", "activate")
+        step_ranges = ((48, 58), (60, 88), (90, 96))
         for index, command in enumerate(commands):
-            result = subprocess.run(
+            step = step_names[index]
+            start_progress, end_progress = step_ranges[index]
+            self.update(f"install_emsdk_step|{step}|", start_progress)
+            process = subprocess.Popen(
                 command, cwd=self.destination, shell=(os.name == "nt"),
-                capture_output=True, timeout=2400,
-                env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
+                bufsize=0
             )
-            output = decode_process_output((result.stdout or b"") + (result.stderr or b""))
-            if result.returncode:
-                raise RuntimeError(output[-3500:] or f"emsdk command failed with exit code {result.returncode}")
-            progress = (60, 82, 96)[index]
-            key = ("install_emsdk_installed", "install_emsdk_installed", "install_emsdk_activate")[index]
-            self.update(key, progress)
+            output_tail = bytearray()
+            last_line = ""
+            try:
+                while True:
+                    raw_line = process.stdout.readline()
+                    if not raw_line:
+                        if process.poll() is not None:
+                            break
+                        continue
+                    output_tail.extend(raw_line)
+                    if len(output_tail) > 16000:
+                        del output_tail[:-12000]
+                    line = decode_process_output(raw_line).strip()
+                    if not line:
+                        continue
+                    last_line = " ".join(line.split())[-220:]
+                    percentages = re.findall(r"(?<!\\d)(\\d{1,3})%", line)
+                    if percentages:
+                        percent = max(0, min(100, int(percentages[-1])))
+                        progress = start_progress + int((end_progress - start_progress) * percent / 100)
+                        self.update(f"install_emsdk_step|{step}|{last_line}", progress)
+                    else:
+                        self.update(f"install_emsdk_step|{step}|{last_line}")
+                return_code = process.wait(timeout=30)
+            except Exception:
+                process.kill()
+                process.wait()
+                raise
+            if return_code:
+                output = decode_process_output(output_tail).strip()
+                raise RuntimeError(output[-3500:] or f"emsdk {step} failed with exit code {return_code}")
+            self.update(f"install_emsdk_step|{step}|{last_line}", end_progress)
         env_name = "emsdk_env.bat" if os.name == "nt" else "emsdk_env.sh"
         if not (self.destination / env_name).is_file():
             raise RuntimeError(f"{env_name} was not found after installation.")
