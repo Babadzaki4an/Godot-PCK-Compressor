@@ -357,5 +357,8 @@
     "install_cancel": "Cancel installation",
     "install_cancelled": "Installation cancelled",
     "install_cancel_requested": "Cancelling installation…",
-    "settings_reset_default": "Reset to default folder"
+    "settings_reset_default": "Reset to default folder",
+    "build_single_thread": "Single-threaded build",
+    "build_keep_going": "Continue building after errors in independent tasks",
+    "build_explain": "Show why targets are being rebuilt (SCons)"
 }
