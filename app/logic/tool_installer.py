@@ -21,6 +21,27 @@ EMSDK_ZIP_URL = "https://codeload.github.com/emscripten-core/emsdk/zip/refs/head
 GITHUB_HEADERS = {"User-Agent": "Godot-PCK-Compressor", "Accept": "application/vnd.github+json"}
 
 
+def get_scons_packages_dir() -> Path:
+    """Return the app-managed Python package directory shared by installer and builder."""
+    if os.name == "nt":
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home())
+        return base / "GodotPCKCompressor" / "python-packages"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "GodotPCKCompressor" / "python-packages"
+    return Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share")) / "godot-pck-compressor" / "python-packages"
+
+
+def add_scons_packages_to_env(env: dict[str, str]) -> dict[str, str]:
+    """Add the managed SCons target without discarding the caller's other import paths."""
+    package_dir = str(get_scons_packages_dir())
+    current = env.get("PYTHONPATH", "")
+    entries = [entry for entry in current.split(os.pathsep) if entry]
+    if package_dir not in entries:
+        entries.insert(0, package_dir)
+    env["PYTHONPATH"] = os.pathsep.join(entries)
+    return env
+
+
 class InstallJob:
     def __init__(self, tool: str, destination: Path, version: str = "4.8-stable"):
         self.id = uuid.uuid4().hex
@@ -173,11 +194,14 @@ class InstallJob:
         self.update("install_godot_done", 100)
 
     def _install_scons(self):
-        # Match the sanitized interpreter environment used by the build runner.
         env = os.environ.copy()
         for variable in ("PYTHONHOME", "PYTHONPATH", "PYTHONEXECUTABLE", "PYTHONUSERBASE"):
             env.pop(variable, None)
-        env.update({"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "PIP_USER": "false"})
+        env.update({"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+        package_dir = get_scons_packages_dir()
+        package_dir.mkdir(parents=True, exist_ok=True)
+        add_scons_packages_to_env(env)
+
         self.update("install_scons_check_pip", 5)
         pip_check = subprocess.run([sys.executable, "-m", "pip", "--version"],
                                    capture_output=True, timeout=30, env=env)
@@ -188,20 +212,25 @@ class InstallJob:
             bootstrap_output = ((bootstrap.stdout or b"") + (bootstrap.stderr or b"")).decode("utf-8-sig", errors="replace")
             if bootstrap.returncode:
                 raise RuntimeError("pip is unavailable and Python ensurepip could not install it: " + bootstrap_output[-2500:])
+
         self.update("install_scons_downloading", 25)
-        command = [sys.executable, "-m", "pip", "install", "--upgrade", "--no-user",
-                   "--isolated", "--disable-pip-version-check", "--no-input", "SCons>=4.4,<5"]
+        command = [sys.executable, "-m", "pip", "install", "--upgrade", "--target",
+                   str(package_dir), "--disable-pip-version-check", "--no-input",
+                   "SCons>=4.4,<5"]
         result = subprocess.run(command, capture_output=True, timeout=900, env=env)
         output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
         if result.returncode:
             raise RuntimeError(output[-3500:] or f"pip exited with code {result.returncode}")
+
         self.update("install_scons_verifying", 88)
-        verify = subprocess.run([sys.executable, "-m", "SCons", "--version"],
-                                capture_output=True, timeout=30, env=env)
+        verify = subprocess.run(
+            [sys.executable, "-c", "import SCons; print(SCons.__version__)"],
+            capture_output=True, timeout=30, env=env
+        )
         verified = ((verify.stdout or b"") + (verify.stderr or b"")).decode("utf-8-sig", errors="replace").strip()
         if verify.returncode:
-            raise RuntimeError("SCons installation completed, but the build Python cannot import it: " + verified[-2500:])
-        self.result_path = sys.executable
+            raise RuntimeError("SCons was downloaded but cannot be imported from the app-managed package directory: " + verified[-2500:])
+        self.result_path = str(package_dir)
         self.update("install_scons_done", 100)
 
     def _install_emsdk(self, work: Path):
@@ -294,7 +323,7 @@ class InstallJob:
                     raise RuntimeError("Unsupported tool.")
             self.status = "success"
             self.progress = 100
-            self.message = "Installation completed and verified"
+            self.message = "install_done"
         except Exception as exc:
             self.status = "error"
             self.error = f"{type(exc).__name__}: {exc}"
