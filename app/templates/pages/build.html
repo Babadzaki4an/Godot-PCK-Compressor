@@ -9,8 +9,14 @@
 <!-- Таб: Сборка движка -->
 <div id="tab-engine" class="build-tab-content" data-tab="engine">
     <div class="build-engine-panel">
-        <h2 data-i18n="build_params_title">{{ _("build_params_title") }}</h2>
-
+        <div class="collapsible-block build-engine-settings">
+            <div class="collapsible-header">
+                <h2 data-i18n="build_params_title">{{ _("build_params_title") }}</h2>
+                <button type="button" class="toggle-btn" data-collapse-toggle="engine-build-settings" aria-expanded="true" aria-label="Свернуть">
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+            </div>
+            <div class="collapsible-content open" data-collapse-content="engine-build-settings">
         <div class="build-engine-grid">
             <div class="form-group">
                 <label for="engineBuildTarget" data-i18n="build_target_label">{{ _("build_target_label") }}</label>
@@ -42,6 +48,9 @@
             <span data-i18n="build_apply_wasm_opt">{{ _("build_apply_wasm_opt") }}</span>
         </label>
 
+            </div>
+        </div>
+
         <div class="build-engine-actions">
             <button id="startEngineBuildBtn" class="button primary-button">
                 <i class="fas fa-play"></i> <span data-i18n="build_start_btn">{{ _("build_start_btn") }}</span>
@@ -52,6 +61,11 @@
             <button id="openEngineBuildFolderBtn" class="button second-button" disabled>
                 <i class="fas fa-folder-open"></i> <span data-i18n="build_open_output_btn">{{ _("build_open_output_btn") }}</span>
             </button>
+        </div>
+
+        <div class="build-progress" id="engineBuildProgress" aria-live="polite">
+            <div class="build-progress-track"><div id="engineBuildProgressFill"></div></div>
+            <span id="engineBuildProgressText" data-i18n="build_status_idle">{{ _("build_status_idle") }}</span>
         </div>
 
         <div class="build-log-panel">
