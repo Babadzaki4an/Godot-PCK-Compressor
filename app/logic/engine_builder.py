@@ -17,7 +17,8 @@ from app.logic.tool_installer import add_scons_packages_to_env, get_scons_packag
 
 class BuildJob:
     def __init__(self, source: Path, emsdk: Path, target: str, jobs: int,
-                 build_profile: Path, custom_script: Path | None, wasm_opt: Path | None ):
+                 build_profile: Path, custom_script: Path | None, wasm_opt: Path | None,
+                 apply_wasm_opt: bool = False):
         self.id = uuid.uuid4().hex
         self.source = source
         self.emsdk = emsdk
@@ -25,7 +26,7 @@ class BuildJob:
         self.jobs = jobs
         self.build_profile = build_profile
         self.custom_script = custom_script
-        self.wasm_opt = wasm_opt
+        self.wasm_opt = wasm_opt if apply_wasm_opt else None
         self.status = "starting"
         self.return_code = None
         self.error = ""
@@ -130,7 +131,7 @@ class BuildJob:
                     wrapper.write("if errorlevel 1 exit /b %errorlevel%\r\n")
                     wrapper.write("set\r\n")
 
-                command_line = ["cmd.exe", "/u", "/d", "/c", f'""{wrapper_path}""']
+                command_line = ["cmd.exe", "/u", "/d", "/c", f'call "{wrapper_path}"']
                 wrapper_env = os.environ.copy()
                 wrapper_env["GODOT_EMSDK_ENV_SCRIPT"] = str(env_script)
                 wrapper_env["VSLANG"] = "1033"
@@ -289,7 +290,7 @@ class EngineBuilder:
     def start(cls, source_path: str, emsdk_path: str, target: str,
               jobs: int, build_profile_name: str = "", profile_dir: str = "",
               custom_script_name: str = "", custom_dir: str = "",
-              wasm_opt_path: str = ""):
+              wasm_opt_path: str = "", apply_wasm_opt: bool = False):
         source = Path(source_path).expanduser().resolve()
         emsdk = Path(emsdk_path).expanduser().resolve()
 
@@ -323,7 +324,9 @@ class EngineBuilder:
                 raise ValueError("build_invalid_profile")
 
         wasm_opt = None
-        if wasm_opt_path:
+        if apply_wasm_opt:
+            if not wasm_opt_path:
+                raise ValueError("build_wasm_opt_path_required")
             wasm_opt = Path(wasm_opt_path).expanduser().resolve()
             if not wasm_opt.is_file():
                 raise ValueError("build_invalid_wasm_opt")
@@ -331,7 +334,7 @@ class EngineBuilder:
         with cls._lock:
             if cls._job and cls._job.status in ("starting", "running"):
                 raise RuntimeError("build_already_running")
-            job = BuildJob(source, emsdk, target, jobs, build_profile, custom_script, wasm_opt)
+            job = BuildJob(source, emsdk, target, jobs, build_profile, custom_script, wasm_opt, apply_wasm_opt)
             cls._job = job
             job.start()
             return job.snapshot()
