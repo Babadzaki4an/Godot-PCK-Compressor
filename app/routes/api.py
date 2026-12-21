@@ -138,6 +138,8 @@ class ApiRouter(BaseRouter):
                 add_scons_packages_to_env(scons_env)
                 from app.logic.tool_installer import get_scons_packages_dir
                 scons_package_dir = get_scons_packages_dir()
+                if not (scons_package_dir / "SCons" / "__init__.py").is_file():
+                    raise RuntimeError(f"Managed SCons package is missing from {scons_package_dir}.")
                 probe_code = "import sys; sys.path.insert(0, %r); import SCons; print(SCons.__version__)" % str(scons_package_dir)
                 probe = subprocess.run(
                     [sys.executable, "-c", probe_code],
@@ -192,6 +194,14 @@ class ApiRouter(BaseRouter):
                 # Accept the SDK root or a common nested emscripten directory.
                 env_candidates = [emsdk / env_name, emsdk / "emscripten" / env_name]
                 env_script = next((candidate for candidate in env_candidates if candidate.is_file()), None)
+            emsdk_layout_error = ""
+            if env_script is not None:
+                sdk_root = env_script.parent.parent if env_script.parent.name.lower() == "emscripten" else emsdk
+                emcc_script = sdk_root / "upstream" / "emscripten" / "emcc.py"
+                clang_binary = sdk_root / "upstream" / "bin" / ("clang.exe" if os.name == "nt" else "clang")
+                if env_script.stat().st_size == 0 or not emcc_script.is_file() or not clang_binary.is_file():
+                    emsdk_layout_error = "The selected folder contains an emsdk launcher but not an installed Emscripten toolchain."
+                    env_script = None
             if env_script is not None:
                 if os.name == "nt":
                     # Force UTF-8 for cmd output; suppress localized activation chatter.
@@ -273,7 +283,7 @@ class ApiRouter(BaseRouter):
                     result["emsdk"]["error"] = f"Emscripten check failed: {type(exc).__name__}."
             else:
                 result["emsdk"]["ok"] = False
-                result["emsdk"]["error"] = (
+                result["emsdk"]["error"] = emsdk_layout_error or (
                     "emsdk_env.bat was not found in the selected folder."
                     if os.name == "nt"
                     else "emsdk_env.sh was not found in the selected folder."
