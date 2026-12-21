@@ -309,7 +309,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 while (state.status === 'starting' || state.status === 'running') {
                     if (installMessage) installMessage.textContent = translateInstallMessage(state.message);
                     const emsdkLiveStep = typeof state.message === 'string' && state.message.startsWith('install_emsdk_step|');
-                    const emsdkHasPercent = emsdkLiveStep && /\\d{1,3}%/.test(state.message);
+                    const emsdkHasPercent = emsdkLiveStep && /\d{1,3}%/.test(state.message);
                     if (installPercent) installPercent.textContent = emsdkLiveStep && !emsdkHasPercent ? '…' : (state.progress || 0) + '%';
                     const progressTrack = installFill?.parentElement;
                     if (progressTrack) progressTrack.classList.toggle('is-indeterminate', emsdkLiveStep && !emsdkHasPercent);
