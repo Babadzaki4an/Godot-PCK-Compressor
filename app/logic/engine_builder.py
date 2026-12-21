@@ -172,9 +172,15 @@ class BuildJob:
                 [sys.executable, "-m", "SCons", "--version"],
                 cwd=self.source, env=env, capture_output=True, timeout=30
             )
-            if scons_check.returncode:
-                raise RuntimeError("build_scons_missing")
-            self.append_log(self._decode_output(scons_check.stdout).strip())
+            scons_output = self._decode_output(scons_check.stdout + scons_check.stderr).strip()
+            if scons_check.returncode or "No module named SCons" in scons_output:
+                self.append_log(scons_output or "SCons is not available.")
+                raise RuntimeError(
+                    "SCons is not installed in the Python environment used by this app. "
+                    f"Install it with: \"{sys.executable}\" -m pip install \"SCons>=4.4,<5\""
+                )
+            if scons_output:
+                self.append_log(scons_output)
 
             if os.name == "nt":
                 emcc_check = subprocess.run(
@@ -219,12 +225,18 @@ class BuildJob:
             self.return_code = self.process.wait()
             if self.stop_requested.is_set():
                 self.status = "stopped"
-            elif self.return_code == 0:
-                self.status = "success"
-                self.append_log("Build completed successfully.")
-            else:
+            elif self.return_code != 0:
                 self.status = "error"
                 self.append_log(f"Build failed with exit code {self.return_code}.")
+            else:
+                expected_archive = self.output_dir / f"godot.web.{self.target}.wasm32.zip"
+                if not expected_archive.is_file() or expected_archive.stat().st_size == 0:
+                    self.status = "error"
+                    self.error = f"Build process exited with code 0, but expected output was not created: {expected_archive}"
+                    self.append_log(f"ERROR: {self.error}")
+                else:
+                    self.status = "success"
+                    self.append_log(f"Build completed successfully: {expected_archive}")
         except Exception as exc:
             self.error = str(exc)
             self.status = "stopped" if self.stop_requested.is_set() else "error"
