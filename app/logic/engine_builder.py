@@ -92,7 +92,7 @@ class BuildJob:
     def _decode_output(data: bytes) -> str:
         if not data:
             return ""
-        for encoding in ("utf-8", BuildJob._windows_oem_encoding(),
+        for encoding in ("utf-8", "cp65001", BuildJob._windows_oem_encoding(), "cp866",
                          locale.getpreferredencoding(False) or "utf-8", "cp1251"):
             try:
                 return data.decode(encoding)

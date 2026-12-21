@@ -114,35 +114,40 @@ class ApiRouter(BaseRouter):
                 "wasm_opt": {"ok": False, "version": "", "path": ""},
             }
             try:
-                # Match the exact SCons entry point used by EngineBuilder.
+                # Match the exact interpreter/module command used by the build.
                 probe = subprocess.run(
                     [sys.executable, "-m", "SCons", "--version"],
+                    cwd=str(source) if source and source.is_dir() else None,
                     capture_output=True, text=False, timeout=30,
                     env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
                 )
                 probe_output = ((probe.stdout or b"") + (probe.stderr or b"")).decode(
                     "utf-8-sig", errors="replace"
                 ).strip()
-                if probe.returncode == 0:
-                    result["scons"].update(ok=True, version=probe_output.splitlines()[0] if probe_output else "SCons ready")
+                if probe.returncode == 0 and "SCons" in probe_output:
+                    result["scons"].update(
+                        ok=True,
+                        version=next((line.strip() for line in probe_output.splitlines() if line.strip()), "SCons ready")
+                    )
                 else:
+                    result["scons"]["ok"] = False
                     result["scons"]["error"] = (
                         probe_output[-1200:] if probe_output
-                        else "SCons cannot be started with the application's Python interpreter."
+                        else f"SCons check exited with code {probe.returncode}."
                     )
             except Exception as exc:
+                result["scons"]["ok"] = False
                 result["scons"]["error"] = f"{type(exc).__name__}: {exc}"
 
-            # The UI intentionally has one combined Python / SCons row.
-            # It must not report Ready unless BOTH checks pass.
-            result["python"]["ok"] = bool(result["python"]["ok"] and result["scons"]["ok"])
+            # The combined UI row is ready only when Python AND SCons are ready.
+            result["python"]["ok"] = bool(sys.version_info >= (3, 10) and result["scons"]["ok"])
+            result["python"]["version"] = f"Python {sys.version.split()[0]}"
             if result["scons"]["ok"]:
-                result["python"]["version"] = (
-                    f"Python {result['python']['version']} · {result['scons']['version']}"
-                )
+                result["python"]["version"] += f" · {result['scons']['version']}"
             else:
-                result["python"]["error"] = result["scons"].get(
-                    "error", "SCons is unavailable in the application's Python environment."
+                result["python"]["error"] = (
+                    "SCons missing for this app interpreter: "
+                    + result["scons"].get("error", "python -m SCons --version failed")
                 )
 
             if source and source.is_dir() and (source / "SConstruct").is_file():
@@ -159,25 +164,32 @@ class ApiRouter(BaseRouter):
                 env_script = next((candidate for candidate in env_candidates if candidate.is_file()), None)
             if env_script is not None:
                 if os.name == "nt":
-                    # Let emsdk_env.bat configure PATH, then resolve emcc from that environment.
-                    # Force an English/UTF-8 console code page and never expose localized cmd output.
-                    # Use the same robust batch-wrapper strategy as the actual build.
-                    # Run emcc inside the activated shell so PATH changes are preserved.
+                    # Force UTF-8 for cmd output; suppress localized activation chatter.
                     import tempfile
                     import uuid
-                    wrapper_path = emsdk / f".godot_emsdk_check_{uuid.uuid4().hex}.bat"
+                    wrapper_path = Path(tempfile.gettempdir()) / f"godot_emsdk_check_{uuid.uuid4().hex}.bat"
                     try:
-                        with wrapper_path.open("w", encoding="utf-8", newline="") as wrapper:
+                        with wrapper_path.open("w", encoding="ascii", newline="") as wrapper:
                             wrapper.write("@echo off\r\n")
+                            wrapper.write("chcp 65001 >nul\r\n")
                             wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\r\n')
-                            wrapper.write("if errorlevel 1 (echo emsdk_env.bat activation failed & exit /b 21)\r\n")
-                            wrapper.write("where emcc\r\n")
-                            wrapper.write("if errorlevel 1 (echo emcc was not found after SDK activation & exit /b 22)\r\n")
+                            wrapper.write("if errorlevel 1 (echo EMSDK_ACTIVATION_FAILED & exit /b 21)\r\n")
+                            wrapper.write("where emcc >nul 2>&1\r\n")
+                            wrapper.write("if errorlevel 1 (echo EMCC_NOT_FOUND & exit /b 22)\r\n")
                             wrapper.write("emcc --version\r\n")
                             wrapper.write("exit /b %errorlevel%\r\n")
                         command = ["cmd.exe", "/d", "/c", f'""{wrapper_path}""']
-                        check_env = {**os.environ, "GODOT_EMSDK_ENV_SCRIPT": str(env_script), "VSLANG": "1033"}
-                        probe = subprocess.run(command, cwd=str(emsdk), capture_output=True, text=False, timeout=60, env=check_env)
+                        check_env = {
+                            **os.environ,
+                            "GODOT_EMSDK_ENV_SCRIPT": str(env_script),
+                            "VSLANG": "1033",
+                            "PYTHONIOENCODING": "utf-8",
+                            "PYTHONUTF8": "1",
+                        }
+                        probe = subprocess.run(
+                            command, cwd=str(emsdk), capture_output=True,
+                            text=False, timeout=60, env=check_env
+                        )
                     finally:
                         try:
                             wrapper_path.unlink(missing_ok=True)
@@ -192,6 +204,10 @@ class ApiRouter(BaseRouter):
                                                env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
                     output_bytes = (probe.stdout or b"") + b"\n" + (probe.stderr or b"")
                     output = output_bytes.decode("utf-8-sig", errors="replace").strip()
+                    if "EMSDK_ACTIVATION_FAILED" in output:
+                        output = "emsdk_env.bat failed to activate. Check SDK installation and required tools."
+                    elif "EMCC_NOT_FOUND" in output:
+                        output = "emcc was not found on PATH after SDK activation."
                     if probe.returncode == 0:
                         first_line = next((line.strip() for line in output.splitlines() if line.strip()), "")
                         result["emsdk"].update(ok=True, version=first_line[:160] if first_line else "Emscripten ready")

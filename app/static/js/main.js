@@ -112,12 +112,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!row) return;
                 const state = row.querySelector('.dependency-state');
                 const detail = row.querySelector('.dependency-detail');
+                const ready = key === 'python'
+                    ? Boolean(item.ok && tools.scons && tools.scons.ok)
+                    : Boolean(item.ok);
                 if (state) {
-                    state.textContent = item.ok ? 'Готово' : 'Не найдено';
-                    state.dataset.state = item.ok ? 'ready' : 'missing';
+                    state.textContent = ready ? 'Готово' : 'Не найдено';
+                    state.dataset.state = ready ? 'ready' : 'missing';
                 }
                 if (detail) {
-                    const value = [item.version, item.path, item.error].filter(Boolean).join(' · ');
+                    const sconsError = key === 'python' && tools.scons && !tools.scons.ok
+                        ? (tools.scons.error || item.error || 'SCons is unavailable')
+                        : '';
+                    const value = [item.version, item.path, sconsError || item.error].filter(Boolean).join(' · ');
                     detail.textContent = value || (labels[key] || key);
                 }
             });
