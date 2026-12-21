@@ -26,8 +26,9 @@
     </div>
     <div class="dependency-install-progress" id="dependencyInstallProgress" hidden>
         <div class="dependency-install-heading"><span data-i18n="settings_tools_install_progress">Ход установки</span><strong id="dependencyInstallPercent">0%</strong></div>
-        <div class="dependency-install-message" id="dependencyInstallMessage"></div>
+        <div class="dependency-install-message dependency-state" id="dependencyInstallMessage"></div>
         <div class="dependency-progress-track"><div id="dependencyProgressFill"></div></div>
+        <button type="button" class="dependency-install-cancel" id="dependencyInstallCancel" data-i18n="install_cancel">Отменить</button>
     </div>
     <div class="dependency-error" id="buildToolsError" hidden></div>
 </div>
