@@ -51,3 +51,4 @@ class EngineBuildRequest(BaseModel):
     custom_script_name: str = ""
     custom_dir: str = ""
     wasm_opt_path: str = ""
+    apply_wasm_opt: bool = False
