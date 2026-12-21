@@ -989,3 +989,25 @@ input[type="checkbox"] {
 .dependency-row.godot-source-row .godot-source-controls { display:grid; grid-template-columns:minmax(0,1fr) 92px 34px 34px; width:100%; min-width:0; gap:6px; }
 @media(max-width:900px){.dependency-row.godot-source-row{grid-template-columns:120px 90px minmax(0,1fr)}.dependency-row.godot-source-row .godot-source-controls{grid-template-columns:minmax(0,1fr) 86px 32px 32px}}
 @media(max-width:620px){.dependency-row.godot-source-row{grid-template-columns:1fr auto}.dependency-row.godot-source-row .godot-source-panel{grid-column:1/-1;grid-row:2}.dependency-row.godot-source-row .godot-source-controls{grid-template-columns:minmax(0,1fr) 86px 32px 32px}}
+
+
+/* Keep the installer card compact and prevent layout jumps as status text changes. */
+.dependency-install-progress {
+    min-height: 76px;
+    box-sizing: border-box;
+    padding: 10px 12px;
+}
+.dependency-install-heading {
+    min-height: 16px;
+    margin-bottom: 6px;
+}
+.dependency-install-message {
+    height: 17px;
+    min-height: 17px;
+    margin: 0 0 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: help;
+}
+.dependency-progress-track { height: 6px; }
