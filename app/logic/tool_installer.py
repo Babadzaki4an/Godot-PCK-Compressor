@@ -1,0 +1,260 @@
+"""Download and install the build tools used by the Godot WebAssembly builder."""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import threading
+import urllib.request
+import uuid
+import zipfile
+from pathlib import Path
+
+
+GODOT_SOURCE_URL = "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/godot-4.8-stable.tar.xz"
+EMSDK_ZIP_URL = "https://codeload.github.com/emscripten-core/emsdk/zip/refs/heads/main"
+GITHUB_HEADERS = {"User-Agent": "Godot-PCK-Compressor", "Accept": "application/vnd.github+json"}
+
+
+class InstallJob:
+    def __init__(self, tool: str, destination: Path):
+        self.id = uuid.uuid4().hex
+        self.tool = tool
+        self.destination = destination
+        self.status = "starting"
+        self.progress = 0
+        self.message = "Preparing installation"
+        self.error = ""
+        self.result_path = ""
+        self.lock = threading.Lock()
+        self.thread = threading.Thread(target=self._run, daemon=True)
+
+    def update(self, message: str, progress: int | None = None):
+        with self.lock:
+            self.message = message
+            if progress is not None:
+                self.progress = max(0, min(100, int(progress)))
+
+    def snapshot(self):
+        with self.lock:
+            return {
+                "ok": True, "id": self.id, "tool": self.tool,
+                "status": self.status, "progress": self.progress,
+                "message": self.message, "error": self.error,
+                "result_path": self.result_path,
+            }
+
+    def start(self):
+        self.thread.start()
+        return self.snapshot()
+
+    def _download(self, url: str, target: Path):
+        request = urllib.request.Request(url, headers=GITHUB_HEADERS)
+        with urllib.request.urlopen(request, timeout=60) as response, target.open("wb") as output:
+            total = int(response.headers.get("Content-Length") or 0)
+            downloaded = 0
+            while True:
+                chunk = response.read(1024 * 1024)
+                if not chunk:
+                    break
+                output.write(chunk)
+                downloaded += len(chunk)
+                if total:
+                    self.update(f"Downloading… {downloaded // (1024 * 1024)} / {max(1, total // (1024 * 1024))} MB",
+                                min(45, int(downloaded * 45 / total)))
+        if not target.is_file() or target.stat().st_size == 0:
+            raise RuntimeError("The downloaded archive is empty.")
+
+    @staticmethod
+    def _safe_zip_extract(archive: zipfile.ZipFile, destination: Path):
+        root = destination.resolve()
+        for item in archive.infolist():
+            target = (destination / item.filename).resolve()
+            if target != root and root not in target.parents:
+                raise RuntimeError("Archive contains an unsafe path.")
+        archive.extractall(destination)
+
+    @staticmethod
+    def _safe_tar_extract(archive: tarfile.TarFile, destination: Path):
+        root = destination.resolve()
+        for item in archive.getmembers():
+            target = (destination / item.name).resolve()
+            if target != root and root not in target.parents:
+                raise RuntimeError("Archive contains an unsafe path.")
+            if item.issym() or item.islnk():
+                link = (target.parent / item.linkname).resolve()
+                if link != root and root not in link.parents:
+                    raise RuntimeError("Archive contains an unsafe link.")
+        archive.extractall(destination)
+
+    @staticmethod
+    def _require_empty_or_create(destination: Path):
+        destination.mkdir(parents=True, exist_ok=True)
+        if any(destination.iterdir()):
+            raise RuntimeError(f"Destination folder is not empty: {destination}")
+
+    def _install_godot(self, work: Path):
+        self._require_empty_or_create(self.destination)
+        archive_path = work / "godot-source.tar.xz"
+        self.update("Downloading Godot 4.8 source archive", 1)
+        self._download(GODOT_SOURCE_URL, archive_path)
+        self.update("Extracting Godot source", 50)
+        with tarfile.open(archive_path, "r:xz") as archive:
+            self._safe_tar_extract(archive, self.destination)
+        candidates = [p for p in self.destination.iterdir() if p.is_dir() and (p / "SConstruct").is_file()]
+        if not candidates and (self.destination / "SConstruct").is_file():
+            source = self.destination
+        elif len(candidates) == 1:
+            source = candidates[0]
+        else:
+            raise RuntimeError("Godot source archive was extracted, but SConstruct was not found.")
+        self.result_path = str(source)
+
+    def _install_scons(self):
+        self.destination.mkdir(parents=True, exist_ok=True)
+        self.update("Installing SCons into the selected folder", 5)
+        command = [sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
+                   "--no-warn-script-location", "--target", str(self.destination), "SCons>=4.4,<5"]
+        result = subprocess.run(command, capture_output=True, timeout=600,
+                                env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+        output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
+        if result.returncode:
+            raise RuntimeError(output[-3000:] or f"pip exited with code {result.returncode}")
+        verify_env = {**os.environ, "PYTHONPATH": str(self.destination),
+                      "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+        verify = subprocess.run([sys.executable, "-m", "SCons", "--version"],
+                                capture_output=True, timeout=30, env=verify_env)
+        verified = ((verify.stdout or b"") + (verify.stderr or b"")).decode("utf-8-sig", errors="replace").strip()
+        if verify.returncode:
+            raise RuntimeError("SCons was copied but could not be imported from the selected folder. " + verified[-2000:])
+        self.result_path = str(self.destination)
+        self.update(verified or "SCons installed and verified", 100)
+
+    def _install_emsdk(self, work: Path):
+        self._require_empty_or_create(self.destination)
+        archive_path = work / "emsdk.zip"
+        self.update("Downloading official emsdk repository", 1)
+        self._download(EMSDK_ZIP_URL, archive_path)
+        self.update("Extracting emsdk", 40)
+        staging = work / "emsdk-extracted"
+        staging.mkdir()
+        with zipfile.ZipFile(archive_path) as archive:
+            self._safe_zip_extract(archive, staging)
+        roots = [p for p in staging.iterdir() if p.is_dir()]
+        if len(roots) != 1:
+            raise RuntimeError("Unexpected emsdk archive structure.")
+        shutil.copytree(roots[0], self.destination, dirs_exist_ok=True)
+        script = self.destination / ("emsdk.bat" if os.name == "nt" else "emsdk")
+        if not script.is_file():
+            raise RuntimeError("emsdk launcher was not found after extraction.")
+        self.update("Downloading and installing the latest Emscripten toolchain", 48)
+        if os.name == "nt":
+            commands = [
+                ["cmd.exe", "/d", "/s", "/c", f'call "{script}" install latest'],
+                ["cmd.exe", "/d", "/s", "/c", f'call "{script}" activate latest'],
+            ]
+        else:
+            commands = [[str(script), "install", "latest"], [str(script), "activate", "latest"]]
+        for index, command in enumerate(commands):
+            result = subprocess.run(command, cwd=self.destination, capture_output=True, timeout=2400,
+                                    env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+            output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
+            if result.returncode:
+                raise RuntimeError(output[-3500:] or f"emsdk command failed with exit code {result.returncode}")
+            self.update("Emscripten SDK installed" if index else "Emscripten binaries downloaded",
+                        72 if index == 0 else 96)
+        env_name = "emsdk_env.bat" if os.name == "nt" else "emsdk_env.sh"
+        if not (self.destination / env_name).is_file():
+            raise RuntimeError(f"{env_name} was not found after installation.")
+        self.result_path = str(self.destination)
+
+    def _install_binaryen(self):
+        self._require_empty_or_create(self.destination)
+        self.update("Looking up the latest official Binaryen release", 2)
+        request = urllib.request.Request("https://api.github.com/repos/WebAssembly/binaryen/releases/latest",
+                                         headers=GITHUB_HEADERS)
+        with urllib.request.urlopen(request, timeout=30) as response:
+            release = json.loads(response.read().decode("utf-8"))
+        assets = release.get("assets", [])
+        system = "windows" if os.name == "nt" else ("macos" if sys.platform == "darwin" else "linux")
+        candidates = [asset for asset in assets
+                      if system in asset.get("name", "").lower()
+                      and ("x86_64" in asset.get("name", "").lower() or "amd64" in asset.get("name", "").lower())
+                      and asset.get("name", "").lower().endswith((".zip", ".tar.gz", ".tgz"))]
+        if not candidates:
+            raise RuntimeError(f"No Binaryen {system} x86_64 release archive was found.")
+        asset = candidates[0]
+        archive_path = self.destination.parent / (asset["name"] + ".download")
+        try:
+            self.update(f"Downloading Binaryen {release.get('tag_name', '')}", 5)
+            self._download(asset["browser_download_url"], archive_path)
+            self.update("Extracting Binaryen tools", 55)
+            if zipfile.is_zipfile(archive_path):
+                with zipfile.ZipFile(archive_path) as archive:
+                    self._safe_zip_extract(archive, self.destination)
+            else:
+                with tarfile.open(archive_path, "r:gz") as archive:
+                    self._safe_tar_extract(archive, self.destination)
+        finally:
+            archive_path.unlink(missing_ok=True)
+        executable = "wasm-opt.exe" if os.name == "nt" else "wasm-opt"
+        matches = list(self.destination.rglob(executable))
+        if not matches:
+            raise RuntimeError("Binaryen was extracted, but wasm-opt was not found.")
+        self.result_path = str(matches[0])
+
+    def _run(self):
+        self.status = "running"
+        try:
+            with tempfile.TemporaryDirectory(prefix="godot-tools-") as temp:
+                work = Path(temp)
+                if self.tool == "godot":
+                    self._install_godot(work)
+                elif self.tool == "scons":
+                    self._install_scons()
+                elif self.tool == "emsdk":
+                    self._install_emsdk(work)
+                elif self.tool == "wasm_opt":
+                    self._install_binaryen()
+                else:
+                    raise RuntimeError("Unsupported tool.")
+            self.status = "success"
+            self.progress = 100
+            self.message = "Installation completed and verified"
+        except Exception as exc:
+            self.status = "error"
+            self.error = f"{type(exc).__name__}: {exc}"
+            self.message = "Installation failed"
+
+
+class ToolInstaller:
+    _jobs: dict[str, InstallJob] = {}
+    _lock = threading.Lock()
+    _tools = {"godot", "scons", "emsdk", "wasm_opt"}
+
+    @classmethod
+    def start(cls, tool: str, destination: str):
+        if tool not in cls._tools:
+            raise ValueError("Unsupported tool.")
+        if not destination or not destination.strip():
+            raise ValueError("Choose a destination folder first.")
+        path = Path(destination).expanduser().resolve()
+        with cls._lock:
+            active = next((job for job in cls._jobs.values()
+                           if job.tool == tool and job.status in ("starting", "running")), None)
+            if active:
+                return active.snapshot()
+            job = InstallJob(tool, path)
+            cls._jobs[job.id] = job
+            job.start()
+            return job.snapshot()
+
+    @classmethod
+    def status(cls, job_id: str):
+        with cls._lock:
+            job = cls._jobs.get(job_id)
+        return job.snapshot() if job else None
