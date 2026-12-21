@@ -104,7 +104,7 @@ class BuildJob:
             env_script = self.emsdk / "emsdk_env.bat"
             if not env_script.is_file():
                 raise RuntimeError(f"emsdk_env.bat not found: {env_script}")
-            command = f'""call "{env_script}" >nul && set"'
+            command = f'"call "{env_script}" >nul && set"'
             result = subprocess.run(
                 ["cmd.exe", "/d", "/s", "/c", command],
                 cwd=self.source, capture_output=True, timeout=60
