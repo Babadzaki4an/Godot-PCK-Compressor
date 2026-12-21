@@ -20,7 +20,7 @@ A desktop app for compressing Godot web builds: shrinks `.pck` and `.wasm` files
 
 ## Installation
 
-Requires **Python 3.10+** (Windows).
+Requires **Python 3.10+**, SCons 4.4+ and (for WebAssembly engine builds) Emscripten SDK 6.0.12+ (Windows).
 
 ```bash
 python -m venv .venv

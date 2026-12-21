@@ -295,5 +295,6 @@
     "build_status_failed": "Не удалось получить состояние сборки.",
     "build_result_success": "Результат:",
     "build_exit_code": "Код завершения:",
-    "build_result_stopped": "Сборка остановлена."
+    "build_result_stopped": "Сборка остановлена.",
+    "build_scons_missing": "SCons не установлен для Python-интерпретатора приложения. Установите: python -m pip install SCons>=4.4"
 }

@@ -295,5 +295,6 @@
     "build_status_failed": "Failed to get build status.",
     "build_result_success": "Output:",
     "build_exit_code": "Exit code:",
-    "build_result_stopped": "Build stopped."
+    "build_result_stopped": "Build stopped.",
+    "build_scons_missing": "SCons is not installed for the application's Python interpreter. Install it with: python -m pip install SCons>=4.4"
 }

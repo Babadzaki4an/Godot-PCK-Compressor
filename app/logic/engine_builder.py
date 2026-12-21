@@ -118,6 +118,15 @@ class BuildJob:
                 return
 
             env = self._load_emsdk_environment()
+            scons_check = subprocess.run(
+                [sys.executable, "-m", "SCons", "--version"],
+                cwd=self.source, env=env, capture_output=True,
+                text=True, errors="replace", timeout=30
+            )
+            if scons_check.returncode:
+                raise RuntimeError("build_scons_missing")
+            self.append_log(scons_check.stdout.strip())
+
             if os.name == "nt":
                 emcc_check = subprocess.run(
                     ["cmd.exe", "/d", "/c", "emcc --version"], cwd=self.source,
