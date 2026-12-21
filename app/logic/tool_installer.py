@@ -11,6 +11,7 @@ import tarfile
 import tempfile
 import threading
 import urllib.request
+import urllib.parse
 import uuid
 import zipfile
 from pathlib import Path
@@ -55,8 +56,26 @@ class InstallJob:
         self.message = "Preparing installation"
         self.error = ""
         self.result_path = ""
+        self.cancel_event = threading.Event()
+        self.process = None
+        self.process_lock = threading.Lock()
         self.lock = threading.Lock()
         self.thread = threading.Thread(target=self._run, daemon=True)
+
+    def check_cancelled(self):
+        if self.cancel_event.is_set():
+            raise InterruptedError("Installation cancelled by user.")
+
+    def cancel(self):
+        self.cancel_event.set()
+        with self.process_lock:
+            process = self.process
+        if process and process.poll() is None:
+            try:
+                process.terminate()
+            except OSError:
+                pass
+        self.update("install_cancel_requested")
 
     def update(self, message: str, progress: int | None = None):
         with self.lock:
@@ -83,7 +102,8 @@ class InstallJob:
             total = int(response.headers.get("Content-Length") or 0)
             downloaded = 0
             while True:
-                chunk = response.read(1024 * 1024)
+                self.check_cancelled()
+                chunk = response.read(256 * 1024)
                 if not chunk:
                     break
                 output.write(chunk)
@@ -293,13 +313,16 @@ class InstallJob:
                 env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
                 bufsize=0
             )
+            with self.process_lock:
+                self.process = process
             output_tail = bytearray()
             pending = bytearray()
             last_line = ""
             try:
                 # emsdk reports download progress with carriage returns as well as newlines.
                 while True:
-                    chunk = process.stdout.read(1024)
+                    self.check_cancelled()
+                    chunk = process.stdout.read1(4096) if hasattr(process.stdout, "read1") else process.stdout.read(4096)
                     if not chunk:
                         if process.poll() is not None:
                             break
@@ -341,6 +364,9 @@ class InstallJob:
                 process.kill()
                 process.wait()
                 raise
+            with self.process_lock:
+                self.process = None
+            self.check_cancelled()
             if return_code:
                 output = decode_process_output(output_tail).strip()
                 raise RuntimeError(output[-3500:] or f"emsdk {step} failed with exit code {return_code}")
@@ -363,23 +389,32 @@ class InstallJob:
                 f"The selected Binaryen folder is not empty and does not contain {executable}: {self.destination}"
             )
         self.update("install_wasm_lookup", 2)
-        request = urllib.request.Request("https://api.github.com/repos/WebAssembly/binaryen/releases/latest",
-                                         headers=GITHUB_HEADERS)
-        with urllib.request.urlopen(request, timeout=30) as response:
-            release = json.loads(response.read().decode("utf-8"))
-        assets = release.get("assets", [])
+        # Resolve the latest release through GitHub's normal redirect instead of
+        # the unauthenticated REST API, which is frequently rate-limited (403).
+        release_page = urllib.request.Request(
+            "https://github.com/WebAssembly/binaryen/releases/latest",
+            headers={"User-Agent": "Mozilla/5.0 Godot-PCK-Compressor"}
+        )
+        with urllib.request.urlopen(release_page, timeout=30) as response:
+            page = response.read().decode("utf-8", errors="replace")
+            release_url = response.geturl()
+        tag = release_url.rstrip("/").rsplit("/", 1)[-1]
         system = "windows" if os.name == "nt" else ("macos" if sys.platform == "darwin" else "linux")
-        candidates = [asset for asset in assets
-                      if system in asset.get("name", "").lower()
-                      and ("x86_64" in asset.get("name", "").lower() or "amd64" in asset.get("name", "").lower())
-                      and asset.get("name", "").lower().endswith((".zip", ".tar.gz", ".tgz"))]
+        asset_links = re.findall(r'href="(/WebAssembly/binaryen/releases/download/[^"]+)"', page)
+        candidates = []
+        for link in asset_links:
+            name = urllib.parse.unquote(link.rsplit("/", 1)[-1])
+            lower = name.lower()
+            if (system in lower and ("x86_64" in lower or "amd64" in lower)
+                    and lower.endswith((".zip", ".tar.gz", ".tgz"))):
+                candidates.append((name, "https://github.com" + link))
         if not candidates:
-            raise RuntimeError(f"No Binaryen {system} x86_64 release archive was found.")
-        asset = candidates[0]
-        archive_path = self.destination.parent / (asset["name"] + ".download")
+            raise RuntimeError(f"No Binaryen {system} x86_64 release archive was found on the latest release page.")
+        asset_name, asset_url = candidates[0]
+        archive_path = self.destination.parent / (asset_name + ".download")
         try:
-            self.update(f"Downloading Binaryen {release.get('tag_name', '')}", 5)
-            self._download(asset["browser_download_url"], archive_path)
+            self.update(f"Downloading Binaryen {tag}", 5)
+            self._download(asset_url, archive_path)
             self.update("install_wasm_extract", 55)
             if zipfile.is_zipfile(archive_path):
                 with zipfile.ZipFile(archive_path) as archive:
@@ -413,6 +448,10 @@ class InstallJob:
             self.status = "success"
             self.progress = 100
             self.message = "install_done"
+        except InterruptedError as exc:
+            self.status = "cancelled"
+            self.error = str(exc)
+            self.message = "install_cancelled"
         except Exception as exc:
             self.status = "error"
             self.error = f"{type(exc).__name__}: {exc}"
