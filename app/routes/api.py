@@ -150,8 +150,11 @@ class ApiRouter(BaseRouter):
                 scons_env["PYTHONIOENCODING"] = "utf-8"
                 scons_env["PYTHONUTF8"] = "1"
                 add_scons_packages_to_env(scons_env)
+                from app.logic.tool_installer import get_scons_packages_dir
+                scons_package_dir = get_scons_packages_dir()
+                probe_code = "import sys; sys.path.insert(0, %r); import SCons; print(SCons.__version__)" % str(scons_package_dir)
                 probe = subprocess.run(
-                    [sys.executable, "-m", "SCons", "--version"],
+                    [sys.executable, "-c", probe_code],
                     cwd=str(source) if source and source.is_dir() else None,
                     capture_output=True, text=False, timeout=30,
                     env=scons_env
