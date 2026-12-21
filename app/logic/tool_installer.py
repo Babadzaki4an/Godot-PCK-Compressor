@@ -184,7 +184,7 @@ class InstallJob:
                 capture_output=True, timeout=1800,
                 env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}
             )
-            output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
+            output = decode_process_output((result.stdout or b"") + (result.stderr or b""))
             if result.returncode:
                 raise RuntimeError(output[-3500:] or f"git clone failed with exit code {result.returncode}")
             action = "cloned"
