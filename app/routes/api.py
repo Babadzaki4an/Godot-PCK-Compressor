@@ -101,14 +101,16 @@ class ApiRouter(BaseRouter):
 
         @self.post("/check-build-tools")
         async def check_build_tools(payload: dict = Body(default={})):
-            source = Path(str(payload.get("source_path") or "")).expanduser()
-            emsdk = Path(str(payload.get("emsdk_path") or "")).expanduser()
+            source_value = str(payload.get("source_path") or "").strip()
+            emsdk_value = str(payload.get("emsdk_path") or "").strip()
+            source = Path(source_value).expanduser() if source_value else None
+            emsdk = Path(emsdk_value).expanduser() if emsdk_value else None
             wasm_opt_value = str(payload.get("wasm_opt_path") or "").strip()
             result = {
                 "python": {"ok": sys.version_info >= (3, 10), "version": sys.version.split()[0], "path": sys.executable},
                 "scons": {"ok": False, "version": "", "path": sys.executable},
-                "godot": {"ok": False, "version": "", "path": str(source) if str(source) else ""},
-                "emsdk": {"ok": False, "version": "", "path": str(emsdk) if str(emsdk) else ""},
+                "godot": {"ok": False, "version": "", "path": str(source) if source else ""},
+                "emsdk": {"ok": False, "version": "", "path": str(emsdk) if emsdk else ""},
                 "wasm_opt": {"ok": False, "version": "", "path": ""},
             }
             try:
@@ -123,14 +125,14 @@ class ApiRouter(BaseRouter):
             except Exception as exc:
                 result["scons"]["error"] = str(exc)
 
-            if source.is_dir() and (source / "SConstruct").is_file():
+            if source and source.is_dir() and (source / "SConstruct").is_file():
                 result["godot"].update(ok=True, version="SConstruct found")
                 version_file = source / "version.py"
                 if version_file.is_file():
                     result["godot"]["version"] = "Godot source tree (version.py found)"
 
-            env_script = emsdk / ("emsdk_env.bat" if os.name == "nt" else "emsdk_env.sh")
-            if emsdk.is_dir() and env_script.is_file():
+            env_script = emsdk / ("emsdk_env.bat" if os.name == "nt" else "emsdk_env.sh") if emsdk else None
+            if emsdk and emsdk.is_dir() and env_script.is_file():
                 result["emsdk"].update(ok=True, version="SDK environment script found")
                 emcc_candidates = [
                     emsdk / "upstream" / "emscripten" / ("emcc.bat" if os.name == "nt" else "emcc"),
@@ -140,15 +142,16 @@ class ApiRouter(BaseRouter):
                 if emcc:
                     try:
                         if os.name == "nt":
-                            command = ['cmd.exe', '/d', '/c', f'""{emcc}"" --version']
+                            command = ['cmd.exe', '/d', '/c', f'call "{env_script}" >nul && call "{emcc}" --version']
                         else:
                             command = [str(emcc), "--version"]
-                        probe = subprocess.run(command, cwd=str(emsdk), capture_output=True, text=True, timeout=30)
+                        probe = subprocess.run(command, cwd=str(emsdk), capture_output=True, text=False, timeout=30)
+                        output = (probe.stdout or probe.stderr or b"").decode("utf-8-sig", errors="replace").strip()
                         if probe.returncode == 0:
-                            result["emsdk"]["version"] = (probe.stdout or probe.stderr).splitlines()[0][:160]
+                            result["emsdk"]["version"] = output.splitlines()[0][:160] if output else "Emscripten ready"
                         else:
                             result["emsdk"]["ok"] = False
-                            result["emsdk"]["error"] = (probe.stderr or probe.stdout).strip()[-1000:]
+                            result["emsdk"]["error"] = output[-1000:]
                     except Exception as exc:
                         result["emsdk"]["ok"] = False
                         result["emsdk"]["error"] = str(exc)
@@ -160,16 +163,17 @@ class ApiRouter(BaseRouter):
             if wasm_opt_value:
                 selected = Path(wasm_opt_value).expanduser()
                 wasm_candidates.append(selected / ("wasm-opt.exe" if os.name == "nt" else "wasm-opt") if selected.is_dir() else selected)
-            if emsdk.is_dir():
+            if emsdk and emsdk.is_dir():
                 wasm_candidates.append(emsdk / "upstream" / "bin" / ("wasm-opt.exe" if os.name == "nt" else "wasm-opt"))
             wasm = next((p for p in wasm_candidates if p.is_file()), None)
             if wasm:
                 try:
-                    probe = subprocess.run([str(wasm), "--version"], capture_output=True, text=True, timeout=15)
+                    probe = subprocess.run([str(wasm), "--version"], capture_output=True, text=False, timeout=15)
+                    output = (probe.stdout or probe.stderr or b"").decode("utf-8-sig", errors="replace").strip()
                     if probe.returncode == 0:
-                        result["wasm_opt"].update(ok=True, version=(probe.stdout or probe.stderr).strip().splitlines()[0][:160], path=str(wasm))
+                        result["wasm_opt"].update(ok=True, version=output.splitlines()[0][:160] if output else "wasm-opt ready", path=str(wasm))
                     else:
-                        result["wasm_opt"]["error"] = (probe.stderr or probe.stdout).strip()[-1000:]
+                        result["wasm_opt"]["error"] = output[-1000:]
                         result["wasm_opt"]["path"] = str(wasm)
                 except Exception as exc:
                     result["wasm_opt"]["error"] = str(exc)
