@@ -211,25 +211,31 @@ class InstallJob:
                                        capture_output=True, timeout=180, env=env)
             bootstrap_output = ((bootstrap.stdout or b"") + (bootstrap.stderr or b"")).decode("utf-8-sig", errors="replace")
             if bootstrap.returncode:
-                raise RuntimeError("pip is unavailable and Python ensurepip could not install it: " + bootstrap_output[-2500:])
+                raise RuntimeError("pip is unavailable for the app Python interpreter: " + bootstrap_output[-2500:])
 
         self.update("install_scons_downloading", 25)
-        command = [sys.executable, "-m", "pip", "install", "--upgrade", "--target",
-                   str(package_dir), "--disable-pip-version-check", "--no-input",
-                   "SCons>=4.4,<5"]
+        command = [
+            sys.executable, "-m", "pip", "install", "--target", str(package_dir),
+            "--upgrade", "--ignore-installed", "--disable-pip-version-check",
+            "--no-input", "--no-warn-script-location", "SCons>=4.4,<5"
+        ]
         result = subprocess.run(command, capture_output=True, timeout=900, env=env)
         output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
         if result.returncode:
-            raise RuntimeError(output[-3500:] or f"pip exited with code {result.returncode}")
+            raise RuntimeError("pip could not install SCons into the app package directory: " + (output[-3500:] or f"exit code {result.returncode}"))
 
         self.update("install_scons_verifying", 88)
+        verify_code = "import sys; sys.path.insert(0, %r); import SCons; print(SCons.__version__)" % str(package_dir)
         verify = subprocess.run(
-            [sys.executable, "-c", "import SCons; print(SCons.__version__)"],
+            [sys.executable, "-c", verify_code],
             capture_output=True, timeout=30, env=env
         )
         verified = ((verify.stdout or b"") + (verify.stderr or b"")).decode("utf-8-sig", errors="replace").strip()
         if verify.returncode:
-            raise RuntimeError("SCons was downloaded but cannot be imported from the app-managed package directory: " + verified[-2500:])
+            raise RuntimeError(
+                "SCons files were downloaded, but this app's Python interpreter cannot import them. "
+                f"Interpreter: {sys.executable}; package directory: {package_dir}. {verified[-2500:]}"
+            )
         self.result_path = str(package_dir)
         self.update("install_scons_done", 100)
 
