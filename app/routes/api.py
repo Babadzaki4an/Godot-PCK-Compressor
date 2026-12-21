@@ -149,13 +149,13 @@ class ApiRouter(BaseRouter):
                     wrapper_path = emsdk / f".godot_emsdk_check_{uuid.uuid4().hex}.bat"
                     try:
                         with wrapper_path.open("w", encoding="utf-8", newline="") as wrapper:
-                            wrapper.write("@echo off\\r\\n")
-                            wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\\r\\n')
-                            wrapper.write("if errorlevel 1 (echo emsdk_env.bat activation failed & exit /b 21)\\r\\n")
-                            wrapper.write("where emcc\\r\\n")
-                            wrapper.write("if errorlevel 1 (echo emcc was not found after SDK activation & exit /b 22)\\r\\n")
-                            wrapper.write("emcc --version\\r\\n")
-                            wrapper.write("exit /b %errorlevel%\\r\\n")
+                            wrapper.write("@echo off\r\n")
+                            wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\r\n')
+                            wrapper.write("if errorlevel 1 (echo emsdk_env.bat activation failed & exit /b 21)\r\n")
+                            wrapper.write("where emcc\r\n")
+                            wrapper.write("if errorlevel 1 (echo emcc was not found after SDK activation & exit /b 22)\r\n")
+                            wrapper.write("emcc --version\r\n")
+                            wrapper.write("exit /b %errorlevel%\r\n")
                         command = ["cmd.exe", "/d", "/c", f'""{wrapper_path}""']
                         check_env = {**os.environ, "GODOT_EMSDK_ENV_SCRIPT": str(env_script), "VSLANG": "1033"}
                         probe = subprocess.run(command, cwd=str(emsdk), capture_output=True, text=False, timeout=60, env=check_env)
@@ -171,7 +171,7 @@ class ApiRouter(BaseRouter):
                     if os.name != "nt":
                         probe = subprocess.run(command, cwd=str(emsdk), capture_output=True, text=False, timeout=60,
                                                env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
-                    output_bytes = (probe.stdout or b"") + b"\\n" + (probe.stderr or b"")
+                    output_bytes = (probe.stdout or b"") + b"\n" + (probe.stderr or b"")
                     output = output_bytes.decode("utf-8-sig", errors="replace").strip()
                     if probe.returncode == 0:
                         first_line = next((line.strip() for line in output.splitlines() if line.strip()), "")
