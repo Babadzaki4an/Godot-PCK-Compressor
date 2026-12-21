@@ -245,13 +245,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 option.textContent = version;
                 godotVersionSelect.appendChild(option);
             });
-            godotVersionSelect.value = versions.includes(saved) ? saved : versions[0];
-            await refreshGodotSourceVersion(true);
+            // The checked-out source tree is authoritative; never restore the
+            // HTML default or a stale previous selection over its actual version.
+            if (godotSourcePath?.value.trim()) {
+                godotVersionSelect.value = '';
+                await refreshGodotSourceVersion(true);
+                if (!godotVersionSelect.value) {
+                    godotSourceCurrent.textContent =
+                        window.i18n?.t('settings_tools_current_version_unknown', 'In folder: not detected') ||
+                        'In folder: not detected';
+                }
+            } else {
+                godotVersionSelect.value = versions.includes(saved) ? saved : versions[0];
+            }
         } catch (error) {
             godotVersionsLoaded = false;
             console.warn('Could not load Godot tags:', error);
         }
     }
+
+    // Resolve the source version after persisted paths have been restored, even
+    // when the user does not open Settings manually during this session.
+    loadGodotVersions();
 
     // Background installers: destinations are used only by tools that install into folders.
     const installProgress = document.getElementById('dependencyInstallProgress');
