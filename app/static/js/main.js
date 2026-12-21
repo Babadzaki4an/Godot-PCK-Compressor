@@ -11,6 +11,25 @@ document.addEventListener('DOMContentLoaded', () => {
         content.classList.toggle('expanded');
     });
 
+    // Shared collapsible panels (same interaction and markup as Compression).
+    document.querySelectorAll('[data-collapse-toggle]').forEach((button) => {
+        const key = button.dataset.collapseToggle;
+        const content = document.querySelector('[data-collapse-content="' + key + '"]');
+        if (!key || !content) return;
+        const storageKey = 'app:collapse:' + key;
+        const saved = localStorage.getItem(storageKey);
+        const isOpen = saved === null ? content.classList.contains('open') : saved === 'open';
+        content.classList.toggle('open', isOpen);
+        button.classList.toggle('collapsed', !isOpen);
+        button.setAttribute('aria-expanded', String(isOpen));
+        button.addEventListener('click', () => {
+            const open = content.classList.toggle('open');
+            button.classList.toggle('collapsed', !open);
+            button.setAttribute('aria-expanded', String(open));
+            localStorage.setItem(storageKey, open ? 'open' : 'closed');
+        });
+    });
+
     // --- Переключение страниц ---
     const menuItems = document.querySelectorAll('.menu-item');
     const pages = {
