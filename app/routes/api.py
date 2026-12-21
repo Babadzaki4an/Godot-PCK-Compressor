@@ -362,7 +362,7 @@ class ApiRouter(BaseRouter):
                 versions = sorted(set(versions), key=version_key, reverse=True)
                 return {"versions": versions}
             except Exception as exc:
-                return {"versions": [], "error": str(exc)}
+                return {"versions": ["4.8-stable", "4.7-stable", "4.6-stable", "4.5-stable", "4.4-stable", "4.3-stable", "4.2-stable", "4.1-stable", "4.0-stable"], "error": str(exc)}
 
         @self.post("/install-tool")
         async def install_tool(payload: dict = Body(default={})):
