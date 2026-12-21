@@ -309,7 +309,7 @@ class InstallJob:
                     if not line:
                         continue
                     last_line = " ".join(line.split())[-220:]
-                    percentages = re.findall(r"(?<!\\d)(\\d{1,3})%", line)
+                    percentages = re.findall(r"(?<!\d)(\d{1,3})%", line)
                     if percentages:
                         percent = max(0, min(100, int(percentages[-1])))
                         progress = start_progress + int((end_progress - start_progress) * percent / 100)
