@@ -169,13 +169,9 @@ class ApiRouter(BaseRouter):
                     or "modulenotfounderror" in probe_output.lower()
                     or "no module named 'scons'" in probe_output.lower()
                 )
-                version_lines = [
-                    line.strip() for line in probe_output.splitlines()
-                    if line.strip() and "scons" in line.lower()
-                    and "no module named" not in line.lower()
-                ]
+                version_lines = [line.strip() for line in probe_output.splitlines() if line.strip()]
                 if probe.returncode == 0 and not missing_scons and version_lines:
-                    result["scons"].update(ok=True, version=version_lines[0])
+                    result["scons"].update(ok=True, version=f"SCons {version_lines[0]}")
                 else:
                     result["scons"]["ok"] = False
                     result["scons"]["error"] = (
