@@ -4,6 +4,7 @@ from .router_base import BaseRouter
 from app.models import CheckProjectRequest, Translation
 from app.resources import ResourceManager
 from app.logic.tool_installer import ToolInstaller, add_scons_packages_to_env
+from app.utils.process_output import decode_process_output
 import os
 import sys
 import subprocess
@@ -21,31 +22,7 @@ def _emscripten_version(output: str):
 
 
 def _decode_process_output(data: bytes) -> str:
-    if not data:
-        return ""
-    encodings = ["utf-8-sig"]
-    if os.name == "nt":
-        try:
-            import ctypes
-            kernel32 = ctypes.windll.kernel32
-            encodings.extend([f"cp{kernel32.GetOEMCP()}", f"cp{kernel32.GetACP()}"])
-        except (AttributeError, OSError):
-            pass
-    seen = set()
-    for encoding in encodings:
-        if encoding in seen:
-            continue
-        seen.add(encoding)
-        try:
-            return data.decode(encoding, errors="strict")
-        except (UnicodeDecodeError, LookupError):
-            continue
-    fallback = encodings[1] if len(encodings) > 1 else "utf-8"
-    try:
-        return data.decode(fallback, errors="replace")
-    except LookupError:
-        return data.decode("utf-8", errors="replace")
-
+    return decode_process_output(data)
 
 
 
@@ -168,9 +145,7 @@ class ApiRouter(BaseRouter):
                     capture_output=True, text=False, timeout=30,
                     env=scons_env
                 )
-                probe_output = ((probe.stdout or b"") + (probe.stderr or b"")).decode(
-                    "utf-8-sig", errors="replace"
-                ).strip()
+                probe_output = decode_process_output((probe.stdout or b"") + (probe.stderr or b"")).strip()
                 # "No module named SCons" itself contains the word "SCons";
                 # never treat that diagnostic as a successful version response.
                 missing_scons = (
@@ -314,7 +289,7 @@ class ApiRouter(BaseRouter):
             if wasm:
                 try:
                     probe = subprocess.run([str(wasm), "--version"], capture_output=True, text=False, timeout=15)
-                    output = (probe.stdout or probe.stderr or b"").decode("utf-8-sig", errors="replace").strip()
+                    output = decode_process_output(probe.stdout or probe.stderr).strip()
                     if probe.returncode == 0:
                         result["wasm_opt"].update(ok=True, version=output.splitlines()[0][:160] if output else "wasm-opt ready", path=str(wasm))
                     else:
@@ -334,8 +309,8 @@ class ApiRouter(BaseRouter):
                     capture_output=True, text=False, timeout=600,
                     env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
                 )
-                stdout = (result.stdout or b"").decode("utf-8-sig", errors="replace")
-                stderr = (result.stderr or b"").decode("utf-8-sig", errors="replace")
+                stdout = decode_process_output(result.stdout)
+                stderr = decode_process_output(result.stderr)
                 if result.returncode != 0:
                     raise HTTPException(status_code=500, detail=(stderr or stdout)[-3000:])
                 verify = subprocess.run(
@@ -343,9 +318,7 @@ class ApiRouter(BaseRouter):
                     capture_output=True, text=False, timeout=30,
                     env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
                 )
-                verify_output = ((verify.stdout or b"") + (verify.stderr or b"")).decode(
-                    "utf-8-sig", errors="replace"
-                ).strip()
+                verify_output = decode_process_output((verify.stdout or b"") + (verify.stderr or b"")).strip()
                 if verify.returncode != 0:
                     raise HTTPException(
                         status_code=500,
