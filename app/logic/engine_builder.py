@@ -12,7 +12,7 @@ import uuid
 from collections import deque
 from pathlib import Path
 
-from app.logic.tool_installer import add_scons_packages_to_env
+from app.logic.tool_installer import add_scons_packages_to_env, get_scons_packages_dir
 
 
 class BuildJob:
@@ -196,8 +196,10 @@ class BuildJob:
             build_env["PYTHONUTF8"] = "1"
             add_scons_packages_to_env(build_env)
 
+            scons_package_dir = get_scons_packages_dir()
+            scons_probe_code = "import sys; sys.path.insert(0, %r); import SCons; print(SCons.__version__)" % str(scons_package_dir)
             scons_check = subprocess.run(
-                [sys.executable, "-m", "SCons", "--version"],
+                [sys.executable, "-c", scons_probe_code],
                 cwd=self.source, env=build_env, capture_output=True, timeout=30
             )
             scons_output = self._decode_output(scons_check.stdout + scons_check.stderr).strip()
@@ -232,8 +234,12 @@ class BuildJob:
                 shutil.copy2(self.custom_script, destination)
                 self.append_log(f"Copied custom.py: {self.custom_script} -> {destination}")
 
+            scons_entry = (
+                "import sys; sys.path.insert(0, %r); "
+                "from SCons.Script import main; main()"
+            ) % str(scons_package_dir)
             args = [
-                sys.executable, "-m", "SCons",
+                sys.executable, "-c", scons_entry,
                 "platform=web", f"target={self.target}", "arch=wasm32",
                 f"-j{self.jobs}", f"build_profile={self.build_profile}",
             ]
