@@ -102,9 +102,14 @@ class BuildJob:
 
     def _load_emsdk_environment(self):
         if os.name == "nt":
-            env_script = self.emsdk / "emsdk_env.bat"
-            if not env_script.is_file():
-                raise RuntimeError(f"emsdk_env.bat not found: {env_script}")
+            env_candidates = (
+                self.emsdk / "emsdk_env.bat",
+                self.emsdk / "emscripten" / "emsdk_env.bat",
+            )
+            env_script = next((candidate for candidate in env_candidates if candidate.is_file()), None)
+            if env_script is None:
+                searched = " or ".join(str(candidate) for candidate in env_candidates)
+                raise RuntimeError(f"emsdk_env.bat not found. Checked: {searched}")
             # Run activation from a temporary batch wrapper. Passing a compound
             # command directly to cmd.exe /c is fragile when paths contain spaces.
             wrapper_path = None
