@@ -181,7 +181,10 @@ class BuildJob:
             add_scons_packages_to_env(build_env)
 
             scons_package_dir = get_scons_packages_dir()
-            scons_probe_code = "import sys; sys.path.insert(0, %r); import SCons; print(SCons.__version__)" % str(scons_package_dir)
+            scons_probe_code = (
+                "import sys; sys.path.insert(0, %r); "
+                "import SCons; from SCons.Script import main; print(SCons.__version__)"
+            ) % str(scons_package_dir)
             scons_check = subprocess.run(
                 [sys.executable, "-c", scons_probe_code],
                 cwd=self.source, env=build_env, capture_output=True, timeout=30
