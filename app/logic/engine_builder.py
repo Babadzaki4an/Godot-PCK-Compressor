@@ -4,6 +4,8 @@ import signal
 import shutil
 import subprocess
 import sys
+import ctypes
+import locale
 import threading
 import uuid
 from collections import deque
@@ -75,24 +77,47 @@ class BuildJob:
             threading.Thread(target=force_stop, daemon=True).start()
         return True
 
+    @staticmethod
+    def _windows_oem_encoding():
+        if os.name != "nt":
+            return locale.getpreferredencoding(False) or "utf-8"
+        try:
+            code_page = ctypes.windll.kernel32.GetOEMCP()
+            return f"cp{code_page}"
+        except (AttributeError, OSError):
+            return locale.getpreferredencoding(False) or "utf-8"
+
+    @staticmethod
+    def _decode_output(data: bytes) -> str:
+        if not data:
+            return ""
+        for encoding in ("utf-8", BuildJob._windows_oem_encoding(),
+                         locale.getpreferredencoding(False) or "utf-8", "cp1251"):
+            try:
+                return data.decode(encoding)
+            except (UnicodeDecodeError, LookupError):
+                continue
+        return data.decode("utf-8", errors="replace")
+
     def _load_emsdk_environment(self):
         if os.name == "nt":
             env_script = self.emsdk / "emsdk_env.bat"
             if not env_script.is_file():
                 raise RuntimeError(f"emsdk_env.bat not found: {env_script}")
+            command = f'""call "{env_script}" >nul && set"'
             result = subprocess.run(
-                ["cmd.exe", "/d", "/c", f'call "{env_script}" >nul && set'],
-                cwd=self.source, capture_output=True, text=True,
-                errors="replace", timeout=60
+                ["cmd.exe", "/d", "/s", "/c", command],
+                cwd=self.source, capture_output=True, timeout=60
             )
             if result.returncode:
-                raise RuntimeError(result.stderr.strip() or "Failed to activate Emscripten")
+                error = self._decode_output(result.stderr).strip()
+                raise RuntimeError(error or "Failed to activate Emscripten")
             env = {}
             for line in result.stdout.splitlines():
-                if "=" in line:
-                    key, value = line.split("=", 1)
+                if b"=" in line:
+                    key, value = line.split(b"=", 1)
                     if key:
-                        env[key] = value
+                        env[key.decode("ascii", errors="ignore")] = self._decode_output(value)
         else:
             env_script = self.emsdk / "emsdk_env.sh"
             if not env_script.is_file():
@@ -122,25 +147,24 @@ class BuildJob:
             env = self._load_emsdk_environment()
             scons_check = subprocess.run(
                 [sys.executable, "-m", "SCons", "--version"],
-                cwd=self.source, env=env, capture_output=True,
-                text=True, errors="replace", timeout=30
+                cwd=self.source, env=env, capture_output=True, timeout=30
             )
             if scons_check.returncode:
                 raise RuntimeError("build_scons_missing")
-            self.append_log(scons_check.stdout.strip())
+            self.append_log(self._decode_output(scons_check.stdout).strip())
 
             if os.name == "nt":
                 emcc_check = subprocess.run(
-                    ["cmd.exe", "/d", "/c", "emcc --version"], cwd=self.source,
-                    env=env, capture_output=True, text=True, errors="replace", timeout=30
+                    ["cmd.exe", "/d", "/s", "/c", "emcc --version"], cwd=self.source,
+                    env=env, capture_output=True, timeout=30
                 )
             else:
                 emcc_check = subprocess.run(
                     ["emcc", "--version"], cwd=self.source, env=env,
-                    capture_output=True, text=True, errors="replace", timeout=30
+                    capture_output=True, timeout=30
                 )
             if emcc_check.returncode:
-                raise RuntimeError(emcc_check.stderr.strip() or "emcc is not available")
+                raise RuntimeError(self._decode_output(emcc_check.stderr).strip() or "emcc is not available")
 
             if self.stop_requested.is_set():
                 self.status = "stopped"
@@ -163,12 +187,12 @@ class BuildJob:
             self.process = subprocess.Popen(
                 args, cwd=self.source, env=env,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                text=True, encoding="utf-8", errors="replace", bufsize=1,
+                bufsize=0,
                 creationflags=(subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0),
                 start_new_session=(os.name != "nt"),
             )
-            for line in self.process.stdout:
-                self.append_log(line)
+            for line in iter(self.process.stdout.readline, b""):
+                self.append_log(self._decode_output(line))
             self.return_code = self.process.wait()
             if self.stop_requested.is_set():
                 self.status = "stopped"
