@@ -210,8 +210,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             godotSourceCurrent.textContent = data.tag || data.description || '—';
-            if (selectCurrent && data.tag && godotVersionSelect &&
-                Array.from(godotVersionSelect.options).some(option => option.value === data.tag)) {
+            if (selectCurrent && data.tag && godotVersionSelect) {
+                let currentOption = Array.from(godotVersionSelect.options).find(option => option.value === data.tag);
+                if (!currentOption) {
+                    currentOption = document.createElement('option');
+                    currentOption.value = data.tag;
+                    currentOption.textContent = data.tag;
+                    godotVersionSelect.add(currentOption, 0);
+                }
                 godotVersionSelect.value = data.tag;
             }
         } catch (_) {
@@ -286,7 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!message) return window.i18n?.t('install_preparing', 'Preparing installation') || 'Preparing installation';
                 if (message.startsWith('install_downloading|')) {
                     const parts = message.split('|');
-                    return (window.i18n?.t('install_downloading', 'Downloading') || 'Downloading') + ' ' + parts[1] + ' / ' + parts[2] + ' MB';
+                    return (window.i18n?.t('install_downloading', 'Downloading') || 'Downloading') + ' ' + parts[1] + ' MB' + (parts[2] && parts[2] !== '?' ? ' / ' + parts[2] + ' MB' : '');
                 }
                 if (message.startsWith('install_godot_fetch|')) {
                     const percent = message.split('|')[1] || '0';
@@ -323,7 +329,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 while (state.status === 'starting' || state.status === 'running') {
                     const emsdkLiveStep = typeof state.message === 'string' && state.message.startsWith('install_emsdk_step|');
                     const emsdkStepOutput = emsdkLiveStep ? state.message.split('|').slice(2).join('|') : '';
-                    const emsdkHasPercent = /(?<!\d)\d{1,3}%/.test(emsdkStepOutput);
+                    const hasReportedPercent = /(?<!\d)\d{1,3}%/.test(emsdkStepOutput);
+                    const downloadParts = typeof state.message === 'string' && state.message.startsWith('install_downloading|')
+                        ? state.message.split('|') : null;
                     if (installMessage) {
                         const translatedMessage = translateInstallMessage(state.message);
                         installMessage.textContent = translatedMessage;
@@ -332,14 +340,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         installMessage.setAttribute('tabindex', '0');
                     }
                     if (installPercent) {
-                        const downloadParts = typeof state.message === 'string' && state.message.startsWith('install_downloading|')
-                            ? state.message.split('|') : null;
                         const reportedPercent = downloadParts?.[3];
                         installPercent.textContent = reportedPercent !== undefined
                             ? reportedPercent + '%' : (state.progress || 0) + '%';
                     }
                     const progressTrack = installFill?.parentElement;
-                    if (progressTrack) progressTrack.classList.toggle('is-indeterminate', emsdkLiveStep && !emsdkHasPercent);
+                    const downloadWithoutSize = Boolean(downloadParts && downloadParts[2] === '?');
+                    if (progressTrack) progressTrack.classList.toggle('is-indeterminate',
+                        (emsdkLiveStep && !hasReportedPercent) || downloadWithoutSize);
                     if (installFill) installFill.style.width = (state.progress || 0) + '%';
                     await new Promise(resolve => window.setTimeout(resolve, 900));
                     const poll = await fetch('/api/install-tool/' + encodeURIComponent(job.id));
