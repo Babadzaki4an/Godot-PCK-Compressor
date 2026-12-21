@@ -352,5 +352,6 @@
     "install_emsdk_install": "Downloading and installing SDK components",
     "install_emsdk_title": "Installing Emscripten SDK",
     "settings_wasm_opt_folder": "Binaryen / wasm-opt folder",
-    "settings_wasm_opt_browse": "Choose Binaryen folder"
+    "settings_wasm_opt_browse": "Choose Binaryen folder",
+    "install_wasm_done": "Binaryen / wasm-opt is ready"
 }
