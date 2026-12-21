@@ -830,10 +830,32 @@ input[type="checkbox"] {
 }
 .install-tool-btn:hover:not(:disabled) { background:var(--btn-hover); }
 .install-tool-btn:disabled { opacity:.45; cursor:wait; }
-.dependency-install-progress { margin-top:9px; }
-.dependency-install-message { color:var(--text-muted); font-size:12px; margin-bottom:5px; overflow-wrap:anywhere; }
-.dependency-progress-track { height:5px; background:var(--input-bg); border-radius:4px; overflow:hidden; }
-#dependencyProgressFill { height:100%; width:0; background:var(--accent); transition:width .2s ease; }
+.dependency-install-progress {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--card-bg, rgba(127,127,127,.06));
+}
+.dependency-install-heading {
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px; margin-bottom:7px;
+    color:var(--text-primary); font-size:12px; font-weight:600;
+}
+#dependencyInstallPercent {
+    color:var(--accent); font-variant-numeric:tabular-nums; font-size:12px;
+}
+.dependency-install-message {
+    color:var(--text-muted); font-size:12px; margin-bottom:9px;
+    min-height:17px; overflow-wrap:anywhere;
+}
+.dependency-progress-track {
+    height:7px; background:var(--input-bg); border-radius:8px; overflow:hidden;
+}
+#dependencyProgressFill {
+    height:100%; width:0; border-radius:8px;
+    background:var(--accent); transition:width .25s ease;
+}
 
 /* Godot source version selector sits inline with the destination folder. */
 .godot-source-controls #godotSourceVersion {
