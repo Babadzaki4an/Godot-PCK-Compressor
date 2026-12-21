@@ -112,8 +112,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!row) return;
                 const state = row.querySelector('.dependency-state');
                 const detail = row.querySelector('.dependency-detail');
+                const sconsDiagnostic = key === 'python'
+                    ? [item.version, item.error, tools.scons?.version, tools.scons?.error]
+                        .filter(Boolean).join(' ').toLowerCase()
+                    : '';
+                const sconsMissing = key === 'python' && (
+                    sconsDiagnostic.includes('no module named scons') ||
+                    sconsDiagnostic.includes("no module named 'scons'") ||
+                    sconsDiagnostic.includes('modulenotfounderror')
+                );
                 const ready = key === 'python'
-                    ? Boolean(item.ok && tools.scons && tools.scons.ok)
+                    ? Boolean(item.ok && tools.scons && tools.scons.ok && !sconsMissing)
                     : Boolean(item.ok);
                 if (state) {
                     state.textContent = ready ? 'Готово' : 'Не найдено';

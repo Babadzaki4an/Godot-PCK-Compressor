@@ -129,10 +129,25 @@ class ApiRouter(BaseRouter):
                 probe_output = ((probe.stdout or b"") + (probe.stderr or b"")).decode(
                     "utf-8-sig", errors="replace"
                 ).strip()
-                if probe.returncode == 0 and "SCons" in probe_output:
-                    result["scons"].update(
-                        ok=True,
-                        version=next((line.strip() for line in probe_output.splitlines() if line.strip()), "SCons ready")
+                # "No module named SCons" itself contains the word "SCons";
+                # never treat that diagnostic as a successful version response.
+                missing_scons = (
+                    "no module named scons" in probe_output.lower()
+                    or "modulenotfounderror" in probe_output.lower()
+                    or "no module named 'scons'" in probe_output.lower()
+                )
+                version_lines = [
+                    line.strip() for line in probe_output.splitlines()
+                    if line.strip() and "scons" in line.lower()
+                    and "no module named" not in line.lower()
+                ]
+                if probe.returncode == 0 and not missing_scons and version_lines:
+                    result["scons"].update(ok=True, version=version_lines[0])
+                else:
+                    result["scons"]["ok"] = False
+                    result["scons"]["error"] = (
+                        probe_output[-1200:] if probe_output
+                        else f"SCons check exited with code {probe.returncode}."
                     )
                 else:
                     result["scons"]["ok"] = False
