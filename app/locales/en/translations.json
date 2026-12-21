@@ -340,5 +340,8 @@
     "settings_tools_install_emsdk": "Install Emscripten SDK",
     "settings_tools_install_wasm": "Install Binaryen / wasm-opt",
     "install_success_toast": "Component installed successfully.",
-    "install_start_failed": "Could not start installation."
+    "install_start_failed": "Could not start installation.",
+    "install_godot_fetch": "Receiving Godot source objects",
+    "install_godot_checkout": "Checking out selected Godot version…",
+    "settings_tools_godot_version": "Engine version"
 }
