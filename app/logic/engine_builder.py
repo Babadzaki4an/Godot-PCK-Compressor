@@ -1,0 +1,305 @@
+"""Run and monitor Godot WebAssembly template builds."""
+import os
+import signal
+import shutil
+import subprocess
+import sys
+import ctypes
+import locale
+import tempfile
+import threading
+import uuid
+from collections import deque
+from pathlib import Path
+
+
+class BuildJob:
+    def __init__(self, source: Path, emsdk: Path, target: str, jobs: int,
+                 build_profile: Path, custom_script: Path | None, wasm_opt: Path | None):
+        self.id = uuid.uuid4().hex
+        self.source = source
+        self.emsdk = emsdk
+        self.target = target
+        self.jobs = jobs
+        self.build_profile = build_profile
+        self.custom_script = custom_script
+        self.wasm_opt = wasm_opt
+        self.status = "starting"
+        self.return_code = None
+        self.error = ""
+        self.command = []
+        self.logs = deque(maxlen=5000)
+        self.log_offset = 0
+        self.process = None
+        self.stop_requested = threading.Event()
+        self.lock = threading.Lock()
+        self.thread = threading.Thread(target=self._run, daemon=True)
+
+    @property
+    def output_dir(self) -> Path:
+        return self.source / "bin"
+
+    def start(self):
+        self.thread.start()
+
+    def append_log(self, line: str):
+        with self.lock:
+            self.logs.append(line.rstrip("\r\n"))
+            self.log_offset += 1
+
+    def snapshot(self, offset: int = 0):
+        with self.lock:
+            first_index = max(0, self.log_offset - len(self.logs))
+            start = max(0, offset - first_index)
+            return {
+                "ok": True, "id": self.id, "status": self.status,
+                "return_code": self.return_code, "error": self.error,
+                "logs": list(self.logs)[start:], "next_offset": self.log_offset,
+                "output_dir": str(self.output_dir), "command": self.command,
+            }
+
+    def stop(self):
+        self.stop_requested.set()
+        process = self.process
+        if process and process.poll() is None:
+            try:
+                if os.name == "nt":
+                    process.send_signal(signal.CTRL_BREAK_EVENT)
+                else:
+                    os.killpg(process.pid, signal.SIGTERM)
+            except (OSError, ProcessLookupError, ValueError):
+                process.terminate()
+
+            def force_stop():
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+            threading.Thread(target=force_stop, daemon=True).start()
+        return True
+
+    @staticmethod
+    def _windows_oem_encoding():
+        if os.name != "nt":
+            return locale.getpreferredencoding(False) or "utf-8"
+        try:
+            code_page = ctypes.windll.kernel32.GetOEMCP()
+            return f"cp{code_page}"
+        except (AttributeError, OSError):
+            return locale.getpreferredencoding(False) or "utf-8"
+
+    @staticmethod
+    def _decode_output(data: bytes) -> str:
+        if not data:
+            return ""
+        for encoding in ("utf-8", BuildJob._windows_oem_encoding(),
+                         locale.getpreferredencoding(False) or "utf-8", "cp1251"):
+            try:
+                return data.decode(encoding)
+            except (UnicodeDecodeError, LookupError):
+                continue
+        return data.decode("utf-8", errors="replace")
+
+    def _load_emsdk_environment(self):
+        if os.name == "nt":
+            env_script = self.emsdk / "emsdk_env.bat"
+            if not env_script.is_file():
+                raise RuntimeError(f"emsdk_env.bat not found: {env_script}")
+            # Run activation from a temporary batch wrapper. Passing a compound
+            # command directly to cmd.exe /c is fragile when paths contain spaces.
+            wrapper_path = None
+            try:
+                fd, wrapper_name = tempfile.mkstemp(
+                    prefix="godot_emsdk_", suffix=".bat", dir=str(self.source)
+                )
+                wrapper_path = Path(wrapper_name)
+                with os.fdopen(fd, "w", encoding="utf-8", newline="\\r\\n") as wrapper:
+                    wrapper.write("@echo off\\r\\n")
+                    wrapper.write(f'call "{env_script}" >nul\\r\\n')
+                    wrapper.write("if errorlevel 1 exit /b %errorlevel%\\r\\n")
+                    wrapper.write("set\\r\\n")
+
+                command_line = f'cmd.exe /d /c ""{wrapper_path}""'
+                result = subprocess.run(
+                    command_line, cwd=self.source, capture_output=True, timeout=60
+                )
+            finally:
+                if wrapper_path and wrapper_path.exists():
+                    wrapper_path.unlink()
+
+            if result.returncode:
+                error = self._decode_output(result.stderr).strip()
+                raise RuntimeError(error or "Failed to activate Emscripten")
+            env = {}
+            for line in result.stdout.splitlines():
+                if b"=" in line:
+                    key, value = line.split(b"=", 1)
+                    if key:
+                        env[key.decode("ascii", errors="ignore")] = self._decode_output(value)
+        else:
+            env_script = self.emsdk / "emsdk_env.sh"
+            if not env_script.is_file():
+                raise RuntimeError(f"emsdk_env.sh not found: {env_script}")
+            result = subprocess.run(
+                ["bash", "-c", 'source "$1" >/dev/null 2>&1 && env -0', "_", str(env_script)],
+                cwd=self.source, capture_output=True, timeout=60
+            )
+            if result.returncode:
+                raise RuntimeError("Failed to activate Emscripten environment")
+            env = {}
+            for item in result.stdout.split(b"\0"):
+                if b"=" in item:
+                    key, value = item.split(b"=", 1)
+                    env[os.fsdecode(key)] = os.fsdecode(value)
+
+        # Keep Python/SCons output deterministic even when Windows uses a legacy OEM code page.
+        env["PYTHONIOENCODING"] = "utf-8"
+        if self.wasm_opt:
+            env["PATH"] = str(self.wasm_opt.parent) + os.pathsep + env.get("PATH", "")
+        return env
+
+    def _run(self):
+        try:
+            if self.stop_requested.is_set():
+                self.status = "stopped"
+                return
+
+            env = self._load_emsdk_environment()
+            scons_check = subprocess.run(
+                [sys.executable, "-m", "SCons", "--version"],
+                cwd=self.source, env=env, capture_output=True, timeout=30
+            )
+            if scons_check.returncode:
+                raise RuntimeError("build_scons_missing")
+            self.append_log(self._decode_output(scons_check.stdout).strip())
+
+            if os.name == "nt":
+                emcc_check = subprocess.run(
+                    ["cmd.exe", "/d", "/s", "/c", "emcc --version"], cwd=self.source,
+                    env=env, capture_output=True, timeout=30
+                )
+            else:
+                emcc_check = subprocess.run(
+                    ["emcc", "--version"], cwd=self.source, env=env,
+                    capture_output=True, timeout=30
+                )
+            if emcc_check.returncode:
+                raise RuntimeError(self._decode_output(emcc_check.stderr).strip() or "emcc is not available")
+
+            if self.stop_requested.is_set():
+                self.status = "stopped"
+                return
+
+            if self.custom_script:
+                destination = self.source / "custom.py"
+                shutil.copy2(self.custom_script, destination)
+                self.append_log(f"Copied custom.py: {self.custom_script} -> {destination}")
+
+            args = [
+                sys.executable, "-m", "SCons",
+                "platform=web", f"target={self.target}", "arch=wasm32",
+                f"-j{self.jobs}", f"build_profile={self.build_profile}",
+            ]
+            self.command = args
+            self.append_log("$ " + subprocess.list2cmdline(args))
+            self.status = "running"
+
+            self.process = subprocess.Popen(
+                args, cwd=self.source, env=env,
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                bufsize=0,
+                creationflags=(subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0),
+                start_new_session=(os.name != "nt"),
+            )
+            for line in iter(self.process.stdout.readline, b""):
+                self.append_log(self._decode_output(line))
+            self.return_code = self.process.wait()
+            if self.stop_requested.is_set():
+                self.status = "stopped"
+            elif self.return_code == 0:
+                self.status = "success"
+                self.append_log("Build completed successfully.")
+            else:
+                self.status = "error"
+                self.append_log(f"Build failed with exit code {self.return_code}.")
+        except Exception as exc:
+            self.error = str(exc)
+            self.status = "stopped" if self.stop_requested.is_set() else "error"
+            self.append_log(f"ERROR: {exc}")
+        finally:
+            if self.process and self.process.poll() is None:
+                self.process.kill()
+                self.process.wait()
+
+
+class EngineBuilder:
+    _job = None
+    _lock = threading.Lock()
+
+    @classmethod
+    def start(cls, source_path: str, emsdk_path: str, target: str,
+              jobs: int, build_profile_name: str = "", profile_dir: str = "",
+              custom_script_name: str = "", custom_dir: str = "",
+              wasm_opt_path: str = ""):
+        source = Path(source_path).expanduser().resolve()
+        emsdk = Path(emsdk_path).expanduser().resolve()
+
+        if not source.is_dir() or not (source / "SConstruct").is_file():
+            raise ValueError("build_invalid_source")
+        if not emsdk.is_dir():
+            raise ValueError("build_invalid_emsdk")
+        if target not in ("template_release", "template_debug"):
+            raise ValueError("build_invalid_target")
+        if not isinstance(jobs, int) or jobs < 1 or jobs > 128:
+            raise ValueError("build_invalid_jobs")
+
+        if not build_profile_name or Path(build_profile_name).name != build_profile_name:
+            raise ValueError("build_profile_required")
+        profile_folder = Path(profile_dir).expanduser().resolve()
+        if not profile_dir or not profile_folder.is_dir():
+            raise ValueError("build_invalid_profile_dir")
+        build_profile = (profile_folder / build_profile_name).resolve()
+        if build_profile.parent != profile_folder or not build_profile.is_file() or build_profile.suffix.lower() not in (".build", ".gdbuild"):
+            raise ValueError("build_invalid_build_profile")
+
+        custom_script = None
+        if custom_script_name:
+            if Path(custom_script_name).name != custom_script_name or not custom_script_name.endswith(".py"):
+                raise ValueError("build_invalid_profile")
+            custom_folder = Path(custom_dir).expanduser().resolve()
+            if not custom_dir or not custom_folder.is_dir():
+                raise ValueError("build_invalid_profile_dir")
+            custom_script = (custom_folder / custom_script_name).resolve()
+            if custom_script.parent != custom_folder or not custom_script.is_file():
+                raise ValueError("build_invalid_profile")
+
+        wasm_opt = None
+        if wasm_opt_path:
+            wasm_opt = Path(wasm_opt_path).expanduser().resolve()
+            if not wasm_opt.is_file():
+                raise ValueError("build_invalid_wasm_opt")
+
+        with cls._lock:
+            if cls._job and cls._job.status in ("starting", "running"):
+                raise RuntimeError("build_already_running")
+            job = BuildJob(source, emsdk, target, jobs, build_profile, custom_script, wasm_opt)
+            cls._job = job
+            job.start()
+            return job.snapshot()
+
+    @classmethod
+    def status(cls, job_id: str, offset: int = 0):
+        with cls._lock:
+            job = cls._job
+        if not job or job.id != job_id:
+            return None
+        return job.snapshot(offset)
+
+    @classmethod
+    def stop(cls, job_id: str):
+        with cls._lock:
+            job = cls._job
+        if not job or job.id != job_id:
+            return None
+        job.stop()
+        return job.snapshot()
