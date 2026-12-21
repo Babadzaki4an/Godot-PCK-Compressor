@@ -376,67 +376,80 @@ class ApiRouter(BaseRouter):
         @self.get("/godot-source-version")
         async def godot_source_version(path: str = ""):
             source = Path(path).expanduser() if path else None
-            if not source or not source.is_dir() or not (source / "SConstruct").is_file():
-                return {"ok": False, "tag": "", "description": "Godot source folder not found."}
+            if not source or not source.is_dir():
+                return {"ok": False, "tag": "", "description": "Source folder does not exist."}
             try:
-                # Godot release branches are named by their target version
-                # (for example "4.7" or "4.7-stable"). Prefer the checked-out
-                # branch over a stale UI selection or the newest available tag.
-                branch = subprocess.run(
-                    ["git", "-C", str(source), "branch", "--show-current"],
+                # Resolve the actual Git root. The folder picker may point to a
+                # parent folder, and detached HEAD is common for downloaded tags.
+                root_result = subprocess.run(
+                    ["git", "-C", str(source), "rev-parse", "--show-toplevel"],
                     capture_output=True, text=False, timeout=15
                 )
-                branch_name = _decode_process_output(branch.stdout).strip()
-                branch_match = re.search(
-                    r"(?:^|[/_-])(\d+\.\d+)(?:[-_](stable|rc[0-9]*|beta[0-9]*|dev[0-9]*))?$",
-                    branch_name,
-                    re.IGNORECASE
-                )
-                if branch.returncode == 0 and branch_match:
-                    version = branch_match.group(1)
-                    status = (branch_match.group(2) or "stable").lower()
-                    tag = f"{version}-{status}"
-                    return {"ok": True, "tag": tag, "description": f"{tag} · branch {branch_name}"}
+                git_root_text = _decode_process_output(root_result.stdout).strip()
+                git_root = Path(git_root_text) if root_result.returncode == 0 and git_root_text else source
+                version_file = git_root / "version.py"
 
-                # Fall back to the version declared by the checked-out source.
-                version_file = source / "version.py"
+                # First inspect all local/remote release branches containing HEAD,
+                # not just --show-current (which is empty for detached HEAD).
+                branches = subprocess.run(
+                    ["git", "-C", str(git_root), "branch", "-a", "--contains", "HEAD"],
+                    capture_output=True, text=False, timeout=15
+                )
+                branch_text = _decode_process_output(branches.stdout)
+                release_matches = []
+                for line in branch_text.splitlines():
+                    name = line.strip().lstrip("* ").replace("remotes/origin/", "")
+                    match = re.search(
+                        r"(?:^|[/_-])(\\d+\\.\\d+)(?:[-_](stable|rc[0-9]*|beta[0-9]*|dev[0-9]*))?$",
+                        name, re.IGNORECASE
+                    )
+                    if match:
+                        release_matches.append((match.group(1), (match.group(2) or "stable").lower(), name))
+                if release_matches:
+                    major_minor, status, branch_name = release_matches[0]
+                    tag = f"{major_minor}-{status}"
+                    return {"ok": True, "tag": tag, "description": f"{tag} · {branch_name}"}
+
+                # version.py is authoritative for a detached checkout or a
+                # branch whose name does not encode the release version.
                 if version_file.is_file():
                     tree = ast.parse(version_file.read_text(encoding="utf-8"))
                     values = {}
                     for node in tree.body:
-                        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
-                            try:
-                                values[node.targets[0].id] = ast.literal_eval(node.value)
-                            except (ValueError, TypeError):
-                                pass
+                        if isinstance(node, ast.Assign):
+                            for target in node.targets:
+                                if isinstance(target, ast.Name):
+                                    try:
+                                        values[target.id] = ast.literal_eval(node.value)
+                                    except (ValueError, TypeError):
+                                        pass
                     major, minor = values.get("major"), values.get("minor")
-                    status = str(values.get("status", "stable"))
                     if isinstance(major, int) and isinstance(minor, int):
                         patch = values.get("patch", 0)
-                        version = f"{major}.{minor}"
-                        if isinstance(patch, int) and patch:
-                            version += f".{patch}"
+                        version = f"{major}.{minor}" + (f".{patch}" if isinstance(patch, int) and patch else "")
+                        status = str(values.get("status", "stable"))
                         tag = f"{version}-{status}" if status else version
-                        return {"ok": True, "tag": tag, "description": tag}
-                tag = subprocess.run(
-                    ["git", "-C", str(source), "describe", "--tags", "--abbrev=0", "HEAD"],
-                    capture_output=True, text=False, timeout=15
-                )
-                if tag.returncode == 0:
-                    current = _decode_process_output(tag.stdout).strip()
-                    return {"ok": True, "tag": current, "description": current}
+                        return {"ok": True, "tag": tag, "description": f"{tag} · version.py"}
+
+                # Finally use the exact tag at HEAD, then the nearest tag.
+                for args in (
+                    ["describe", "--tags", "--exact-match", "HEAD"],
+                    ["describe", "--tags", "--abbrev=0", "HEAD"]
+                ):
+                    result = subprocess.run(
+                        ["git", "-C", str(git_root), *args],
+                        capture_output=True, text=False, timeout=15
+                    )
+                    if result.returncode == 0:
+                        tag = _decode_process_output(result.stdout).strip()
+                        if tag:
+                            return {"ok": True, "tag": tag, "description": f"{tag} · Git tag"}
                 commit = subprocess.run(
-                    ["git", "-C", str(source), "rev-parse", "--short", "HEAD"],
-                    capture_output=True, text=False, timeout=15
-                )
-                branch = subprocess.run(
-                    ["git", "-C", str(source), "branch", "--show-current"],
+                    ["git", "-C", str(git_root), "rev-parse", "--short", "HEAD"],
                     capture_output=True, text=False, timeout=15
                 )
                 commit_id = _decode_process_output(commit.stdout).strip()
-                branch_name = _decode_process_output(branch.stdout).strip()
-                description = f"{branch_name or 'detached'} · {commit_id}" if commit_id else "Unknown Git revision"
-                return {"ok": True, "tag": "", "description": description}
+                return {"ok": False, "tag": "", "description": f"Version not found · {commit_id or 'not a Git checkout'}"}
             except Exception as exc:
                 return {"ok": False, "tag": "", "description": f"{type(exc).__name__}: {exc}"}
 
