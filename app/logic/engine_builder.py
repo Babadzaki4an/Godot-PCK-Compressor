@@ -229,7 +229,7 @@ class BuildJob:
             if emcc_check.returncode:
                 raise RuntimeError(emcc_output or "emcc is not available")
             import re
-            version_match = re.search(r"\\bemcc .*?\\b(\\d+\\.\\d+\\.\\d+)\\b", emcc_output, re.IGNORECASE)
+            version_match = re.search(r"\bemcc .*?\b(\d+\.\d+\.\d+)\b", emcc_output, re.IGNORECASE)
             if not version_match:
                 raise RuntimeError("Could not determine Emscripten version. Please update Emscripten SDK.")
             emcc_version = tuple(int(part) for part in version_match.group(1).split("."))
