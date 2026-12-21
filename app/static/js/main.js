@@ -208,21 +208,22 @@ document.addEventListener('DOMContentLoaded', () => {
             if (activeInstall) return;
             const tool = button.dataset.installTool;
             const pathIds = { godot: 'engineSrcPath', scons: 'sconsPath', emsdk: 'emsdkPath' };
-            let destination = document.getElementById(pathIds[tool])?.value.trim() || '';
-            if (tool === 'wasm_opt') {
+            const destinationInput = document.getElementById(pathIds[tool] || '');
+            let destination = tool === 'wasm_opt' ? '' : (destinationInput?.value.trim() || '');
+            if (!destination) {
                 try {
                     const response = await fetch('/api/select-folder');
                     const selected = await response.json();
                     if (!selected.path) return;
                     destination = selected.path;
+                    if (destinationInput) {
+                        destinationInput.value = destination;
+                        destinationInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
                 } catch (error) {
                     showToast(String(error), 'error', 3000);
                     return;
                 }
-            }
-            if (!destination) {
-                showToast('Сначала выбери папку для установки.', 'error', 3000);
-                return;
             }
             activeInstall = true;
             const buttons = Array.from(document.querySelectorAll('[data-install-tool]'));
