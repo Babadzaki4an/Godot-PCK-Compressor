@@ -356,5 +356,6 @@
     "install_wasm_done": "Binaryen / wasm-opt is ready",
     "install_cancel": "Cancel installation",
     "install_cancelled": "Installation cancelled",
-    "install_cancel_requested": "Cancelling installation…"
+    "install_cancel_requested": "Cancelling installation…",
+    "settings_reset_default": "Reset to default folder"
 }
