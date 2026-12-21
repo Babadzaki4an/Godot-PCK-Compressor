@@ -19,12 +19,15 @@ from app.utils.process_output import decode_process_output, decode_process_strea
 class BuildJob:
     def __init__(self, source: Path, emsdk: Path, target: str, jobs: int,
                  build_profile: Path, custom_script: Path | None, wasm_opt: Path | None,
-                 apply_wasm_opt: bool = False):
+                 apply_wasm_opt: bool = False, keep_going: bool = False,
+                 explain_build: bool = False):
         self.id = uuid.uuid4().hex
         self.source = source
         self.emsdk = emsdk
         self.target = target
         self.jobs = jobs
+        self.keep_going = keep_going
+        self.explain_build = explain_build
         self.build_profile = build_profile
         self.custom_script = custom_script
         self.wasm_opt = wasm_opt if apply_wasm_opt else None
@@ -242,6 +245,10 @@ class BuildJob:
                 "platform=web", f"target={self.target}", "arch=wasm32",
                 f"-j{self.jobs}", f"build_profile={self.build_profile}",
             ]
+            if self.keep_going:
+                args.append("--keep-going")
+            if self.explain_build:
+                args.append("--debug=explain")
             self.command = args
             self.append_log("$ " + subprocess.list2cmdline(args))
             self.status = "running"
@@ -253,8 +260,27 @@ class BuildJob:
                 creationflags=(subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0),
                 start_new_session=(os.name != "nt"),
             )
-            for line in iter(self.process.stdout.readline, b""):
-                self.append_log(decode_process_stream_line(line))
+            # SCons progress uses carriage returns as well as newlines. readline()
+            # waits for LF, so consume chunks and publish CR/LF records immediately.
+            pending = bytearray()
+            while True:
+                chunk = self.process.stdout.read(4096)
+                if not chunk:
+                    break
+                pending.extend(chunk)
+                while True:
+                    positions = [pos for pos in (pending.find(b"\n"), pending.find(b"\r")) if pos >= 0]
+                    if not positions:
+                        break
+                    end = min(positions)
+                    record = bytes(pending[:end])
+                    separator = pending[end:end + 1]
+                    del pending[:end + 1]
+                    if separator == b"\r" and pending[:1] == b"\n":
+                        del pending[:1]
+                    self.append_log(decode_process_output(record))
+            if pending:
+                self.append_log(decode_process_output(bytes(pending)))
             self.return_code = self.process.wait()
             if self.stop_requested.is_set():
                 self.status = "stopped"
@@ -288,7 +314,8 @@ class EngineBuilder:
     def start(cls, source_path: str, emsdk_path: str, target: str,
               jobs: int, build_profile_name: str = "", profile_dir: str = "",
               custom_script_name: str = "", custom_dir: str = "",
-              wasm_opt_path: str = "", apply_wasm_opt: bool = False):
+              wasm_opt_path: str = "", apply_wasm_opt: bool = False,
+              keep_going: bool = False, explain_build: bool = False):
         source = Path(source_path).expanduser().resolve()
         emsdk = Path(emsdk_path).expanduser().resolve()
 
@@ -338,7 +365,7 @@ class EngineBuilder:
         with cls._lock:
             if cls._job and cls._job.status in ("starting", "running"):
                 raise RuntimeError("build_already_running")
-            job = BuildJob(source, emsdk, target, jobs, build_profile, custom_script, wasm_opt, apply_wasm_opt)
+            job = BuildJob(source, emsdk, target, jobs, build_profile, custom_script, wasm_opt, apply_wasm_opt, keep_going, explain_build)
             cls._job = job
             job.start()
             return job.snapshot()
