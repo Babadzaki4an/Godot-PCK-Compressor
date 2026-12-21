@@ -376,82 +376,82 @@ class ApiRouter(BaseRouter):
         @self.get("/godot-source-version")
         async def godot_source_version(path: str = ""):
             source = Path(path).expanduser() if path else None
-            if not source or not source.is_dir():
-                return {"ok": False, "tag": "", "description": "Source folder does not exist."}
+            if not source or not source.exists():
+                return {"ok": False, "tag": "", "description": "Source path does not exist."}
             try:
-                # Resolve the actual Git root. The folder picker may point to a
-                # parent folder, and detached HEAD is common for downloaded tags.
-                root_result = subprocess.run(
+                # Accept either the repository root or a nested folder inside it.
+                root = subprocess.run(
                     ["git", "-C", str(source), "rev-parse", "--show-toplevel"],
                     capture_output=True, text=False, timeout=15
                 )
-                git_root_text = _decode_process_output(root_result.stdout).strip()
-                git_root = Path(git_root_text) if root_result.returncode == 0 and git_root_text else source
+                root_text = _decode_process_output(root.stdout).strip()
+                git_root = Path(root_text) if root.returncode == 0 and root_text else source
+                if not git_root.is_dir():
+                    return {"ok": False, "tag": "", "description": "Git root does not exist."}
+
+                # The checked-out source version is authoritative. Read version.py
+                # from the worktree first, then from the exact committed HEAD.
+                version_text = ""
                 version_file = git_root / "version.py"
-
-                # First inspect all local/remote release branches containing HEAD,
-                # not just --show-current (which is empty for detached HEAD).
-                branches = subprocess.run(
-                    ["git", "-C", str(git_root), "branch", "-a", "--contains", "HEAD"],
-                    capture_output=True, text=False, timeout=15
-                )
-                branch_text = _decode_process_output(branches.stdout)
-                release_matches = []
-                for line in branch_text.splitlines():
-                    name = line.strip().lstrip("* ").replace("remotes/origin/", "")
-                    match = re.search(
-                        r"(?:^|[/_-])(\d+\.\d+)(?:[-_](stable|rc[0-9]*|beta[0-9]*|dev[0-9]*))?$",
-                        name, re.IGNORECASE
-                    )
-                    if match:
-                        release_matches.append((match.group(1), (match.group(2) or "stable").lower(), name))
-                if release_matches:
-                    major_minor, status, branch_name = release_matches[0]
-                    tag = f"{major_minor}-{status}"
-                    return {"ok": True, "tag": tag, "description": f"{tag} · {branch_name}"}
-
-                # version.py is authoritative for a detached checkout or a
-                # branch whose name does not encode the release version.
                 if version_file.is_file():
-                    tree = ast.parse(version_file.read_text(encoding="utf-8"))
-                    values = {}
-                    for node in tree.body:
-                        if isinstance(node, ast.Assign):
-                            for target in node.targets:
-                                if isinstance(target, ast.Name):
-                                    try:
-                                        values[target.id] = ast.literal_eval(node.value)
-                                    except (ValueError, TypeError):
-                                        pass
-                    major, minor = values.get("major"), values.get("minor")
-                    if isinstance(major, int) and isinstance(minor, int):
-                        patch = values.get("patch", 0)
-                        version = f"{major}.{minor}" + (f".{patch}" if isinstance(patch, int) and patch else "")
-                        status = str(values.get("status", "stable"))
-                        tag = f"{version}-{status}" if status else version
-                        return {"ok": True, "tag": tag, "description": f"{tag} · version.py"}
-
-                # Finally use the exact tag at HEAD, then the nearest tag.
-                for args in (
-                    ["describe", "--tags", "--exact-match", "HEAD"],
-                    ["describe", "--tags", "--abbrev=0", "HEAD"]
-                ):
-                    result = subprocess.run(
-                        ["git", "-C", str(git_root), *args],
+                    version_text = version_file.read_text(encoding="utf-8", errors="replace")
+                else:
+                    shown = subprocess.run(
+                        ["git", "-C", str(git_root), "show", "HEAD:version.py"],
                         capture_output=True, text=False, timeout=15
                     )
-                    if result.returncode == 0:
-                        tag = _decode_process_output(result.stdout).strip()
-                        if tag:
-                            return {"ok": True, "tag": tag, "description": f"{tag} · Git tag"}
+                    if shown.returncode == 0:
+                        version_text = _decode_process_output(shown.stdout)
+
+                fields = {}
+                for key in ("major", "minor", "patch", "status"):
+                    found = re.search(
+                        rf"^\\s*{key}\\s*=\\s*['\\\"]?([^#'\\\"\\s]+)",
+                        version_text, re.MULTILINE
+                    )
+                    if found:
+                        fields[key] = found.group(1)
+                if fields.get("major", "").isdigit() and fields.get("minor", "").isdigit():
+                    version = fields["major"] + "." + fields["minor"]
+                    patch = fields.get("patch", "0")
+                    if patch.isdigit() and int(patch):
+                        version += "." + patch
+                    status = fields.get("status", "stable").strip("'\\\"")
+                    tag = version + ("-" + status if status else "")
+                    return {"ok": True, "tag": tag, "description": tag + " · version.py"}
+
+                # If version.py is unavailable, prefer the currently checked-out
+                # branch; do not use --contains because many newer branches contain
+                # older commits and would report a false version.
+                current = subprocess.run(
+                    ["git", "-C", str(git_root), "branch", "--show-current"],
+                    capture_output=True, text=False, timeout=15
+                )
+                branch_name = _decode_process_output(current.stdout).strip()
+                match = re.search(
+                    r"(?:^|[/_-])(\\d+\\.\\d+)(?:[-_](stable|rc[0-9]*|beta[0-9]*|dev[0-9]*))?$",
+                    branch_name, re.IGNORECASE
+                )
+                if match:
+                    tag = match.group(1) + "-" + (match.group(2) or "stable").lower()
+                    return {"ok": True, "tag": tag, "description": tag + " · branch " + branch_name}
+
+                exact = subprocess.run(
+                    ["git", "-C", str(git_root), "describe", "--tags", "--exact-match", "HEAD"],
+                    capture_output=True, text=False, timeout=15
+                )
+                exact_tag = _decode_process_output(exact.stdout).strip()
+                if exact.returncode == 0 and exact_tag:
+                    return {"ok": True, "tag": exact_tag, "description": exact_tag + " · Git tag"}
+
                 commit = subprocess.run(
                     ["git", "-C", str(git_root), "rev-parse", "--short", "HEAD"],
                     capture_output=True, text=False, timeout=15
                 )
                 commit_id = _decode_process_output(commit.stdout).strip()
-                return {"ok": False, "tag": "", "description": f"Version not found · {commit_id or 'not a Git checkout'}"}
+                return {"ok": False, "tag": "", "description": "Version not found · " + (commit_id or "not a Git checkout")}
             except Exception as exc:
-                return {"ok": False, "tag": "", "description": f"{type(exc).__name__}: {exc}"}
+                return {"ok": False, "tag": "", "description": type(exc).__name__ + ": " + str(exc)}
 
         @self.post("/install-tool")
         async def install_tool(payload: dict = Body(default={})):
