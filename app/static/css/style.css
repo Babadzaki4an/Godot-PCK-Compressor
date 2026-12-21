@@ -1057,6 +1057,39 @@ input[type="checkbox"] {
 }
 
 
+/* Unified appearance and spacing for both collapsible Settings panels. */
+.settings-collapsible {
+    display: block;
+    padding: 0;
+    margin: 0 0 14px;
+    gap: 0;
+    background: rgba(0, 0, 0, .10);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    overflow: hidden;
+}
+.settings-collapsible > :not(summary) {
+    margin-left: 0;
+    margin-right: 0;
+}
+.settings-collapsible > :last-child {
+    margin-bottom: 16px;
+}
+.dependency-section #buildToolsStatus {
+    padding: 0 16px;
+}
+.dependency-section .dependency-install-progress,
+.dependency-section .dependency-error {
+    margin-left: 16px;
+    margin-right: 16px;
+}
+.dependency-section .dependency-install-progress {
+    margin-top: 12px;
+}
+.dependency-section .dependency-error {
+    margin-top: 10px;
+}
+
 /* Default-path reset controls */
 .path-reset-btn {
     display: inline-flex; align-items: center; justify-content: center;
