@@ -340,6 +340,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (installMessage) installMessage.textContent = window.i18n?.t('install_failed', 'Installation failed') || 'Installation failed';
                 showToast(String(error.message || error), 'error', 6000);
             } finally {
+                installFill?.parentElement?.classList.remove('is-indeterminate');
                 activeInstall = false;
                 buttons.forEach((item) => { item.disabled = false; });
             }
