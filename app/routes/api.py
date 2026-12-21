@@ -16,7 +16,7 @@ EMSCRIPTEN_MIN_VERSION = (6, 0, 1)
 
 
 def _emscripten_version(output: str):
-    match = re.search(r"\\bemcc .*?\\b(\\d+\\.\\d+\\.\\d+)\\b", output, re.IGNORECASE)
+    match = re.search(r"\bemcc .*?\b(\d+\.\d+\.\d+)\b", output, re.IGNORECASE)
     return tuple(int(part) for part in match.group(1).split(".")) if match else None
 
 
