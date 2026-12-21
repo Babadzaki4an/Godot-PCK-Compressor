@@ -3,6 +3,7 @@ from app.utils import DialogHelper, Translator
 from .router_base import BaseRouter
 from app.models import CheckProjectRequest, Translation
 from app.resources import ResourceManager
+from app.logic.tool_installer import ToolInstaller
 import os
 import sys
 import subprocess
@@ -333,6 +334,23 @@ class ApiRouter(BaseRouter):
                 }
             except subprocess.TimeoutExpired:
                 raise HTTPException(status_code=504, detail="SCons installation timed out.")
+
+        @self.post("/install-tool")
+        async def install_tool(payload: dict = Body(default={})):
+            try:
+                return ToolInstaller.start(
+                    str(payload.get("tool") or ""),
+                    str(payload.get("destination") or "")
+                )
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc))
+
+        @self.get("/install-tool/{job_id}")
+        async def install_tool_status(job_id: str):
+            result = ToolInstaller.status(job_id)
+            if result is None:
+                raise HTTPException(status_code=404, detail="Installation task was not found.")
+            return result
 
         @self.post("/get-translation")
         async def get_translation(request: Translation):
