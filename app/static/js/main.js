@@ -244,6 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const installMessage = document.getElementById('dependencyInstallMessage');
     const installFill = document.getElementById('dependencyProgressFill');
     let activeInstall = false;
+    let activeInstallJobId = null;
     document.querySelectorAll('[data-install-tool]').forEach((button) => {
         button.addEventListener('click', async () => {
             if (activeInstall) return;
@@ -270,6 +271,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const buttons = Array.from(document.querySelectorAll('[data-install-tool]'));
             buttons.forEach((item) => { item.disabled = true; });
             if (installProgress) installProgress.hidden = false;
+            const cancelInstallButton = document.getElementById('dependencyInstallCancel');
+            if (cancelInstallButton) cancelInstallButton.disabled = false;
             const installPercent = document.getElementById('dependencyInstallPercent');
             const translateInstallMessage = (message) => {
                 if (!message) return window.i18n?.t('install_preparing', 'Preparing installation') || 'Preparing installation';
@@ -307,6 +310,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 const job = await response.json();
                 if (!response.ok) throw new Error(job.detail || 'Не удалось запустить установку');
+                activeInstallJobId = job.id;
                 let state = job;
                 while (state.status === 'starting' || state.status === 'running') {
                     if (installMessage) {
@@ -315,8 +319,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         installMessage.dataset.tooltip = state.message || '';
                     }
                     const emsdkLiveStep = typeof state.message === 'string' && state.message.startsWith('install_emsdk_step|');
-                    const emsdkHasPercent = emsdkLiveStep && /\d{1,3}%/.test(state.message);
-                    if (installPercent) installPercent.textContent = emsdkLiveStep && !emsdkHasPercent ? '…' : (state.progress || 0) + '%';
+                    if (installPercent) installPercent.textContent = (state.progress || 0) + '%';
                     const progressTrack = installFill?.parentElement;
                     if (progressTrack) progressTrack.classList.toggle('is-indeterminate', emsdkLiveStep && !emsdkHasPercent);
                     if (installFill) installFill.style.width = (state.progress || 0) + '%';
@@ -324,6 +327,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     const poll = await fetch('/api/install-tool/' + encodeURIComponent(job.id));
                     state = await poll.json();
                     if (!poll.ok) throw new Error(state.detail || 'Не удалось получить состояние установки');
+                }
+                if (state.status === 'cancelled') {
+                    if (installMessage) installMessage.textContent = window.i18n?.t('install_cancelled', 'Installation cancelled') || 'Installation cancelled';
+                    return;
                 }
                 if (state.status !== 'success') throw new Error(state.error || 'Установка завершилась с ошибкой');
                 const inputId = pathIds[tool] || '';
@@ -348,9 +355,25 @@ document.addEventListener('DOMContentLoaded', () => {
             } finally {
                 installFill?.parentElement?.classList.remove('is-indeterminate');
                 activeInstall = false;
+                activeInstallJobId = null;
+                if (cancelInstallButton) cancelInstallButton.disabled = true;
                 buttons.forEach((item) => { item.disabled = false; });
             }
         });
+    });
+
+    document.getElementById('dependencyInstallCancel')?.addEventListener('click', async () => {
+        if (!activeInstallJobId) return;
+        const button = document.getElementById('dependencyInstallCancel');
+        button.disabled = true;
+        try {
+            const response = await fetch('/api/install-tool/' + encodeURIComponent(activeInstallJobId) + '/cancel', { method: 'POST' });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.detail || 'Cancellation failed');
+        } catch (error) {
+            button.disabled = false;
+            showToast(String(error.message || error), 'error', 5000);
+        }
     });
 
     pathSelectors.forEach(({ btnId, inputId, type, filter }) => {
