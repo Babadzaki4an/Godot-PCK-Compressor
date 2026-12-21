@@ -13,6 +13,7 @@ from collections import deque
 from pathlib import Path
 
 from app.logic.tool_installer import add_scons_packages_to_env, get_scons_packages_dir
+from app.utils.process_output import decode_process_output, decode_process_stream_line
 
 
 class BuildJob:
@@ -82,28 +83,8 @@ class BuildJob:
         return True
 
     @staticmethod
-    def _windows_oem_encoding():
-        if os.name != "nt":
-            return locale.getpreferredencoding(False) or "utf-8"
-        try:
-            code_page = ctypes.windll.kernel32.GetOEMCP()
-            return f"cp{code_page}"
-        except (AttributeError, OSError):
-            return locale.getpreferredencoding(False) or "utf-8"
-
-    @staticmethod
     def _decode_output(data: bytes) -> str:
-        if not data:
-            return ""
-        for encoding in (("cp1251", "utf-8-sig", "utf-8", "cp866",
-                          locale.getpreferredencoding(False) or "utf-8")
-                         if os.name == "nt" else
-                         ("utf-8-sig", "utf-8", locale.getpreferredencoding(False) or "utf-8")):
-            try:
-                return data.decode(encoding)
-            except (UnicodeDecodeError, LookupError):
-                continue
-        return data.decode("utf-8", errors="replace")
+        return decode_process_output(data)
 
     def _load_emsdk_environment(self):
         if os.name == "nt":
@@ -147,7 +128,7 @@ class BuildJob:
                     wrapper_path.unlink()
 
             if result.returncode:
-                error = (result.stderr or b"").decode("utf-16le", errors="replace").strip()
+                error = decode_process_output(result.stderr).strip()
                 raise RuntimeError(error or "Failed to activate Emscripten")
             # shell=True uses the same cmd.exe invocation style as the working
             # launcher in main; decode its console output using Windows code pages.
@@ -270,7 +251,7 @@ class BuildJob:
                 start_new_session=(os.name != "nt"),
             )
             for line in iter(self.process.stdout.readline, b""):
-                self.append_log(self._decode_output(line))
+                self.append_log(decode_process_stream_line(line))
             self.return_code = self.process.wait()
             if self.stop_requested.is_set():
                 self.status = "stopped"
