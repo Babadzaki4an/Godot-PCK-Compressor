@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const content = document.querySelector('[data-collapse-content="' + key + '"]');
         if (!key || !content) return;
         const storageKey = 'app:collapse:' + key;
+        if (!content.id) content.id = key;
         const saved = localStorage.getItem(storageKey);
         const isOpen = saved === null ? content.classList.contains('open') : saved === 'open';
         content.classList.toggle('open', isOpen);
