@@ -92,8 +92,8 @@ class BuildJob:
     def _decode_output(data: bytes) -> str:
         if not data:
             return ""
-        for encoding in ("utf-8-sig", "cp65001", "utf-8", BuildJob._windows_oem_encoding(), "cp866",
-                         locale.getpreferredencoding(False) or "utf-8", "cp1251"):
+        for encoding in ("utf-8-sig", "utf-8", BuildJob._windows_oem_encoding(),
+                         locale.getpreferredencoding(False) or "utf-8", "cp866", "cp1251"):
             try:
                 return data.decode(encoding)
             except (UnicodeDecodeError, LookupError):
@@ -120,13 +120,11 @@ class BuildJob:
                 wrapper_path = Path(wrapper_name)
                 with os.fdopen(fd, "w", encoding="utf-8", newline="") as wrapper:
                     wrapper.write("@echo off\r\n")
-                    wrapper.write("chcp 65001 >nul\r\n")
                     wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\r\n')
                     wrapper.write("if errorlevel 1 exit /b %errorlevel%\r\n")
-                    wrapper.write("chcp 65001 >nul\r\n")
                     wrapper.write("set\r\n")
 
-                command_line = f'cmd.exe /d /c ""{wrapper_path}""'
+                command_line = ["cmd.exe", "/u", "/d", "/c", f'""{wrapper_path}""']
                 wrapper_env = os.environ.copy()
                 wrapper_env["GODOT_EMSDK_ENV_SCRIPT"] = str(env_script)
                 wrapper_env["VSLANG"] = "1033"
@@ -140,14 +138,17 @@ class BuildJob:
                     wrapper_path.unlink()
 
             if result.returncode:
-                error = self._decode_output(result.stderr).strip()
+                error = (result.stderr or b"").decode("utf-16le", errors="replace").strip()
                 raise RuntimeError(error or "Failed to activate Emscripten")
+            # cmd.exe /u makes the built-in set command emit UTF-16LE.
+            # Decode that defined format instead of guessing OEM/ANSI code pages.
+            set_output = (result.stdout or b"").decode("utf-16le", errors="strict")
             env = {}
-            for line in result.stdout.splitlines():
-                if b"=" in line:
-                    key, value = line.split(b"=", 1)
+            for line in set_output.splitlines():
+                if "=" in line:
+                    key, value = line.split("=", 1)
                     if key:
-                        env[key.decode("ascii", errors="ignore")] = self._decode_output(value)
+                        env[key] = value
         else:
             env_script = self.emsdk / "emsdk_env.sh"
             if not env_script.is_file():

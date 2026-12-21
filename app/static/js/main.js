@@ -141,7 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     state.setAttribute('tabindex', '0');
                 }
                 if (detail) {
-                    const value = [item.version, item.path, diagnostic].filter(Boolean).join(' · ');
+                    const value = [item.version, item.path].filter(Boolean).join(' · ');
                     detail.textContent = value || (labels[key] || key);
                 }
             });

@@ -185,15 +185,13 @@ class ApiRouter(BaseRouter):
                     try:
                         with wrapper_path.open("w", encoding="ascii", newline="") as wrapper:
                             wrapper.write("@echo off\r\n")
-                            wrapper.write("chcp 65001 >nul\r\n")
                             wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\r\n')
                             wrapper.write("if errorlevel 1 (echo EMSDK_ACTIVATION_FAILED & exit /b 21)\r\n")
-                            wrapper.write("chcp 65001 >nul\r\n")
                             wrapper.write("where emcc >nul 2>&1\r\n")
                             wrapper.write("if errorlevel 1 (echo EMCC_NOT_FOUND & exit /b 22)\r\n")
                             wrapper.write("emcc --version\r\n")
                             wrapper.write("exit /b %errorlevel%\r\n")
-                        command = ["cmd.exe", "/d", "/c", f'""{wrapper_path}""']
+                        command = ["cmd.exe", "/u", "/d", "/c", f'""{wrapper_path}""']
                         check_env = {
                             **os.environ,
                             "GODOT_EMSDK_ENV_SCRIPT": str(env_script),
