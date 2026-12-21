@@ -857,22 +857,26 @@ input[type="checkbox"] {
     background:var(--accent); transition:width .25s ease;
 }
 
-/* Godot source selector: a compact two-level control matching the other settings rows. */
+/* Godot source selector: keep version and path in one bounded column. */
 .godot-source-row {
     align-items: start;
 }
 .godot-source-panel {
     grid-column: 3;
+    grid-row: 1 / span 2;
     display: grid;
-    grid-template-columns: minmax(130px, 190px) minmax(220px, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     min-width: 0;
+    width: 100%;
+    max-width: 100%;
     align-items: end;
 }
 .godot-source-version {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    width: min(100%, 220px);
     min-width: 0;
 }
 .godot-source-version label {
@@ -893,18 +897,30 @@ input[type="checkbox"] {
     color: var(--text-primary);
     font-size: 12px;
 }
-.godot-source-controls {
+.godot-source-controls,
+.godot-source-panel .dependency-path {
+    grid-column: 1;
+    grid-row: auto;
+    display: flex;
+    width: 100%;
     min-width: 0;
+    max-width: 100%;
 }
 .godot-source-controls .text-input {
+    flex: 1 1 auto;
+    width: 0;
+    min-width: 0;
     height: 34px;
 }
-.dependency-row[data-tool="scons"] .dependency-actions {
-    grid-column: 3;
+.godot-source-controls .path-pick-btn,
+.godot-source-controls .install-tool-btn {
+    flex: 0 0 34px;
 }
 @media (max-width: 900px) {
-    .godot-source-panel { grid-template-columns: minmax(120px, 1fr); }
+    .godot-source-panel { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 620px) {
+    .godot-source-panel { grid-column: 1 / -1; grid-row: auto; }
+}
     .godot-source-panel { grid-column: 1 / -1; }
 }
