@@ -346,5 +346,6 @@
     "settings_tools_godot_version": "Версия движка",
     "settings_tools_current_version": "В папке:",
     "settings_tools_current_version_unknown": "В папке: не определена",
-    "settings_tools_not_checked": "Не проверено"
+    "settings_tools_not_checked": "Не проверено",
+    "build_apply_wasm_opt": "Применять wasm-opt при сборке"
 }
