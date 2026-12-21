@@ -239,6 +239,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const statusEl = document.getElementById('engineBuildStatus');
     const logEl = document.getElementById('engineBuildLog');
     const resultEl = document.getElementById('engineBuildResult');
+    const buildProgress = document.getElementById('engineBuildProgress');
+    const buildProgressFill = document.getElementById('engineBuildProgressFill');
+    const buildProgressText = document.getElementById('engineBuildProgressText');
     let activeJobId = null;
     let logOffset = 0;
     let pollHandle = null;
@@ -260,6 +263,24 @@ document.addEventListener('DOMContentLoaded', () => {
         loadProfileOptions();
     });
 
+    const setBuildProgress = (state) => {
+        if (!buildProgress || !buildProgressFill || !buildProgressText) return;
+        const active = state === 'starting' || state === 'running';
+        buildProgress.classList.toggle('is-active', active);
+        buildProgress.classList.toggle('is-complete', state === 'success');
+        buildProgress.classList.toggle('is-error', state === 'error' || state === 'stopped');
+        buildProgressFill.style.width = state === 'success' ? '100%' : (active ? '34%' : '0%');
+        const labels = {
+            idle: 'build_status_idle',
+            starting: 'build_status_starting',
+            running: 'build_status_running',
+            success: 'build_status_success',
+            error: 'build_status_error',
+            stopped: 'build_status_stopped',
+        };
+        buildProgressText.textContent = t(labels[state] || labels.idle);
+    };
+
     const setBuildStatus = (state) => {
         const labels = {
             idle: 'build_status_idle',
@@ -271,6 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         statusEl.dataset.state = state;
         statusEl.textContent = t(labels[state] || labels.idle);
+        setBuildProgress(state);
     };
 
     const pollBuild = async () => {
