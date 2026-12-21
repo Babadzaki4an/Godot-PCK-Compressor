@@ -98,7 +98,11 @@ document.addEventListener('DOMContentLoaded', () => {
             field.remove();
         }
         state.dataset.copied = 'true';
-        window.setTimeout(() => delete state.dataset.copied, 1200);
+        state.title = 'Подсказка скопирована';
+        window.setTimeout(() => {
+            delete state.dataset.copied;
+            state.title = 'Нажмите, чтобы скопировать подсказку';
+        }, 1400);
     }
 
     if (statusRoot) {
@@ -174,6 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     state.dataset.tooltip = tooltipText;
                     state.setAttribute('aria-label', tooltipText);
                     state.setAttribute('tabindex', '0');
+                    state.title = 'Нажмите, чтобы скопировать подсказку';
                 }
                 if (detail) {
                     const value = [item.version, item.path].filter(Boolean).join(' · ');
