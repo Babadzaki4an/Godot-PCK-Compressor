@@ -233,7 +233,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    if (refreshToolsBtn) refreshToolsBtn.addEventListener('click', () => checkBuildTools(true));
+    if (refreshToolsBtn) refreshToolsBtn.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        checkBuildTools(true);
+    });
 
 
     // Detect the exact revision checked out in the selected source folder.
