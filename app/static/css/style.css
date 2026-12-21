@@ -821,3 +821,6 @@ input[type="checkbox"] {
     visibility: visible;
     transform: translateY(0);
 }
+
+/* Dependency rows intentionally show only name, status and folder selector. */
+#buildToolsStatus .dependency-detail { display: none !important; }

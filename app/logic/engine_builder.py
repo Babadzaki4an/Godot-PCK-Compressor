@@ -92,8 +92,10 @@ class BuildJob:
     def _decode_output(data: bytes) -> str:
         if not data:
             return ""
-        for encoding in ("utf-8-sig", "utf-8", BuildJob._windows_oem_encoding(),
-                         locale.getpreferredencoding(False) or "utf-8", "cp866", "cp1251"):
+        for encoding in (("cp1251", "utf-8-sig", "utf-8", "cp866",
+                          locale.getpreferredencoding(False) or "utf-8")
+                         if os.name == "nt" else
+                         ("utf-8-sig", "utf-8", locale.getpreferredencoding(False) or "utf-8")):
             try:
                 return data.decode(encoding)
             except (UnicodeDecodeError, LookupError):
@@ -120,7 +122,9 @@ class BuildJob:
                 wrapper_path = Path(wrapper_name)
                 with os.fdopen(fd, "w", encoding="utf-8", newline="") as wrapper:
                     wrapper.write("@echo off\r\n")
+                    wrapper.write("chcp 1251 >nul\r\n")
                     wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\r\n')
+                    wrapper.write("chcp 1251 >nul\r\n")
                     wrapper.write("if errorlevel 1 exit /b %errorlevel%\r\n")
                     wrapper.write("set\r\n")
 
@@ -186,8 +190,8 @@ class BuildJob:
             build_env = env.copy()
             for variable in ("PYTHONHOME", "PYTHONPATH", "PYTHONEXECUTABLE", "PYTHONUSERBASE"):
                 build_env.pop(variable, None)
-            build_env["PYTHONIOENCODING"] = "utf-8"
-            build_env["PYTHONUTF8"] = "1"
+            build_env["PYTHONIOENCODING"] = "cp1251"
+            build_env.pop("PYTHONUTF8", None)
 
             scons_check = subprocess.run(
                 [sys.executable, "-m", "SCons", "--version"],

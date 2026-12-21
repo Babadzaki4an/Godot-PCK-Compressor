@@ -118,8 +118,8 @@ class ApiRouter(BaseRouter):
                 scons_env = os.environ.copy()
                 for variable in ("PYTHONHOME", "PYTHONPATH", "PYTHONEXECUTABLE", "PYTHONUSERBASE"):
                     scons_env.pop(variable, None)
-                scons_env["PYTHONIOENCODING"] = "utf-8"
-                scons_env["PYTHONUTF8"] = "1"
+                scons_env["PYTHONIOENCODING"] = "cp1251"
+                scons_env.pop("PYTHONUTF8", None)
                 probe = subprocess.run(
                     [sys.executable, "-m", "SCons", "--version"],
                     cwd=str(source) if source and source.is_dir() else None,
@@ -185,7 +185,9 @@ class ApiRouter(BaseRouter):
                     try:
                         with wrapper_path.open("w", encoding="ascii", newline="") as wrapper:
                             wrapper.write("@echo off\r\n")
+                            wrapper.write("chcp 1251 >nul\r\n")
                             wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\r\n')
+                            wrapper.write("chcp 1251 >nul\r\n")
                             wrapper.write("if errorlevel 1 (echo EMSDK_ACTIVATION_FAILED & exit /b 21)\r\n")
                             wrapper.write("where emcc >nul 2>&1\r\n")
                             wrapper.write("if errorlevel 1 (echo EMCC_NOT_FOUND & exit /b 22)\r\n")
@@ -196,8 +198,7 @@ class ApiRouter(BaseRouter):
                             **os.environ,
                             "GODOT_EMSDK_ENV_SCRIPT": str(env_script),
                             "VSLANG": "1033",
-                            "PYTHONIOENCODING": "utf-8",
-                            "PYTHONUTF8": "1",
+                            "PYTHONIOENCODING": "cp1251",
                         }
                         probe = subprocess.run(
                             command, cwd=str(emsdk), capture_output=True,
@@ -214,7 +215,7 @@ class ApiRouter(BaseRouter):
                 try:
                     if os.name != "nt":
                         probe = subprocess.run(command, cwd=str(emsdk), capture_output=True, text=False, timeout=60,
-                                               env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+                                               env={**os.environ, "PYTHONIOENCODING": "cp1251"})
                     # Do not expose cmd.exe's locale-dependent diagnostics: on Windows
                     # they may be OEM-encoded and become mojibake in the web UI.
                     stdout = (probe.stdout or b"").decode("utf-8-sig", errors="replace").strip()
