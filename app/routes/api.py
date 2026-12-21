@@ -190,12 +190,15 @@ class ApiRouter(BaseRouter):
             if source and source.is_dir() and (source / ".git").exists() and (source / "SConstruct").is_file():
                 git_probe = subprocess.run(["git", "-C", str(source), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=False, timeout=15)
                 git_version = subprocess.run(["git", "-C", str(source), "describe", "--tags", "--always"], capture_output=True, text=False, timeout=15)
-                if git_probe.returncode == 0 and git_version.returncode == 0:
+                git_remote = subprocess.run(["git", "-C", str(source), "remote", "get-url", "origin"], capture_output=True, text=False, timeout=15)
+                remote_value = _decode_process_output(git_remote.stdout).strip().lower().removesuffix(".git").rstrip("/") if git_remote.returncode == 0 else ""
+                official_remote = remote_value in ("https://github.com/godotengine/godot", "git@github.com:godotengine/godot")
+                if git_probe.returncode == 0 and git_version.returncode == 0 and official_remote:
                     branch_name = _decode_process_output(git_probe.stdout).strip()
                     tag_name = _decode_process_output(git_version.stdout).strip()
                     result["godot"].update(ok=True, version=f"{tag_name} ({branch_name})")
                 else:
-                    result["godot"]["error"] = "Godot source folder is not a valid Git working tree."
+                    result["godot"]["error"] = "Folder must be a Git clone of the official godotengine/godot repository and contain SConstruct."
             elif source and source.is_dir():
                 result["godot"]["error"] = "Godot sources must be cloned from Git and contain .git and SConstruct."
 
@@ -338,17 +341,28 @@ class ApiRouter(BaseRouter):
         @self.get("/godot-versions")
         async def godot_versions():
             import json
+            import re
             import urllib.request
-            request = urllib.request.Request("https://api.github.com/repos/godotengine/godot/tags?per_page=100", headers={"User-Agent": "Godot-PCK-Compressor", "Accept": "application/vnd.github+json"})
             try:
-                with urllib.request.urlopen(request, timeout=20) as response:
-                    tags = json.loads(response.read().decode("utf-8"))
-                versions = [item["name"] for item in tags if item.get("name", "").startswith("4.")]
-                if "4.8-stable" not in versions:
-                    versions.insert(0, "4.8-stable")
+                versions = []
+                for page in range(1, 11):
+                    url = f"https://api.github.com/repos/godotengine/godot/tags?per_page=100&page={page}"
+                    request = urllib.request.Request(url, headers={"User-Agent": "Godot-PCK-Compressor", "Accept": "application/vnd.github+json"})
+                    with urllib.request.urlopen(request, timeout=20) as response:
+                        tags = json.loads(response.read().decode("utf-8"))
+                    if not tags:
+                        break
+                    versions.extend(
+                        item["name"] for item in tags
+                        if re.fullmatch(r"4\\.\\d+(?:\\.\\d+)?-stable", item.get("name", ""))
+                    )
+                def version_key(tag):
+                    numbers = re.match(r"4\\.(\\d+)(?:\\.(\\d+))?-stable", tag)
+                    return tuple(int(part or 0) for part in numbers.groups())
+                versions = sorted(set(versions), key=version_key, reverse=True)
                 return {"versions": versions}
             except Exception as exc:
-                return {"versions": ["4.8-stable"], "warning": str(exc)}
+                return {"versions": [], "error": str(exc)}
 
         @self.post("/install-tool")
         async def install_tool(payload: dict = Body(default={})):
