@@ -972,3 +972,12 @@ input[type="checkbox"] {
     .dependency-row.godot-source-row { grid-template-columns: minmax(0, 1fr) auto; }
     .dependency-row.godot-source-row .godot-source-controls { grid-template-columns: minmax(0, 1fr) 86px 32px 32px; }
 }
+
+
+/* Align Godot controls with the same columns used by every dependency row. */
+.dependency-row.godot-source-row { grid-template-columns:145px 90px minmax(0,1fr); column-gap:12px; }
+.dependency-row.godot-source-row > .dependency-name,.dependency-row.godot-source-row > .dependency-state { align-self:center; padding-top:0; }
+.dependency-row.godot-source-row .godot-source-panel { grid-column:3; grid-row:1; min-width:0; width:100%; margin:0; }
+.dependency-row.godot-source-row .godot-source-controls { display:grid; grid-template-columns:minmax(0,1fr) 92px 34px 34px; width:100%; min-width:0; gap:6px; }
+@media(max-width:900px){.dependency-row.godot-source-row{grid-template-columns:120px 90px minmax(0,1fr)}.dependency-row.godot-source-row .godot-source-controls{grid-template-columns:minmax(0,1fr) 86px 32px 32px}}
+@media(max-width:620px){.dependency-row.godot-source-row{grid-template-columns:1fr auto}.dependency-row.godot-source-row .godot-source-panel{grid-column:1/-1;grid-row:2}.dependency-row.godot-source-row .godot-source-controls{grid-template-columns:minmax(0,1fr) 86px 32px 32px}}
