@@ -10,14 +10,17 @@
 </div>
 
 
-<details class="settings-group dependency-section settings-collapsible">
-    <summary class="settings-collapse-heading">
+<div class="collapsible-block settings-group dependency-section settings-collapsible">
+    <div class="collapsible-header settings-collapse-heading">
+        <h3 data-i18n="settings_tools_title">Проверка инструментов сборки</h3>
         <button id="refreshBuildToolsBtn" class="button second-button refresh-tools-btn" type="button" data-i18n-title="settings_tools_refresh" title="Check again" aria-label="Check build tools again">
             <i class="fas fa-sync-alt"></i>
         </button>
-        <h3 data-i18n="settings_tools_title">Проверка инструментов сборки</h3>
-        <i class="fas fa-chevron-down settings-collapse-icon" aria-hidden="true"></i>
-    </summary>
+        <button type="button" class="toggle-btn" data-collapse-toggle="settings-tools" aria-expanded="true" aria-label="Свернуть">
+            <i class="fas fa-chevron-down"></i>
+        </button>
+    </div>
+    <div class="collapsible-content open" data-collapse-content="settings-tools">
     <div id="buildToolsStatus" aria-live="polite">
         <div class="dependency-row" data-tool="python"><div class="dependency-name" data-i18n="settings_tool_python">Python</div><div class="dependency-state" data-state="idle" data-i18n="settings_tools_not_checked">—</div><div class="dependency-actions"></div></div>
         <div class="dependency-row" data-tool="scons"><div class="dependency-name">SCons</div><div class="dependency-state" data-state="idle" data-i18n="settings_tools_not_checked">—</div><div class="dependency-actions"><button class="install-tool-btn" data-install-tool="scons" type="button" data-i18n-title="settings_tools_install_scons" title="Install SCons"><i class="fas fa-download"></i></button></div></div>
@@ -32,13 +35,17 @@
         <button type="button" class="dependency-install-cancel" id="dependencyInstallCancel" data-i18n="install_cancel">Отменить</button>
     </div>
     <div class="dependency-error" id="buildToolsError" hidden></div>
-</details>
+    </div>
+</div>
 
-<details class="settings-group build-section settings-collapsible">
-    <summary class="settings-collapse-heading">
+<div class="collapsible-block settings-group build-section settings-collapsible">
+    <div class="collapsible-header settings-collapse-heading">
         <h3 data-i18n="settings_build_title">Папки и скрипты сборки</h3>
-        <i class="fas fa-chevron-down settings-collapse-icon" aria-hidden="true"></i>
-    </summary>
+        <button type="button" class="toggle-btn" data-collapse-toggle="settings-build-paths" aria-expanded="true" aria-label="Свернуть">
+            <i class="fas fa-chevron-down"></i>
+        </button>
+    </div>
+    <div class="collapsible-content open" data-collapse-content="settings-build-paths">
 
     <div class="field-row">
         <label for="customBuildScript" data-i18n="settings_custom_script">Папка со скриптами сборки:</label>
@@ -55,4 +62,5 @@
             <button id="selectGdbuildBtn" class="button second-button"><i class="fas fa-folder-open"></i></button><button class="path-reset-btn" type="button" data-reset-default="gdbuildProfilesPath" data-i18n-title="settings_reset_default" title="Сбросить по умолчанию" aria-label="Сбросить путь по умолчанию"><i class="fas fa-rotate-left"></i></button>
         </div>
     </div>
-</details>
+    </div>
+</div>
