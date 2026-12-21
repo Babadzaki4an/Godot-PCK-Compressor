@@ -72,7 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const pathSelectors = [
         { btnId: 'selectEngineSrcBtn', inputId: 'engineSrcPath', type: 'folder' },
         { btnId: 'selectEmsdkBtn', inputId: 'emsdkPath', type: 'folder' },
-        { btnId: 'selectWasmOptBtn', inputId: 'wasmOptPath', type: 'file', filter: 'exe' },
+        { btnId: 'selectWasmOptBtn', inputId: 'wasmOptPath', type: 'folder' },
         { btnId: 'selectCustomScriptBtn', inputId: 'customBuildScript', type: 'folder' },
         { btnId: 'selectGdbuildBtn', inputId: 'gdbuildProfilesPath', type: 'folder' },
     ];
@@ -248,9 +248,9 @@ document.addEventListener('DOMContentLoaded', () => {
         button.addEventListener('click', async () => {
             if (activeInstall) return;
             const tool = button.dataset.installTool;
-            const pathIds = { godot: 'engineSrcPath', emsdk: 'emsdkPath' };
+            const pathIds = { godot: 'engineSrcPath', emsdk: 'emsdkPath', wasm_opt: 'wasmOptPath' };
             const destinationInput = document.getElementById(pathIds[tool] || '');
-            let destination = tool === 'scons' || tool === 'wasm_opt' ? '' : (destinationInput?.value.trim() || '');
+            let destination = tool === 'scons' ? '' : (destinationInput?.value.trim() || '');
             if (tool !== 'scons' && !destination) {
                 try {
                     const response = await fetch('/api/select-folder');
@@ -284,17 +284,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (message.startsWith('install_emsdk_step|')) {
                     const parts = message.split('|');
                     const stepLabels = {
-                        update: window.i18n?.t('install_emsdk_update', 'Checking and updating emsdk'),
-                        install: window.i18n?.t('install_emsdk_install', 'Downloading and installing SDK components'),
-                        activate: window.i18n?.t('install_emsdk_activate', 'Activating Emscripten SDK')
+                        update: window.i18n?.t('install_emsdk_update', 'Preparing SDK'),
+                        install: window.i18n?.t('install_emsdk_install', 'Installing SDK components'),
+                        activate: window.i18n?.t('install_emsdk_activate', 'Finalizing SDK')
                     };
-                    const label = stepLabels[parts[1]] || 'Installing Emscripten SDK';
-                    const detail = parts.slice(2).join('|').trim();
-                    return detail ? label + ': ' + detail : label + '…';
+                    return stepLabels[parts[1]] || window.i18n?.t('install_emsdk_title', 'Installing Emscripten');
                 }
                 return window.i18n?.t(message, message);
             };
-            if (installMessage) installMessage.textContent = translateInstallMessage('install_preparing');
+            if (installMessage) {
+                installMessage.textContent = translateInstallMessage('install_preparing');
+                installMessage.title = '';
+            }
             if (installPercent) installPercent.textContent = '0%';
             if (installFill) installFill.style.width = '0%';
             try {
@@ -307,7 +308,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!response.ok) throw new Error(job.detail || 'Не удалось запустить установку');
                 let state = job;
                 while (state.status === 'starting' || state.status === 'running') {
-                    if (installMessage) installMessage.textContent = translateInstallMessage(state.message);
+                    if (installMessage) {
+                        installMessage.textContent = translateInstallMessage(state.message);
+                        installMessage.title = state.message || '';
+                    }
                     const emsdkLiveStep = typeof state.message === 'string' && state.message.startsWith('install_emsdk_step|');
                     const emsdkHasPercent = emsdkLiveStep && /\d{1,3}%/.test(state.message);
                     if (installPercent) installPercent.textContent = emsdkLiveStep && !emsdkHasPercent ? '…' : (state.progress || 0) + '%';
@@ -320,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (!poll.ok) throw new Error(state.detail || 'Не удалось получить состояние установки');
                 }
                 if (state.status !== 'success') throw new Error(state.error || 'Установка завершилась с ошибкой');
-                const inputId = pathIds[tool] || (tool === 'wasm_opt' ? 'wasmOptPath' : '');
+                const inputId = pathIds[tool] || '';
                 const input = inputId ? document.getElementById(inputId) : null;
                 if (input) {
                     input.value = state.result_path || destination;
