@@ -147,22 +147,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!row) return;
                 const state = row.querySelector('.dependency-state');
                 const detail = row.querySelector('.dependency-detail');
-                const sconsDiagnostic = key === 'python'
-                    ? [item.version, item.error, tools.scons?.version, tools.scons?.error]
-                        .filter(Boolean).join(' ').toLowerCase()
-                    : '';
-                const sconsMissing = key === 'python' && (
-                    sconsDiagnostic.includes('no module named scons') ||
-                    sconsDiagnostic.includes("no module named 'scons'") ||
-                    sconsDiagnostic.includes('modulenotfounderror')
-                );
-                const ready = key === 'python'
-                    ? Boolean(item.ok && tools.scons && tools.scons.ok && !sconsMissing)
-                    : Boolean(item.ok);
-                const sconsError = key === 'python' && tools.scons && !tools.scons.ok
-                    ? (tools.scons.error || item.error || 'SCons is unavailable')
-                    : '';
-                const diagnostic = sconsError || item.error || '';
+                const ready = Boolean(item.ok);
+                const diagnostic = item.error || '';
                 const tooltipText = ready
                     ? [item.version, item.path].filter(Boolean).join(' · ') || (labels[key] || key) + ': ready'
                     : diagnostic || (labels[key] || key) + ': check failed; verify the selected path and installation';
