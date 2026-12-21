@@ -300,3 +300,44 @@
         width: 100%;
     }
 }
+
+
+/* Category navigation: aligned pill tabs with a clear visual hierarchy. */
+.group-tabs {
+    display:flex; align-items:center; flex-wrap:nowrap; gap:7px;
+    margin:4px 0 18px; padding:5px; overflow-x:auto;
+    border:1px solid var(--border); border-radius:10px;
+    background:var(--bg-app); scrollbar-width:thin;
+    scrollbar-color:var(--border) transparent;
+}
+.group-tab {
+    flex:0 0 auto; min-height:34px; padding:7px 13px;
+    border:1px solid transparent; border-radius:7px;
+    background:transparent; color:var(--text-muted);
+    font-size:12px; font-weight:600; line-height:1.2;
+    white-space:nowrap;
+    transition:color .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.group-tab:hover:not(.active) { color:var(--text-primary); background:var(--btn-hover); }
+.group-tab.active {
+    color:var(--text-primary); background:var(--card-bg, var(--bg-secondary));
+    border-color:var(--border); box-shadow:0 1px 3px rgba(0,0,0,.16);
+}
+.group-tab:focus-visible,.subgroup-tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.subgroup-tabs {
+    display:flex; flex-wrap:wrap; align-items:center; gap:6px;
+    margin:0 0 14px; padding:0 0 12px; border-bottom:1px solid var(--border);
+}
+.subgroup-tab {
+    min-height:29px; padding:5px 11px; border:1px solid var(--border);
+    border-radius:6px; background:transparent; color:var(--text-muted);
+    font-size:11px; font-weight:500; line-height:1.2;
+    transition:color .16s ease, background .16s ease, border-color .16s ease;
+}
+.subgroup-tab:hover:not(.active) { color:var(--text-primary); border-color:var(--text-muted); }
+.subgroup-tab.active { color:#fff; background:var(--accent); border-color:var(--accent); }
+@media (max-width:640px) {
+    .group-tabs { gap:5px; margin-bottom:14px; }
+    .group-tab { padding:7px 10px; }
+    .subgroup-tabs { gap:5px; }
+}
