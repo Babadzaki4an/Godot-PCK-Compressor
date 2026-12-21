@@ -33,7 +33,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (item.dataset.page === 'settings') {
                 checkBuildTools();
                 loadGodotVersions();
-                refreshGodotSourceVersion();
             }
         });
     });
@@ -168,6 +167,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
             toolsCheckedOnce = true;
+            await refreshGodotSourceVersion(true);
             const error = document.getElementById('buildToolsError');
             if (error) { error.hidden = true; error.textContent = ''; }
         } catch (error) {
