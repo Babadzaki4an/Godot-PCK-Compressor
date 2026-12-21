@@ -234,6 +234,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Сборка WebAssembly ---
     const startBtn = document.getElementById('startEngineBuildBtn');
+    const singleThreadToggle = document.getElementById('engineBuildSingleThread');
+    const jobsInput = document.getElementById('engineBuildJobs');
+    singleThreadToggle?.addEventListener('change', () => {
+        if (jobsInput) {
+            jobsInput.disabled = singleThreadToggle.checked;
+            if (singleThreadToggle.checked) jobsInput.value = '1';
+        }
+    });
     const stopBtn = document.getElementById('stopEngineBuildBtn');
     const openBtn = document.getElementById('openEngineBuildFolderBtn');
     const statusEl = document.getElementById('engineBuildStatus');
@@ -362,7 +370,7 @@ document.addEventListener('DOMContentLoaded', () => {
             showToast(t('build_paths_required'), 'error', 3000);
             return;
         }
-        const jobs = Number(document.getElementById('engineBuildJobs').value);
+        const jobs = singleThreadToggle?.checked ? 1 : Math.max(1, Math.min(128, Number(jobsInput?.value) || 1));
         const target = document.getElementById('engineBuildTarget').value;
         startBtn.disabled = true;
         stopBtn.disabled = true;
@@ -383,6 +391,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     emsdk_path: emsdkPath,
                     target,
                     jobs,
+                    keep_going: document.getElementById('engineBuildKeepGoing')?.checked || false,
+                    explain_build: document.getElementById('engineBuildExplain')?.checked || false,
                     build_profile_name: buildProfileSelect.value,
                     profile_dir: savedPath('gdbuildProfilesPath'),
                     custom_script_name: customScriptSelect.value,
