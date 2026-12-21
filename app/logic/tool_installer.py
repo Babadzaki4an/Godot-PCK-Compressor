@@ -122,12 +122,12 @@ class InstallJob:
             changes, _ = self._git("-C", str(self.destination), "status", "--porcelain", timeout=20)
             if changes:
                 raise RuntimeError("Godot source folder has local changes. Commit or stash them before switching versions; nothing was overwritten.")
-            self.update(f"Updating existing Godot clone to {self.version}", 8)
+            self.update("install_godot_update", 8)
             self._git("-C", str(self.destination), "fetch", "--depth", "1", "origin", "tag", self.version, timeout=1800)
             self._git("-C", str(self.destination), "checkout", "--detach", self.version, timeout=120)
             action = "updated"
         else:
-            self.update(f"Cloning Godot source tag {self.version}", 2)
+            self.update("install_godot_clone", 2)
             result = subprocess.run(
                 ["git", "clone", "--depth", "1", "--branch", self.version,
                  "https://github.com/godotengine/godot.git", str(self.destination)],
@@ -143,7 +143,7 @@ class InstallJob:
         if not (self.destination / ".git").exists() or not (self.destination / "SConstruct").is_file() or describe != self.version:
             raise RuntimeError("Godot source checkout finished, but the selected Git tag or SConstruct could not be verified.")
         self.result_path = str(self.destination)
-        self.update(f"Godot {self.version} {action} ({commit[:12]})", 100)
+        self.update("install_godot_done", 100)
 
     def _install_scons(self):
         env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
@@ -176,9 +176,9 @@ class InstallJob:
     def _install_emsdk(self, work: Path):
         self._require_empty_or_create(self.destination)
         archive_path = work / "emsdk.zip"
-        self.update("Downloading official emsdk repository", 1)
+        self.update("install_emsdk_download_repo", 1)
         self._download(EMSDK_ZIP_URL, archive_path)
-        self.update("Extracting emsdk", 46)
+        self.update("install_emsdk_extract_repo", 46)
         staging = work / "emsdk-extracted"
         staging.mkdir()
         with zipfile.ZipFile(archive_path) as archive:
@@ -190,7 +190,7 @@ class InstallJob:
         script = self.destination / ("emsdk.bat" if os.name == "nt" else "emsdk")
         if not script.is_file():
             raise RuntimeError("emsdk launcher was not found after extraction.")
-        self.update("Downloading and installing the latest Emscripten toolchain", 48)
+        self.update("install_emsdk_toolchain", 48)
         if os.name == "nt":
             commands = [
                 ["cmd.exe", "/d", "/s", "/c", f'call "{script}" install latest'],
@@ -204,7 +204,7 @@ class InstallJob:
             output = ((result.stdout or b"") + (result.stderr or b"")).decode("utf-8-sig", errors="replace")
             if result.returncode:
                 raise RuntimeError(output[-3500:] or f"emsdk command failed with exit code {result.returncode}")
-            self.update("Emscripten SDK installed" if index else "Emscripten binaries downloaded",
+            self.update("install_emsdk_activate" if index else "install_emsdk_installed",
                         72 if index == 0 else 96)
         env_name = "emsdk_env.bat" if os.name == "nt" else "emsdk_env.sh"
         if not (self.destination / env_name).is_file():
@@ -213,7 +213,7 @@ class InstallJob:
 
     def _install_binaryen(self):
         self._require_empty_or_create(self.destination)
-        self.update("Looking up the latest official Binaryen release", 2)
+        self.update("install_wasm_lookup", 2)
         request = urllib.request.Request("https://api.github.com/repos/WebAssembly/binaryen/releases/latest",
                                          headers=GITHUB_HEADERS)
         with urllib.request.urlopen(request, timeout=30) as response:
@@ -231,7 +231,7 @@ class InstallJob:
         try:
             self.update(f"Downloading Binaryen {release.get('tag_name', '')}", 5)
             self._download(asset["browser_download_url"], archive_path)
-            self.update("Extracting Binaryen tools", 55)
+            self.update("install_wasm_extract", 55)
             if zipfile.is_zipfile(archive_path):
                 with zipfile.ZipFile(archive_path) as archive:
                     self._safe_zip_extract(archive, self.destination)
