@@ -22,12 +22,33 @@ document.addEventListener('DOMContentLoaded', () => {
         content.classList.toggle('open', isOpen);
         button.classList.toggle('collapsed', !isOpen);
         button.setAttribute('aria-expanded', String(isOpen));
-        button.addEventListener('click', () => {
+        const header = button.closest('.collapsible-header');
+        const toggle = () => {
             const open = content.classList.toggle('open');
             button.classList.toggle('collapsed', !open);
             button.setAttribute('aria-expanded', String(open));
             localStorage.setItem(storageKey, open ? 'open' : 'closed');
-        });
+        };
+        if (header) {
+            header.classList.add('is-clickable');
+            header.setAttribute('role', 'button');
+            header.setAttribute('tabindex', '0');
+            header.setAttribute('aria-controls', content.id || key);
+            header.setAttribute('aria-expanded', String(isOpen));
+            header.addEventListener('click', (event) => {
+                if (event.target.closest('button:not(.toggle-btn), input, select, a, label')) return;
+                toggle();
+                header.setAttribute('aria-expanded', String(content.classList.contains('open')));
+            });
+            header.addEventListener('keydown', (event) => {
+                if (event.target !== header || !['Enter', ' '].includes(event.key)) return;
+                event.preventDefault();
+                toggle();
+                header.setAttribute('aria-expanded', String(content.classList.contains('open')));
+            });
+        } else {
+            button.addEventListener('click', toggle);
+        }
     });
 
     // --- Переключение страниц ---
