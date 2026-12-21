@@ -379,8 +379,26 @@ class ApiRouter(BaseRouter):
             if not source or not source.is_dir() or not (source / "SConstruct").is_file():
                 return {"ok": False, "tag": "", "description": "Godot source folder not found."}
             try:
-                # version.py is the source tree's own version declaration. Unlike
-                # git describe, it cannot report a newer/older ancestor tag.
+                # Godot release branches are named by their target version
+                # (for example "4.7" or "4.7-stable"). Prefer the checked-out
+                # branch over a stale UI selection or the newest available tag.
+                branch = subprocess.run(
+                    ["git", "-C", str(source), "branch", "--show-current"],
+                    capture_output=True, text=False, timeout=15
+                )
+                branch_name = _decode_process_output(branch.stdout).strip()
+                branch_match = re.search(
+                    r"(?:^|[/_-])(\\d+\\.\\d+)(?:[-_](stable|rc[0-9]*|beta[0-9]*|dev[0-9]*))?$",
+                    branch_name,
+                    re.IGNORECASE
+                )
+                if branch.returncode == 0 and branch_match:
+                    version = branch_match.group(1)
+                    status = (branch_match.group(2) or "stable").lower()
+                    tag = f"{version}-{status}"
+                    return {"ok": True, "tag": tag, "description": f"{tag} · branch {branch_name}"}
+
+                # Fall back to the version declared by the checked-out source.
                 version_file = source / "version.py"
                 if version_file.is_file():
                     tree = ast.parse(version_file.read_text(encoding="utf-8"))
