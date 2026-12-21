@@ -115,7 +115,7 @@ class BuildJob:
                 wrapper_path = Path(wrapper_name)
                 with os.fdopen(fd, "w", encoding="utf-8", newline="") as wrapper:
                     wrapper.write("@echo off\r\n")
-                    wrapper.write(f'call "{env_script}" >nul\\r\\n')
+                    wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul\r\n')
                     wrapper.write("if errorlevel 1 exit /b %errorlevel%\r\n")
                     wrapper.write("set\r\n")
 
