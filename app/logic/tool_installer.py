@@ -158,7 +158,7 @@ class InstallJob:
                 ["cmd.exe", "/d", "/s", "/c", f'call "{script}" activate latest'],
             ]
         else:
-            commands = [[str(script), "install", "latest"], [str(script), "activate", "latest"]]
+            commands = [["bash", str(script), "install", "latest"], ["bash", str(script), "activate", "latest"]]
         for index, command in enumerate(commands):
             result = subprocess.run(command, cwd=self.destination, capture_output=True, timeout=2400,
                                     env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
