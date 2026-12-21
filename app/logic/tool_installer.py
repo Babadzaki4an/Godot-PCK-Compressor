@@ -283,7 +283,7 @@ class InstallJob:
             if result.returncode:
                 raise RuntimeError(output[-3500:] or f"emsdk command failed with exit code {result.returncode}")
             progress = (60, 82, 96)[index]
-            key = ("install_emsdk_update", "install_emsdk_installed", "install_emsdk_activate")[index]
+            key = ("install_emsdk_installed", "install_emsdk_installed", "install_emsdk_activate")[index]
             self.update(key, progress)
         env_name = "emsdk_env.bat" if os.name == "nt" else "emsdk_env.sh"
         if not (self.destination / env_name).is_file():
