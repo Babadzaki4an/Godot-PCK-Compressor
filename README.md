@@ -53,7 +53,7 @@ After compression the build is ready to upload to hosting — decompression happ
 
 ## custom.py generator
 
-The **"Engine build → Generate custom.py"** tab lets you visually assemble a `custom.py` file for building Godot for the web (used with `scons`).
+The **"Engine build"** tab builds Godot WebAssembly export templates from source with SCons. It supports release/debug templates, parallel jobs, a selected `custom.py` profile, live build logs and stopping a running build. The Emscripten environment is activated from the SDK folder configured in Settings. The generated template archive is placed in the Godot source `bin/` directory. The **"Generate custom.py"** tab lets you visually assemble a build profile.
 
 - Options are **grouped** into sections: Modules, Optimization, Rendering, Web, Features.
   - Modules are further split into subgroups: images, audio/video, 3D, physics, networking, text/fonts, other.

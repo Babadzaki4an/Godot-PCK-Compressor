@@ -39,3 +39,13 @@ class ZippackRequest(BaseCompressRequest):
 class CustomPyCreate(BaseCompressRequest):
     """Параметры для создания custom.py файла"""
     params: Dict[str, str] = {}
+
+class EngineBuildRequest(BaseModel):
+    """Параметры сборки WebAssembly-шаблона Godot."""
+    source_path: str
+    emsdk_path: str
+    target: str = "template_release"
+    jobs: int = 4
+    profile_name: str = ""
+    custom_dir: str = ""
+    wasm_opt_path: str = ""
