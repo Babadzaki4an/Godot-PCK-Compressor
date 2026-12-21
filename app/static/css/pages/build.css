@@ -278,6 +278,9 @@
     font: 12px/1.5 Consolas, "Courier New", monospace;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    user-select: text;
+    -webkit-user-select: text;
+    cursor: text;
 }
 
 .build-result,
