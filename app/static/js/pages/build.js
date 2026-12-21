@@ -325,6 +325,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pollHandle = null;
             startBtn.disabled = false;
             stopBtn.disabled = true;
+            setBuildStatus('error');
         }
     };
 
