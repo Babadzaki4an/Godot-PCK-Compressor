@@ -135,7 +135,6 @@ class ApiRouter(BaseRouter):
             source = Path(source_value).expanduser() if source_value else None
             emsdk = Path(emsdk_value).expanduser() if emsdk_value else None
             wasm_opt_value = str(payload.get("wasm_opt_path") or "").strip()
-            scons_value = str(payload.get("scons_path") or "").strip()
             result = {
                 "python": {"ok": sys.version_info >= (3, 10), "version": sys.version.split()[0], "path": sys.executable},
                 "scons": {"ok": False, "version": "", "path": sys.executable},
@@ -150,8 +149,6 @@ class ApiRouter(BaseRouter):
                     scons_env.pop(variable, None)
                 scons_env["PYTHONIOENCODING"] = "utf-8"
                 scons_env["PYTHONUTF8"] = "1"
-                if scons_value:
-                    scons_env["PYTHONPATH"] = str(Path(scons_value).expanduser())
                 probe = subprocess.run(
                     [sys.executable, "-m", "SCons", "--version"],
                     cwd=str(source) if source and source.is_dir() else None,
@@ -190,11 +187,17 @@ class ApiRouter(BaseRouter):
             if not result["python"]["ok"]:
                 result["python"]["error"] = "Python 3.10 or newer is required."
 
-            if source and source.is_dir() and (source / "SConstruct").is_file():
-                result["godot"].update(ok=True, version="SConstruct found")
-                version_file = source / "version.py"
-                if version_file.is_file():
-                    result["godot"]["version"] = "Godot source tree (version.py found)"
+            if source and source.is_dir() and (source / ".git").exists() and (source / "SConstruct").is_file():
+                git_probe = subprocess.run(["git", "-C", str(source), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=False, timeout=15)
+                git_version = subprocess.run(["git", "-C", str(source), "describe", "--tags", "--always"], capture_output=True, text=False, timeout=15)
+                if git_probe.returncode == 0 and git_version.returncode == 0:
+                    branch_name = _decode_process_output(git_probe.stdout).strip()
+                    tag_name = _decode_process_output(git_version.stdout).strip()
+                    result["godot"].update(ok=True, version=f"{tag_name} ({branch_name})")
+                else:
+                    result["godot"]["error"] = "Godot source folder is not a valid Git working tree."
+            elif source and source.is_dir():
+                result["godot"]["error"] = "Godot sources must be cloned from Git and contain .git and SConstruct."
 
             env_name = "emsdk_env.bat" if os.name == "nt" else "emsdk_env.sh"
             env_script = None
@@ -332,12 +335,28 @@ class ApiRouter(BaseRouter):
             except subprocess.TimeoutExpired:
                 raise HTTPException(status_code=504, detail="SCons installation timed out.")
 
+        @self.get("/godot-versions")
+        async def godot_versions():
+            import json
+            import urllib.request
+            request = urllib.request.Request("https://api.github.com/repos/godotengine/godot/tags?per_page=100", headers={"User-Agent": "Godot-PCK-Compressor", "Accept": "application/vnd.github+json"})
+            try:
+                with urllib.request.urlopen(request, timeout=20) as response:
+                    tags = json.loads(response.read().decode("utf-8"))
+                versions = [item["name"] for item in tags if item.get("name", "").startswith(("4.", "3."))]
+                if "4.8-stable" not in versions:
+                    versions.insert(0, "4.8-stable")
+                return {"versions": versions}
+            except Exception as exc:
+                return {"versions": ["4.8-stable"], "warning": str(exc)}
+
         @self.post("/install-tool")
         async def install_tool(payload: dict = Body(default={})):
             try:
                 return ToolInstaller.start(
                     str(payload.get("tool") or ""),
-                    str(payload.get("destination") or "")
+                    str(payload.get("destination") or ""),
+                    str(payload.get("version") or "4.8-stable")
                 )
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=str(exc))
