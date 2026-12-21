@@ -109,8 +109,11 @@ class InstallJob:
                 output.write(chunk)
                 downloaded += len(chunk)
                 if total:
-                    self.update(f"install_downloading|{downloaded // (1024 * 1024)}|{max(1, total // (1024 * 1024))}",
-                                min(45, int(downloaded * 45 / total)))
+                    percent = min(100, int(downloaded * 100 / total))
+                    self.update(
+                        f"install_downloading|{downloaded // (1024 * 1024)}|{max(1, total // (1024 * 1024))}|{percent}",
+                        min(45, int(downloaded * 45 / total))
+                    )
         if not target.is_file() or target.stat().st_size == 0:
             raise RuntimeError("The downloaded archive is empty.")
 
