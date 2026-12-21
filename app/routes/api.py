@@ -3,7 +3,7 @@ from app.utils import DialogHelper, Translator
 from .router_base import BaseRouter
 from app.models import CheckProjectRequest, Translation
 from app.resources import ResourceManager
-from app.logic.tool_installer import ToolInstaller
+from app.logic.tool_installer import ToolInstaller, add_scons_packages_to_env
 import os
 import sys
 import subprocess
@@ -149,6 +149,7 @@ class ApiRouter(BaseRouter):
                     scons_env.pop(variable, None)
                 scons_env["PYTHONIOENCODING"] = "utf-8"
                 scons_env["PYTHONUTF8"] = "1"
+                add_scons_packages_to_env(scons_env)
                 probe = subprocess.run(
                     [sys.executable, "-m", "SCons", "--version"],
                     cwd=str(source) if source and source.is_dir() else None,
