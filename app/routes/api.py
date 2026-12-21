@@ -135,6 +135,7 @@ class ApiRouter(BaseRouter):
             source = Path(source_value).expanduser() if source_value else None
             emsdk = Path(emsdk_value).expanduser() if emsdk_value else None
             wasm_opt_value = str(payload.get("wasm_opt_path") or "").strip()
+            scons_value = str(payload.get("scons_path") or "").strip()
             result = {
                 "python": {"ok": sys.version_info >= (3, 10), "version": sys.version.split()[0], "path": sys.executable},
                 "scons": {"ok": False, "version": "", "path": sys.executable},
@@ -149,6 +150,8 @@ class ApiRouter(BaseRouter):
                     scons_env.pop(variable, None)
                 scons_env["PYTHONIOENCODING"] = "utf-8"
                 scons_env["PYTHONUTF8"] = "1"
+                if scons_value:
+                    scons_env["PYTHONPATH"] = str(Path(scons_value).expanduser())
                 probe = subprocess.run(
                     [sys.executable, "-m", "SCons", "--version"],
                     cwd=str(source) if source and source.is_dir() else None,
