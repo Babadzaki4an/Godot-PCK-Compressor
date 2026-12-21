@@ -64,7 +64,12 @@ def decode_process_output(data: bytes | bytearray | memoryview | str | None,
             except UnicodeDecodeError:
                 continue
 
-    candidates = ("utf-8",) + _system_encodings() + ("cp866", "cp1251")
+    try:
+        return raw.decode("utf-8", errors="strict")
+    except UnicodeDecodeError:
+        pass
+
+    candidates = _system_encodings() + ("cp866", "cp1251")
     seen: set[str] = set()
     decoded: list[tuple[int, str]] = []
     for encoding in candidates:
