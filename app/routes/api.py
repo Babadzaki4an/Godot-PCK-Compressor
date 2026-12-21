@@ -142,35 +142,45 @@ class ApiRouter(BaseRouter):
                 if os.name == "nt":
                     # Let emsdk_env.bat configure PATH, then resolve emcc from that environment.
                     # Force an English/UTF-8 console code page and never expose localized cmd output.
-                    command_line = (
-                        f'chcp 65001>nul && call "{env_script}" >nul '
-                        '&& where emcc >nul && emcc --version'
-                    )
-                    command = ["cmd.exe", "/d", "/s", "/c", command_line]
+                    # Use the same robust batch-wrapper strategy as the actual build.
+                    # Run emcc inside the activated shell so PATH changes are preserved.
+                    import tempfile
+                    import uuid
+                    wrapper_path = emsdk / f".godot_emsdk_check_{uuid.uuid4().hex}.bat"
+                    try:
+                        with wrapper_path.open("w", encoding="utf-8", newline="") as wrapper:
+                            wrapper.write("@echo off\\r\\n")
+                            wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\\r\\n')
+                            wrapper.write("if errorlevel 1 (echo emsdk_env.bat activation failed & exit /b 21)\\r\\n")
+                            wrapper.write("where emcc\\r\\n")
+                            wrapper.write("if errorlevel 1 (echo emcc was not found after SDK activation & exit /b 22)\\r\\n")
+                            wrapper.write("emcc --version\\r\\n")
+                            wrapper.write("exit /b %errorlevel%\\r\\n")
+                        command = ["cmd.exe", "/d", "/c", f'""{wrapper_path}""']
+                        check_env = {**os.environ, "GODOT_EMSDK_ENV_SCRIPT": str(env_script), "VSLANG": "1033"}
+                        probe = subprocess.run(command, cwd=str(emsdk), capture_output=True, text=False, timeout=60, env=check_env)
+                    finally:
+                        try:
+                            wrapper_path.unlink(missing_ok=True)
+                        except OSError:
+                            pass
                 else:
                     command_line = f'. "{env_script}" >/dev/null 2>&1 && command -v emcc >/dev/null && emcc --version'
                     command = ["/bin/sh", "-c", command_line]
                 try:
-                    probe = subprocess.run(
-                        command,
-                        cwd=str(emsdk),
-                        capture_output=True,
-                        text=False,
-                        timeout=45,
-                        env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "VSLANG": "1033"},
-                    )
-                    output_bytes = probe.stdout or probe.stderr or b""
-                    output = output_bytes.decode("utf-8", errors="replace").strip()
+                    if os.name != "nt":
+                        probe = subprocess.run(command, cwd=str(emsdk), capture_output=True, text=False, timeout=60,
+                                               env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+                    output_bytes = (probe.stdout or b"") + b"\\n" + (probe.stderr or b"")
+                    output = output_bytes.decode("utf-8-sig", errors="replace").strip()
                     if probe.returncode == 0:
                         first_line = next((line.strip() for line in output.splitlines() if line.strip()), "")
-                        result["emsdk"].update(
-                            ok=True,
-                            version=first_line[:160] if first_line else "Emscripten ready",
-                        )
+                        result["emsdk"].update(ok=True, version=first_line[:160] if first_line else "Emscripten ready")
                     else:
                         result["emsdk"]["ok"] = False
                         result["emsdk"]["error"] = (
-                            f"emsdk environment found, but emcc --version failed (exit code {probe.returncode})."
+                            f"Emscripten activation/check failed (exit code {probe.returncode}). "
+                            + (output[-1200:] if output else "No diagnostic output was returned.")
                         )
                 except subprocess.TimeoutExpired:
                     result["emsdk"]["ok"] = False

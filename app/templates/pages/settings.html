@@ -20,9 +20,10 @@
     <p class="dependency-hint" data-i18n="settings_tools_hint">Checks run automatically whenever this tab is opened.</p>
     <div id="buildToolsStatus" aria-live="polite">
         <div class="dependency-row" data-tool="python"><div class="dependency-name" data-i18n="settings_tool_python">Python / SCons</div><div class="dependency-state" data-state="checking" data-i18n="settings_tools_checking">Checking…</div><div class="dependency-detail"></div><div class="dependency-actions"></div></div>
-        <div class="dependency-row" data-tool="godot"><div class="dependency-name" data-i18n="settings_tool_godot">Godot source</div><div class="dependency-state" data-state="checking" data-i18n="settings_tools_checking">Checking…</div><div class="dependency-detail"></div><div class="dependency-actions"></div></div>
-        <div class="dependency-row" data-tool="emsdk"><div class="dependency-name" data-i18n="settings_tool_emsdk">Emscripten SDK</div><div class="dependency-state" data-state="checking" data-i18n="settings_tools_checking">Checking…</div><div class="dependency-detail"></div><div class="dependency-actions"></div></div>
-        <div class="dependency-row" data-tool="wasm_opt"><div class="dependency-name">wasm-opt</div><div class="dependency-state" data-state="checking" data-i18n="settings_tools_checking">Checking…</div><div class="dependency-detail"></div><div class="dependency-actions"></div></div>
+        <div class="dependency-row dependency-row-python" data-tool="python"><div class="dependency-name" data-i18n="settings_tool_python">Python / SCons</div><div class="dependency-state" data-state="checking" data-i18n="settings_tools_checking">Checking…</div><div class="dependency-detail"></div></div>
+        <div class="dependency-row dependency-row-path" data-tool="godot"><div class="dependency-name" data-i18n="settings_tool_godot">Исходники Godot</div><div class="dependency-state" data-state="checking" data-i18n="settings_tools_checking">Проверка…</div><div class="dependency-path"><input type="text" id="engineSrcPath" data-persist class="text-input" placeholder="Папка с исходниками Godot"><button id="selectEngineSrcBtn" class="path-pick-btn" type="button" title="Выбрать папку"><i class="fas fa-folder-open"></i></button></div><div class="dependency-detail"></div></div>
+        <div class="dependency-row dependency-row-path" data-tool="emsdk"><div class="dependency-name" data-i18n="settings_tool_emsdk">Emscripten SDK</div><div class="dependency-state" data-state="checking" data-i18n="settings_tools_checking">Проверка…</div><div class="dependency-path"><input type="text" id="emsdkPath" data-persist class="text-input" placeholder="Папка emsdk"><button id="selectEmsdkBtn" class="path-pick-btn" type="button" title="Выбрать папку"><i class="fas fa-folder-open"></i></button></div><div class="dependency-detail"></div></div>
+        <div class="dependency-row dependency-row-path" data-tool="wasm_opt"><div class="dependency-name">wasm-opt</div><div class="dependency-state" data-state="checking" data-i18n="settings_tools_checking">Проверка…</div><div class="dependency-path"><input type="text" id="wasmOptPath" data-persist class="text-input" placeholder="Путь к wasm-opt.exe"><button id="selectWasmOptBtn" class="path-pick-btn" type="button" title="Выбрать файл"><i class="fas fa-file-code"></i></button></div><div class="dependency-detail"></div></div>
     </div>
     <div class="dependency-error" id="buildToolsError" hidden></div>
 </div>
@@ -30,30 +31,6 @@
 <!-- Настройки сборки движка -->
 <div class="settings-group build-section">
     <h3 data-i18n="settings_build_title">Настройки сборки движка</h3>
-
-    <div class="field-row">
-        <label for="engineSrcPath" data-i18n="settings_engine_source">Папка с исходными файлами движка:</label>
-        <div class="folder-selector">
-            <input type="text" id="engineSrcPath" data-persist placeholder="C:/path/to/godot-engine" class="text-input">
-            <button id="selectEngineSrcBtn" class="button second-button"><i class="fas fa-folder-open"></i></button>
-        </div>
-    </div>
-
-    <div class="field-row">
-        <label for="emsdkPath" data-i18n="settings_emsdk">Папка с emsdk:</label>
-        <div class="folder-selector">
-            <input type="text" id="emsdkPath" data-persist placeholder="C:/path/to/emsdk" class="text-input">
-            <button id="selectEmsdkBtn" class="button second-button"><i class="fas fa-folder-open"></i></button>
-        </div>
-    </div>
-
-    <div class="field-row">
-        <label for="wasmOptPath" data-i18n="settings_wasm_opt">Путь к wasm-opt:</label>
-        <div class="folder-selector">
-            <input type="text" id="wasmOptPath" data-persist placeholder="C:/path/to/wasm-opt" class="text-input">
-            <button id="selectWasmOptBtn" class="button second-button"><i class="fas fa-file-code"></i></button>
-        </div>
-    </div>
 
     <div class="field-row">
         <label for="customBuildScript" data-i18n="settings_custom_script">Папка со скриптами сборки:</label>
