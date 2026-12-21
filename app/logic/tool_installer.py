@@ -117,7 +117,7 @@ class InstallJob:
     def _install_scons(self):
         self.destination.mkdir(parents=True, exist_ok=True)
         self.update("Installing SCons into the selected folder", 5)
-        command = [sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
+        command = [sys.executable, "-m", "pip", "install", "--upgrade", "--disable-pip-version-check",
                    "--no-warn-script-location", "--target", str(self.destination), "SCons>=4.4,<5"]
         result = subprocess.run(command, capture_output=True, timeout=600,
                                 env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
@@ -139,7 +139,7 @@ class InstallJob:
         archive_path = work / "emsdk.zip"
         self.update("Downloading official emsdk repository", 1)
         self._download(EMSDK_ZIP_URL, archive_path)
-        self.update("Extracting emsdk", 40)
+        self.update("Extracting emsdk", 46)
         staging = work / "emsdk-extracted"
         staging.mkdir()
         with zipfile.ZipFile(archive_path) as archive:
