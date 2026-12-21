@@ -1,4 +1,5 @@
 # app/routes/build.py
+from pathlib import Path
 from fastapi import HTTPException, Query
 from .router_base import BaseRouter
 from app.logic import CustomPyGenerator
@@ -11,6 +12,17 @@ class BuildRouter(BaseRouter):
         @self.get("/list-files")
         async def list_files(path: str = Query(..., description="Путь к папке")):
             return CustomPyGenerator.list_py_files(path)
+
+        @self.get("/list-build-profiles")
+        async def list_build_profiles(path: str = Query(..., description="Путь к папке")):
+            folder = Path(path).expanduser()
+            if not folder.is_dir():
+                return {"ok": False, "files": []}
+            files = sorted(
+                entry.name for entry in folder.iterdir()
+                if entry.is_file() and entry.suffix.lower() in (".build", ".gdbuild")
+            )
+            return {"ok": True, "files": files}
 
         @self.get("/get-custom-py/{file:path}")
         async def get_file(file: str, path: str = Query(..., description="Путь к папке")):
@@ -28,7 +40,9 @@ class BuildRouter(BaseRouter):
                     emsdk_path=request.emsdk_path,
                     target=request.target,
                     jobs=request.jobs,
-                    profile_name=request.profile_name,
+                    build_profile_name=request.build_profile_name,
+                    profile_dir=request.profile_dir,
+                    custom_script_name=request.custom_script_name,
                     custom_dir=request.custom_dir,
                     wasm_opt_path=request.wasm_opt_path,
                 )

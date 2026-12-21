@@ -1,6 +1,7 @@
 """Run and monitor Godot WebAssembly template builds."""
 import os
 import signal
+import shutil
 import subprocess
 import sys
 import threading
@@ -11,13 +12,14 @@ from pathlib import Path
 
 class BuildJob:
     def __init__(self, source: Path, emsdk: Path, target: str, jobs: int,
-                 profile: Path | None, wasm_opt: Path | None):
+                 build_profile: Path, custom_script: Path | None, wasm_opt: Path | None):
         self.id = uuid.uuid4().hex
         self.source = source
         self.emsdk = emsdk
         self.target = target
         self.jobs = jobs
-        self.profile = profile
+        self.build_profile = build_profile
+        self.custom_script = custom_script
         self.wasm_opt = wasm_opt
         self.status = "starting"
         self.return_code = None
@@ -144,13 +146,16 @@ class BuildJob:
                 self.status = "stopped"
                 return
 
+            if self.custom_script:
+                destination = self.source / "custom.py"
+                shutil.copy2(self.custom_script, destination)
+                self.append_log(f"Copied custom.py: {self.custom_script} -> {destination}")
+
             args = [
                 sys.executable, "-m", "SCons",
                 "platform=web", f"target={self.target}", "arch=wasm32",
-                f"-j{self.jobs}",
+                f"-j{self.jobs}", f"build_profile={self.build_profile}",
             ]
-            if self.profile:
-                args.append(f"profile={self.profile}")
             self.command = args
             self.append_log("$ " + subprocess.list2cmdline(args))
             self.status = "running"
@@ -189,7 +194,8 @@ class EngineBuilder:
 
     @classmethod
     def start(cls, source_path: str, emsdk_path: str, target: str,
-              jobs: int, profile_name: str = "", custom_dir: str = "",
+              jobs: int, build_profile_name: str = "", profile_dir: str = "",
+              custom_script_name: str = "", custom_dir: str = "",
               wasm_opt_path: str = ""):
         source = Path(source_path).expanduser().resolve()
         emsdk = Path(emsdk_path).expanduser().resolve()
@@ -203,15 +209,24 @@ class EngineBuilder:
         if not isinstance(jobs, int) or jobs < 1 or jobs > 128:
             raise ValueError("build_invalid_jobs")
 
-        profile = None
-        if profile_name:
-            if Path(profile_name).name != profile_name or not profile_name.endswith(".py"):
+        if not build_profile_name or Path(build_profile_name).name != build_profile_name:
+            raise ValueError("build_profile_required")
+        profile_folder = Path(profile_dir).expanduser().resolve()
+        if not profile_dir or not profile_folder.is_dir():
+            raise ValueError("build_invalid_profile_dir")
+        build_profile = (profile_folder / build_profile_name).resolve()
+        if build_profile.parent != profile_folder or not build_profile.is_file() or build_profile.suffix.lower() not in (".build", ".gdbuild"):
+            raise ValueError("build_invalid_build_profile")
+
+        custom_script = None
+        if custom_script_name:
+            if Path(custom_script_name).name != custom_script_name or not custom_script_name.endswith(".py"):
                 raise ValueError("build_invalid_profile")
-            profile_dir = Path(custom_dir).expanduser().resolve()
-            if not custom_dir or not profile_dir.is_dir():
+            custom_folder = Path(custom_dir).expanduser().resolve()
+            if not custom_dir or not custom_folder.is_dir():
                 raise ValueError("build_invalid_profile_dir")
-            profile = (profile_dir / profile_name).resolve()
-            if profile.parent != profile_dir or not profile.is_file():
+            custom_script = (custom_folder / custom_script_name).resolve()
+            if custom_script.parent != custom_folder or not custom_script.is_file():
                 raise ValueError("build_invalid_profile")
 
         wasm_opt = None
@@ -223,7 +238,7 @@ class EngineBuilder:
         with cls._lock:
             if cls._job and cls._job.status in ("starting", "running"):
                 raise RuntimeError("build_already_running")
-            job = BuildJob(source, emsdk, target, jobs, profile, wasm_opt)
+            job = BuildJob(source, emsdk, target, jobs, build_profile, custom_script, wasm_opt)
             cls._job = job
             job.start()
             return job.snapshot()

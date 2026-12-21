@@ -24,16 +24,16 @@
                 <input id="engineBuildJobs" class="text-input" type="number" min="1" max="128" value="4">
             </div>
             <div class="form-group">
-                <label for="buildCustomPySelect" data-i18n="build_profile_label">{{ _("build_profile_label") }}</label>
-                <select id="buildCustomPySelect" class="text-input">
+                <label for="buildProfileSelect" data-i18n="build_build_profile_label">{{ _("build_build_profile_label") }}</label>
+                <select id="buildProfileSelect" class="text-input">
                     <option value="" data-i18n="build_profile_none">{{ _("build_profile_none") }}</option>
                 </select>
             </div>
-            <div class="form-group build-engine-paths">
-                <span data-i18n="build_source_path_label">{{ _("build_source_path_label") }}</span>
-                <code id="buildSourcePath">—</code>
-                <span data-i18n="build_emsdk_path_label">{{ _("build_emsdk_path_label") }}</span>
-                <code id="buildEmsdkPath">—</code>
+            <div class="form-group">
+                <label for="buildCustomPySelect" data-i18n="build_custom_script_label">{{ _("build_custom_script_label") }}</label>
+                <select id="buildCustomPySelect" class="text-input">
+                    <option value="" data-i18n="build_profile_none">{{ _("build_profile_none") }}</option>
+                </select>
             </div>
         </div>
 

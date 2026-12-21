@@ -42,12 +42,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const existingFilesSelect = document.getElementById('existingFiles');
     const refreshFilesBtn = document.getElementById('refreshFilesBtn');
     const customPyNameInput = document.getElementById('customPyName');
-    const buildProfileSelect = document.getElementById('buildCustomPySelect');
+    const customScriptSelect = document.getElementById('buildCustomPySelect');
+    const buildProfileSelect = document.getElementById('buildProfileSelect');
 
     const customDir = () => (localStorage.getItem('app:customBuildScript') || '').trim();
     const loadProfileOptions = async () => {
         const path = customDir();
-        const select = buildProfileSelect;
+        const select = customScriptSelect;
         if (!select) return;
         select.innerHTML = '';
         const empty = document.createElement('option');
@@ -68,6 +69,31 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (error) {
             console.error('Failed to load custom.py profiles:', error);
+        }
+    };
+
+    const loadBuildProfileOptions = async () => {
+        if (!buildProfileSelect) return;
+        const path = savedPath('gdbuildProfilesPath');
+        buildProfileSelect.innerHTML = '';
+        const empty = document.createElement('option');
+        empty.value = '';
+        empty.textContent = t('build_profile_none');
+        buildProfileSelect.appendChild(empty);
+        if (!path) return;
+        try {
+            const response = await fetch(`/build/list-build-profiles?path=${encodeURIComponent(path)}`);
+            const data = await response.json();
+            if (data.ok && data.files) {
+                data.files.forEach((name) => {
+                    const option = document.createElement('option');
+                    option.value = name;
+                    option.textContent = name;
+                    buildProfileSelect.appendChild(option);
+                });
+            }
+        } catch (error) {
+            console.error('Failed to load build profiles:', error);
         }
     };
 
@@ -178,21 +204,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const statusEl = document.getElementById('engineBuildStatus');
     const logEl = document.getElementById('engineBuildLog');
     const resultEl = document.getElementById('engineBuildResult');
-    const sourcePathEl = document.getElementById('buildSourcePath');
-    const emsdkPathEl = document.getElementById('buildEmsdkPath');
     let activeJobId = null;
     let logOffset = 0;
     let pollHandle = null;
     let outputDir = '';
 
     const savedPath = (key) => (localStorage.getItem(`app:${key}`) || '').trim();
-    const refreshBuildPaths = () => {
-        sourcePathEl.textContent = savedPath('engineSrcPath') || '—';
-        emsdkPathEl.textContent = savedPath('emsdkPath') || '—';
-    };
-    refreshBuildPaths();
     document.getElementById('tabEngineBtn')?.addEventListener('click', () => {
-        refreshBuildPaths();
+        loadBuildProfileOptions();
         loadProfileOptions();
     });
 
@@ -267,7 +286,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     emsdk_path: emsdkPath,
                     target,
                     jobs,
-                    profile_name: buildProfileSelect.value,
+                    build_profile_name: buildProfileSelect.value,
+                    profile_dir: savedPath('gdbuildProfilesPath'),
+                    custom_script_name: customScriptSelect.value,
                     custom_dir: customDir(),
                     wasm_opt_path: savedPath('wasmOptPath'),
                 }),
@@ -312,4 +333,5 @@ document.addEventListener('DOMContentLoaded', () => {
 
     loadExistingCustomFiles();
     loadProfileOptions();
+    loadBuildProfileOptions();
 });

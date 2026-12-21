@@ -46,6 +46,8 @@ class EngineBuildRequest(BaseModel):
     emsdk_path: str
     target: str = "template_release"
     jobs: int = 4
-    profile_name: str = ""
+    build_profile_name: str = ""
+    profile_dir: str = ""
+    custom_script_name: str = ""
     custom_dir: str = ""
     wasm_opt_path: str = ""

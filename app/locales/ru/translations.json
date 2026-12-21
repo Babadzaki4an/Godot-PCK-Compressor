@@ -296,5 +296,9 @@
     "build_result_success": "Результат:",
     "build_exit_code": "Код завершения:",
     "build_result_stopped": "Сборка остановлена.",
-    "build_scons_missing": "SCons не установлен для Python-интерпретатора приложения. Установите: python -m pip install SCons>=4.4"
+    "build_scons_missing": "SCons не установлен для Python-интерпретатора приложения. Установите: python -m pip install SCons>=4.4",
+    "build_build_profile_label": "Файл профиля сборки (.build / .gdbuild)",
+    "build_custom_script_label": "Скрипт custom.py (необязательно)",
+    "build_profile_required": "Сначала выберите файл профиля сборки (.build или .gdbuild).",
+    "build_invalid_build_profile": "Файл профиля сборки не найден или имеет неподдерживаемое расширение."
 }
