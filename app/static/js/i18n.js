@@ -86,6 +86,12 @@
             }
         });
 
+        // Обрабатываем title-атрибуты (подсказки кнопок).
+        document.querySelectorAll('[data-i18n-title]').forEach(function (el) {
+            const value = t(el.getAttribute('data-i18n-title'));
+            if (value !== el.getAttribute('data-i18n-title')) el.setAttribute('title', value);
+        });
+
         // Обрабатываем placeholder'ы
         const placeholderElements = document.querySelectorAll('[data-i18n-placeholder]');
         placeholderElements.forEach(function (el) {
