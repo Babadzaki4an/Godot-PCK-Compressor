@@ -301,6 +301,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify({
                     source_path: sourcePath,
                     emsdk_path: emsdkPath,
+                    scons_path: savedPath("sconsPath"),
                     target,
                     jobs,
                     build_profile_name: buildProfileSelect.value,
