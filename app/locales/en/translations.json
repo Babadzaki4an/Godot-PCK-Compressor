@@ -360,5 +360,6 @@
     "settings_reset_default": "Reset to default folder",
     "build_single_thread": "Single-threaded build",
     "build_keep_going": "Continue building after errors in independent tasks",
-    "build_explain": "Show why targets are being rebuilt (SCons)"
+    "build_explain": "Show why targets are being rebuilt (SCons)",
+    "build_progress_activity": "Building"
 }
