@@ -329,7 +329,7 @@
     "install_emsdk_extract_repo": "Распаковка установщика…",
     "install_emsdk_toolchain": "Загрузка и установка Emscripten SDK…",
     "install_emsdk_installed": "Компоненты Emscripten загружены",
-    "install_emsdk_activate": "Активация Emscripten SDK…",
+    "install_emsdk_activate": "Завершение установки SDK",
     "install_wasm_lookup": "Поиск последнего релиза Binaryen…",
     "install_wasm_download": "Загрузка Binaryen…",
     "install_wasm_extract": "Распаковка Binaryen…",
@@ -347,5 +347,10 @@
     "settings_tools_current_version": "В папке:",
     "settings_tools_current_version_unknown": "В папке: не определена",
     "settings_tools_not_checked": "Не проверено",
-    "build_apply_wasm_opt": "Применять wasm-opt при сборке"
+    "build_apply_wasm_opt": "Применять wasm-opt при сборке",
+    "install_emsdk_update": "Подготовка SDK",
+    "install_emsdk_install": "Загрузка и установка компонентов SDK",
+    "install_emsdk_title": "Установка Emscripten SDK",
+    "settings_wasm_opt_folder": "Папка Binaryen / wasm-opt",
+    "settings_wasm_opt_browse": "Выбрать папку Binaryen"
 }
