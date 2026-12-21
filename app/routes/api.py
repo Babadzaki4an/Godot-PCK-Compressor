@@ -7,8 +7,17 @@ from app.logic.tool_installer import ToolInstaller, add_scons_packages_to_env
 import os
 import sys
 import subprocess
+import re
 from pathlib import Path
 from fastapi import HTTPException, Body
+
+
+EMSCRIPTEN_MIN_VERSION = (6, 0, 1)
+
+
+def _emscripten_version(output: str):
+    match = re.search(r"\\bemcc .*?\\b(\\d+\\.\\d+\\.\\d+)\\b", output, re.IGNORECASE)
+    return tuple(int(part) for part in match.group(1).split(".")) if match else None
 
 
 def _decode_process_output(data: bytes) -> str:
@@ -256,7 +265,18 @@ class ApiRouter(BaseRouter):
                             (line.strip() for line in stdout.splitlines() if line.strip().startswith("emcc ")),
                             ""
                         )
-                        result["emsdk"].update(ok=True, version=version_line[:160] if version_line else "Emscripten ready")
+                        detected = _emscripten_version(stdout)
+                        if detected is None:
+                            result["emsdk"].update(ok=False, version=version_line[:160],
+                                                   error="Could not determine the Emscripten version.")
+                        elif detected < EMSCRIPTEN_MIN_VERSION:
+                            result["emsdk"].update(
+                                ok=False, version=version_line[:160],
+                                error="Godot 4.11.1 requires Emscripten 6.0.1 or newer. Detected: "
+                                      + ".".join(map(str, detected)) + "."
+                            )
+                        else:
+                            result["emsdk"].update(ok=True, version=version_line[:160] if version_line else "Emscripten ready")
                     else:
                         if probe.returncode == 21 or "EMSDK_ACTIVATION_FAILED" in stdout:
                             reason = "emsdk_env.bat could not activate the SDK."
