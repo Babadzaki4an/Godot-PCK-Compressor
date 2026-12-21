@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
             switchPage(item.dataset.page);
             if (item.dataset.page === 'settings') {
                 checkBuildTools();
-                loadGodotVersions();
+                loadGodotVersions().then(() => refreshGodotSourceVersion(true));
             }
         });
     });
