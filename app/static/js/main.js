@@ -68,6 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Выбор путей в настройках ---
     const pathSelectors = [
         { btnId: 'selectEngineSrcBtn', inputId: 'engineSrcPath', type: 'folder' },
+        { btnId: 'selectSconsBtn', inputId: 'sconsPath', type: 'folder' },
         { btnId: 'selectEmsdkBtn', inputId: 'emsdkPath', type: 'folder' },
         { btnId: 'selectWasmOptBtn', inputId: 'wasmOptPath', type: 'file', filter: 'exe' },
         { btnId: 'selectCustomScriptBtn', inputId: 'customBuildScript', type: 'folder' },
@@ -97,12 +98,6 @@ document.addEventListener('DOMContentLoaded', () => {
             document.execCommand('copy');
             field.remove();
         }
-        state.dataset.copied = 'true';
-        state.title = 'Подсказка скопирована';
-        window.setTimeout(() => {
-            delete state.dataset.copied;
-            state.title = 'Нажмите, чтобы скопировать подсказку';
-        }, 1400);
     }
 
     if (statusRoot) {
@@ -136,7 +131,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const payload = {
             source_path: document.getElementById('engineSrcPath')?.value || '',
             emsdk_path: document.getElementById('emsdkPath')?.value || '',
-            wasm_opt_path: document.getElementById('wasmOptPath')?.value || ''
+            wasm_opt_path: document.getElementById('wasmOptPath')?.value || '',
+            scons_path: document.getElementById('sconsPath')?.value || ''
         };
         try {
             const response = await fetch('/api/check-build-tools', {
@@ -178,7 +174,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     state.dataset.tooltip = tooltipText;
                     state.setAttribute('aria-label', tooltipText);
                     state.setAttribute('tabindex', '0');
-                    state.title = 'Нажмите, чтобы скопировать подсказку';
                 }
                 if (detail) {
                     const value = [item.version, item.path].filter(Boolean).join(' · ');
@@ -201,6 +196,78 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (refreshToolsBtn) refreshToolsBtn.addEventListener('click', () => checkBuildTools(true));
+
+
+    // Background installers: the destination always comes from the matching settings path.
+    const installProgress = document.getElementById('dependencyInstallProgress');
+    const installMessage = document.getElementById('dependencyInstallMessage');
+    const installFill = document.getElementById('dependencyProgressFill');
+    let activeInstall = false;
+    document.querySelectorAll('[data-install-tool]').forEach((button) => {
+        button.addEventListener('click', async () => {
+            if (activeInstall) return;
+            const tool = button.dataset.installTool;
+            const pathIds = { godot: 'engineSrcPath', scons: 'sconsPath', emsdk: 'emsdkPath' };
+            let destination = document.getElementById(pathIds[tool])?.value.trim() || '';
+            if (tool === 'wasm_opt') {
+                try {
+                    const response = await fetch('/api/select-folder');
+                    const selected = await response.json();
+                    if (!selected.path) return;
+                    destination = selected.path;
+                } catch (error) {
+                    showToast(String(error), 'error', 3000);
+                    return;
+                }
+            }
+            if (!destination) {
+                showToast('Сначала выбери папку для установки.', 'error', 3000);
+                return;
+            }
+            activeInstall = true;
+            const buttons = Array.from(document.querySelectorAll('[data-install-tool]'));
+            buttons.forEach((item) => { item.disabled = true; });
+            if (installProgress) installProgress.hidden = false;
+            if (installMessage) installMessage.textContent = 'Подготовка установки…';
+            if (installFill) installFill.style.width = '0%';
+            try {
+                const response = await fetch('/api/install-tool', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tool, destination })
+                });
+                const job = await response.json();
+                if (!response.ok) throw new Error(job.detail || 'Не удалось запустить установку');
+                let state = job;
+                while (state.status === 'starting' || state.status === 'running') {
+                    if (installMessage) installMessage.textContent = state.message || 'Установка…';
+                    if (installFill) installFill.style.width = (state.progress || 0) + '%';
+                    await new Promise(resolve => window.setTimeout(resolve, 900));
+                    const poll = await fetch('/api/install-tool/' + encodeURIComponent(job.id));
+                    state = await poll.json();
+                    if (!poll.ok) throw new Error(state.detail || 'Не удалось получить состояние установки');
+                }
+                if (state.status !== 'success') throw new Error(state.error || 'Установка завершилась с ошибкой');
+                const inputId = pathIds[tool] || 'wasmOptPath';
+                const input = document.getElementById(inputId);
+                if (input) {
+                    input.value = state.result_path || destination;
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                if (installFill) installFill.style.width = '100%';
+                if (installMessage) installMessage.textContent = state.message || 'Установка завершена';
+                showToast('Компонент успешно установлен.', 'success', 3500);
+                toolsCheckedOnce = false;
+                await checkBuildTools(true);
+            } catch (error) {
+                if (installMessage) installMessage.textContent = 'Ошибка установки';
+                showToast(String(error.message || error), 'error', 6000);
+            } finally {
+                activeInstall = false;
+                buttons.forEach((item) => { item.disabled = false; });
+            }
+        });
+    });
 
     pathSelectors.forEach(({ btnId, inputId, type, filter }) => {
         const btn = document.getElementById(btnId);
