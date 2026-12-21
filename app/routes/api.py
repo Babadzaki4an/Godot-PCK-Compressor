@@ -9,6 +9,7 @@ import os
 import sys
 import subprocess
 import re
+import ast
 from pathlib import Path
 from fastapi import HTTPException, Body
 
@@ -375,9 +376,30 @@ class ApiRouter(BaseRouter):
         @self.get("/godot-source-version")
         async def godot_source_version(path: str = ""):
             source = Path(path).expanduser() if path else None
-            if not source or not source.is_dir() or not (source / ".git").exists() or not (source / "SConstruct").is_file():
-                return {"ok": False, "tag": "", "description": "Godot Git source folder not found."}
+            if not source or not source.is_dir() or not (source / "SConstruct").is_file():
+                return {"ok": False, "tag": "", "description": "Godot source folder not found."}
             try:
+                # version.py is the source tree's own version declaration. Unlike
+                # git describe, it cannot report a newer/older ancestor tag.
+                version_file = source / "version.py"
+                if version_file.is_file():
+                    tree = ast.parse(version_file.read_text(encoding="utf-8"))
+                    values = {}
+                    for node in tree.body:
+                        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                            try:
+                                values[node.targets[0].id] = ast.literal_eval(node.value)
+                            except (ValueError, TypeError):
+                                pass
+                    major, minor = values.get("major"), values.get("minor")
+                    status = str(values.get("status", "stable"))
+                    if isinstance(major, int) and isinstance(minor, int):
+                        patch = values.get("patch", 0)
+                        version = f"{major}.{minor}"
+                        if isinstance(patch, int) and patch:
+                            version += f".{patch}"
+                        tag = f"{version}-{status}" if status else version
+                        return {"ok": True, "tag": tag, "description": tag}
                 tag = subprocess.run(
                     ["git", "-C", str(source), "describe", "--tags", "--abbrev=0", "HEAD"],
                     capture_output=True, text=False, timeout=15
