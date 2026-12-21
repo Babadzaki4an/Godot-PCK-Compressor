@@ -225,8 +225,20 @@ class BuildJob:
                     ["emcc", "--version"], cwd=self.source, env=env,
                     capture_output=True, timeout=30
                 )
+            emcc_output = self._decode_output((emcc_check.stdout or b"") + (emcc_check.stderr or b"")).strip()
             if emcc_check.returncode:
-                raise RuntimeError(self._decode_output(emcc_check.stderr).strip() or "emcc is not available")
+                raise RuntimeError(emcc_output or "emcc is not available")
+            import re
+            version_match = re.search(r"\\bemcc .*?\\b(\\d+\\.\\d+\\.\\d+)\\b", emcc_output, re.IGNORECASE)
+            if not version_match:
+                raise RuntimeError("Could not determine Emscripten version. Please update Emscripten SDK.")
+            emcc_version = tuple(int(part) for part in version_match.group(1).split("."))
+            if emcc_version < (6, 0, 1):
+                raise RuntimeError(
+                    "Godot 4.11.1 requires Emscripten 6.0.1 or newer. "
+                    "Detected: " + version_match.group(1) + ". Update the Emscripten SDK from Settings."
+                )
+            self.append_log("Emscripten " + version_match.group(1))
 
             if self.stop_requested.is_set():
                 self.status = "stopped"
