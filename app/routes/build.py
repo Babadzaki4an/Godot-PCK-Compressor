@@ -49,6 +49,8 @@ class BuildRouter(BaseRouter):
                     custom_dir=request.custom_dir,
                     wasm_opt_path=request.wasm_opt_path,
                     apply_wasm_opt=request.apply_wasm_opt,
+                    wasm_opt_level=request.wasm_opt_level,
+                    wasm_opt_flags=request.wasm_opt_flags,
                 )
             except RuntimeError as exc:
                 message = str(exc)
