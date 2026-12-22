@@ -696,10 +696,6 @@ input[type="checkbox"] {
 .dependency-state[data-state="ready"] { color:var(--success); }
 .dependency-state[data-state="missing"] { color:var(--danger); }
 .dependency-detail { grid-column:3; color:var(--text-muted); font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
-.dependency-path { display:flex; align-items:center; gap:5px; min-width:0; }
-.dependency-path .text-input { width:100%; min-width:0; height:32px; padding:5px 8px; font-size:12px; }
-.path-pick-btn { display:inline-flex; align-items:center; justify-content:center; flex:0 0 34px; width:34px; height:32px; padding:0; border:1px solid var(--border-color); border-radius:5px; background:var(--btn-bg); color:var(--text-primary); cursor:pointer; }
-.path-pick-btn:hover { background:var(--btn-hover); }
 .dependency-actions { display:flex; align-items:center; gap:7px; }
 .dependency-actions:empty { display:none; }
 .dependency-actions button { padding:5px 9px; font-size:12px; }
@@ -1081,9 +1077,6 @@ input[type="checkbox"] {
     margin-left: 0;
     margin-right: 0;
 }
-.settings-collapsible > :last-child {
-    margin-bottom: 16px;
-}
 .dependency-section #buildToolsStatus {
     padding: 0 16px;
 }
@@ -1118,21 +1111,6 @@ input[type="checkbox"] {
     align-items: center;
     gap: 16px;
     margin-bottom: 14px;
-}
-.build-section > .field-row:first-of-type {
-    margin-top: 16px;
-}
-.build-section > .field-row:last-child {
-    margin-bottom: 16px;
-}
-.build-section > .field-row > label {
-    margin: 0;
-    line-height: 1.4;
-}
-.build-section .folder-selector {
-    flex: 1;
-    min-width: 0;
-    gap: 6px;
 }
 
 
