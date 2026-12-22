@@ -62,11 +62,11 @@
                         <label for="engineBuildJobs" data-i18n="build_jobs_label">{{ _("build_jobs_label") }}</label>
                         <input id="engineBuildJobs" class="text-input" type="number" min="1" max="128" value="4">
                     </div>
-                    <label class="build-option-card build-single-thread" for="engineBuildSingleThread">
-                        <input id="engineBuildSingleThread" type="checkbox">
+                    <label class="build-option-card build-threads" for="engineBuildThreads">
+                        <input id="engineBuildThreads" type="checkbox">
                         <span class="build-option-copy">
-                            <strong data-i18n="build_single_thread">Однопоточный режим сборки движка</strong>
-                            <small data-i18n="build_single_thread_hint">Сборка выполняется последовательно, без параллельных задач. Если выключено — используется число задач ниже.</small>
+                            <strong data-i18n="build_threads">Поддержка потоков (threads=yes)</strong>
+                            <small data-i18n="build_threads_hint">Включает поддержку потоков в собранном WebAssembly-шаблоне Godot. Не влияет на число параллельных задач SCons.</small>
                         </span>
                     </label>
                 </div>
