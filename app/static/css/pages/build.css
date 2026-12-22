@@ -299,3 +299,22 @@
     display: block;
     min-height: 7px;
 }
+
+
+/* Show an indeterminate spinner until the source engine version is detected. */
+.build-version-value.is-loading {
+    position: relative;
+    gap: 9px;
+}
+.build-version-value.is-loading::before {
+    content: "";
+    display: inline-block;
+    flex: 0 0 13px;
+    width: 13px;
+    height: 13px;
+    border: 2px solid var(--border, var(--border-color));
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: godotVersionSpinner .75s linear infinite;
+}
+@keyframes godotVersionSpinner { to { transform: rotate(360deg); } }
