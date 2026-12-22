@@ -45,6 +45,7 @@ class EngineBuildRequest(BaseModel):
     source_path: str
     emsdk_path: str
     target: str = "template_release"
+    engine_version: str = "4.11.1"
     jobs: int = 4
     threads: bool = False
     keep_going: bool = False
@@ -60,7 +61,7 @@ class EngineBuildRequest(BaseModel):
         "--converge",
         "--enable-exception-handling",
         "--enable-nontrapping-float-to-int",
-        "--enable-bulk-memory",
+        "--enable-bulk-memory-opt",
         "--strip-debug",
         "--strip-dwarf",
         "--strip-producers",

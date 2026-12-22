@@ -28,6 +28,10 @@
                 </div>
                 <div class="build-engine-grid">
                     <div class="form-group">
+                        <label for="engineBuildVersion">Версия Godot</label>
+                        <input id="engineBuildVersion" class="text-input" type="text" value="4.11.1" placeholder="4.11.1" pattern="\\d+\\.\\d+\\.\\d+" required>
+                    </div>
+                    <div class="form-group">
                         <label for="engineBuildTarget" data-i18n="build_target_label">{{ _("build_target_label") }}</label>
                         <select id="engineBuildTarget" class="text-input">
                             <option value="template_release" data-i18n="build_target_release">{{ _("build_target_release") }}</option>
@@ -128,7 +132,7 @@
                     <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--converge" checked><span>--converge</span></label>
                     <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--enable-exception-handling"><span>--enable-exception-handling</span></label>
                     <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--enable-nontrapping-float-to-int" checked><span>--enable-nontrapping-float-to-int</span></label>
-                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--enable-bulk-memory"><span>--enable-bulk-memory</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--enable-bulk-memory-opt" checked><span>--enable-bulk-memory-opt</span></label>
                     <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--strip-debug" checked><span>--strip-debug</span></label>
                     <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--strip-dwarf" checked><span>--strip-dwarf</span></label>
                     <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--strip-producers" checked><span>--strip-producers</span></label>

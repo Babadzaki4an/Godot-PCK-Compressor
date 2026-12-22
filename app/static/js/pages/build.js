@@ -242,6 +242,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const startBtn = document.getElementById('startEngineBuildBtn');
     const threadsToggle = document.getElementById('engineBuildThreads');
     const jobsInput = document.getElementById('engineBuildJobs');
+    const engineVersionInput = document.getElementById('engineBuildVersion');
     const wasmOptLevel = document.getElementById('engineWasmOptLevel');
     const wasmOptFlags = Array.from(document.querySelectorAll('input[name="wasmOptFlag"]'));
     const stopBtn = document.getElementById('stopEngineBuildBtn');
@@ -405,6 +406,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     source_path: sourcePath,
                     emsdk_path: emsdkPath,
                     target,
+                    engine_version: (engineVersionInput?.value || '').trim(),
                     jobs,
                     threads: threadsToggle?.checked || false,
                     keep_going: document.getElementById('engineBuildKeepGoing')?.checked || false,

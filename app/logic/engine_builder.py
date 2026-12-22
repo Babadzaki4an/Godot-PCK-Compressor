@@ -22,10 +22,11 @@ class BuildJob:
                  build_profile: Path, custom_script: Path | None, wasm_opt: Path | None,
                  apply_wasm_opt: bool = False, keep_going: bool = False,
                  explain_build: bool = False, wasm_opt_level: str = "-Oz",
-                 wasm_opt_flags: list[str] | None = None):
+                 wasm_opt_flags: list[str] | None = None, engine_version: str = "4.11.1"):
         self.id = uuid.uuid4().hex
         self.source = source
         self.emsdk = emsdk
+        self.engine_version = engine_version
         self.target = target
         self.jobs = jobs
         self.threads = threads
@@ -219,6 +220,25 @@ class BuildJob:
 
             env = self._load_emsdk_environment()
 
+            version_file = self.source / "version.py"
+            if not version_file.is_file():
+                raise RuntimeError("Не найден version.py в исходниках Godot. Укажите папку с исходным кодом движка.")
+            version_source = version_file.read_text(encoding="utf-8")
+            import re
+            version_parts = {}
+            for part in ("major", "minor", "patch"):
+                match = re.search(rf"^\\s*{part}\\s*=\\s*(\\d+)", version_source, re.MULTILINE)
+                if not match:
+                    raise RuntimeError(f"Не удалось определить {part} версию Godot из version.py.")
+                version_parts[part] = match.group(1)
+            detected_engine_version = ".".join(version_parts[key] for key in ("major", "minor", "patch"))
+            if detected_engine_version != self.engine_version:
+                raise RuntimeError(
+                    f"Выбрана Godot {self.engine_version}, но в исходниках обнаружена Godot {detected_engine_version}. "
+                    "Выберите соответствующую версию или укажите правильную папку исходников."
+                )
+            self.append_log("Godot " + detected_engine_version)
+
             # emsdk may prepend its own Python-related variables. Those can make
             # the app's virtualenv Python unable to import its installed SCons.
             # Keep all Emscripten PATH/SDK variables, but isolate Python itself.
@@ -372,7 +392,8 @@ class EngineBuilder:
               custom_script_name: str = "", custom_dir: str = "",
               wasm_opt_path: str = "", apply_wasm_opt: bool = False,
               keep_going: bool = False, explain_build: bool = False,
-              wasm_opt_level: str = "-Oz", wasm_opt_flags: list[str] | None = None):
+              wasm_opt_level: str = "-Oz", wasm_opt_flags: list[str] | None = None,
+              engine_version: str = "4.11.1"):
         source = Path(source_path).expanduser().resolve()
         emsdk = Path(emsdk_path).expanduser().resolve()
 
@@ -382,6 +403,9 @@ class EngineBuilder:
             raise ValueError("build_invalid_emsdk")
         if target not in ("template_release", "template_debug"):
             raise ValueError("build_invalid_target")
+        import re
+        if not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", engine_version):
+            raise ValueError("build_invalid_engine_version")
         if not isinstance(jobs, int) or jobs < 1 or jobs > 128:
             raise ValueError("build_invalid_jobs")
 
@@ -408,7 +432,7 @@ class EngineBuilder:
         allowed_opt_levels = {"-Oz", "-Os", "-O3", "-O2", "-O1", "-O0"}
         allowed_wasm_flags = {
             "--converge", "--enable-exception-handling",
-            "--enable-nontrapping-float-to-int", "--enable-bulk-memory",
+            "--enable-nontrapping-float-to-int", "--enable-bulk-memory-opt",
             "--strip-debug", "--strip-dwarf", "--strip-producers",
             "--remove-unused-module-elements", "--duplicate-function-elimination",
             "--memory-packing", "--enable-simd",
@@ -438,7 +462,7 @@ class EngineBuilder:
             job = BuildJob(
                 source, emsdk, target, jobs, threads, build_profile, custom_script,
                 wasm_opt, apply_wasm_opt, keep_going, explain_build,
-                wasm_opt_level, wasm_opt_flags,
+                wasm_opt_level, wasm_opt_flags, engine_version,
             )
             cls._job = job
             job.start()
