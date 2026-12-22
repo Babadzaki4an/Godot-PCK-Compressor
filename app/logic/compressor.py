@@ -1,8 +1,6 @@
 import os
-import re
 import shutil
 
-from app.utils import replace_ignoring_whitespace
 from app.utils.string_operations import find_spans_ignoring_whitespace
 from app.resources import ChangeResource
 
