@@ -242,6 +242,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const startBtn = document.getElementById('startEngineBuildBtn');
     const threadsToggle = document.getElementById('engineBuildThreads');
     const jobsInput = document.getElementById('engineBuildJobs');
+    const wasmOptLevel = document.getElementById('engineWasmOptLevel');
+    const wasmOptFlags = Array.from(document.querySelectorAll('input[name="wasmOptFlag"]'));
     const stopBtn = document.getElementById('stopEngineBuildBtn');
     const openBtn = document.getElementById('openEngineBuildFolderBtn');
     const statusEl = document.getElementById('engineBuildStatus');
@@ -264,10 +266,17 @@ document.addEventListener('DOMContentLoaded', () => {
         // SCons/compiler output is task-oriented, not percentage-oriented.
         // Never mistake percentages in compiler diagnostics for build completion.
         currentBuildActivity = trimmedLine.slice(0, 160);
-        const counterMatch = trimmedLine.match(/\[\s*(\d+)\s*\/\s*(\d+)\s*\]/);
-        if (counterMatch && Number(counterMatch[2]) > 0) {
-            const percent = Math.min(100, Math.round(Number(counterMatch[1]) / Number(counterMatch[2]) * 100));
+        // Godot/SCons prints progress as "[ 42%]" at the beginning of output lines.
+        const percentMatch = trimmedLine.match(/^\[\s*(\d{1,3})%\]/);
+        if (percentMatch) {
+            const percent = Math.max(0, Math.min(100, Number(percentMatch[1])));
             detectedProgress = { percent, label: trimmedLine.slice(0, 120) };
+        } else {
+            const counterMatch = trimmedLine.match(/\[\s*(\d+)\s*\/\s*(\d+)\s*\]/);
+            if (counterMatch && Number(counterMatch[2]) > 0) {
+                const percent = Math.min(100, Math.round(Number(counterMatch[1]) / Number(counterMatch[2]) * 100));
+                detectedProgress = { percent, label: trimmedLine.slice(0, 120) };
+            }
         }
 
         if (buildProgress && buildProgressText) {
@@ -276,9 +285,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (detectedProgress) {
                 buildProgress.classList.remove('is-active');
                 buildProgressFill.style.width = `${detectedProgress.percent}%`;
-                buildProgressText.textContent = `${detectedProgress.percent}% · ${currentBuildActivity}`;
+                buildProgressText.textContent = `${detectedProgress.percent}%`;
             } else {
-                buildProgressText.textContent = `${t('build_progress_activity')}: ${currentBuildActivity}`;
+                buildProgressText.textContent = t('build_status_running');
             }
             buildProgressText.title = trimmedLine;
         }
@@ -315,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
             error: 'build_status_error',
             stopped: 'build_status_stopped',
         };
-        buildProgressText.textContent = state === 'success' ? '100%' : (detectedProgress && state === 'running' ? `${detectedProgress.percent}% · ${currentBuildActivity}` : (state === 'running' && currentBuildActivity ? `${t('build_progress_activity')}: ${currentBuildActivity}` : t(labels[state] || labels.idle)));
+        buildProgressText.textContent = state === 'success' ? '100%' : (detectedProgress && state === 'running' ? `${detectedProgress.percent}%` : t(labels[state] || labels.idle));
         if (state === 'running' && currentBuildActivity) buildProgressText.title = currentBuildActivity;
         else if (state !== 'running') buildProgressText.removeAttribute('title');
     };
@@ -406,6 +415,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     custom_dir: customDir(),
                     wasm_opt_path: savedPath('wasmOptPath'),
                     apply_wasm_opt: document.getElementById('applyWasmOpt')?.checked || false,
+                    wasm_opt_level: wasmOptLevel?.value || '-Oz',
+                    wasm_opt_flags: wasmOptFlags.filter((flag) => flag.checked).map((flag) => flag.value),
                 }),
             });
             const data = await response.json();
