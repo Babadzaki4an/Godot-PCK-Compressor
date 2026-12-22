@@ -79,6 +79,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     loadGodotVersions().then(() => refreshGodotSourceVersion(true));
                 });
             }
+            if (item.dataset.page === 'build') {
+                defaultPathsReady.then(async () => {
+                    await loadGodotVersions();
+                    await refreshGodotSourceVersion(true);
+                });
+            }
         });
     });
 
