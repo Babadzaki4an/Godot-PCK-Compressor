@@ -362,7 +362,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Godot version lookup is deferred until the user opens Settings.
+    // Resolve the checked-out source version after default paths have loaded,
+    // so the Build tab has the same detected version even if Settings was never opened.
+    defaultPathsReady.then(async () => {
+        await loadGodotVersions();
+        await refreshGodotSourceVersion(true);
+    });
 
     // Background installers: destinations are used only by tools that install into folders.
     const installProgress = document.getElementById('dependencyInstallProgress');
