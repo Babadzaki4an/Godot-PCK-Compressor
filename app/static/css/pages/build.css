@@ -831,3 +831,8 @@
     overflow-wrap: normal !important;
     text-orientation: mixed !important;
 }
+
+/* Add space above generator category navigation without changing card layout. */
+#tab-generate .group-tabs {
+    margin-top: 16px;
+}
