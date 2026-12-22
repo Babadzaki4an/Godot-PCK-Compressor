@@ -371,5 +371,8 @@
     "build_threads_hint": "Enables thread support in the built Godot WebAssembly template. This does not affect the number of parallel SCons jobs.",
     "build_keep_going_hint": "Continue independent tasks when one task fails.",
     "build_explain_hint": "Print why SCons decides to rebuild targets.",
-    "build_apply_wasm_opt_hint": "Optimize the WebAssembly output with wasm-opt after building."
+    "build_apply_wasm_opt_hint": "Optimize the WebAssembly output with wasm-opt after building.",
+    "build_wasm_opt_title": "WebAssembly optimization",
+    "build_wasm_opt_hint": "wasm-opt settings are applied to godot.wasm inside the output ZIP after the build.",
+    "build_wasm_opt_level": "wasm-opt optimization level"
 }
