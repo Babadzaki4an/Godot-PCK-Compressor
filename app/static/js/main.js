@@ -322,6 +322,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     godotSourcePath?.addEventListener('change', () => refreshGodotSourceVersion(true));
     godotSourcePath?.addEventListener('blur', () => refreshGodotSourceVersion(true));
+    refreshGodotSourceVersion(false);
     let godotVersionsLoaded = false;
     async function loadGodotVersions() {
         if (!godotVersionSelect || godotVersionsLoaded) return;
