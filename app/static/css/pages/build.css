@@ -805,29 +805,42 @@
 }
 
 
-/* Generator category navigation: keep every category label on one horizontal line. */
-#tab-generate .group-tabs {
-    display: flex !important;
-    flex-flow: row nowrap !important;
-    justify-content: flex-start !important;
-    align-items: center !important;
-    gap: 8px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    margin-top: 16px !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
+/* Keep generator parameter cards readable and restore breathing room. */
+#tab-generate .build-params-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin: 16px 0 0;
+    padding: 0;
 }
-#tab-generate .group-tabs > .group-tab,
-#tab-generate .subgroup-tabs > .subgroup-tab {
-    display: inline-flex !important;
-    flex: 0 0 auto !important;
-    width: auto !important;
-    min-width: max-content !important;
-    max-width: none !important;
-    writing-mode: horizontal-tb !important;
-    white-space: nowrap !important;
-    word-break: keep-all !important;
-    overflow-wrap: normal !important;
-    text-orientation: mixed !important;
+#tab-generate .build-param {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 220px);
+    align-items: center;
+    gap: 18px;
+    min-width: 0;
+    padding: 12px 15px;
+}
+#tab-generate .build-param .param-info {
+    min-width: 0;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+#tab-generate .build-param .param-name,
+#tab-generate .build-param .param-desc {
+    overflow-wrap: normal;
+    word-break: normal;
+}
+#tab-generate .build-param select,
+#tab-generate .build-param input:not([type="checkbox"]) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+}
+@media (max-width: 560px) {
+    #tab-generate .build-param {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
 }
