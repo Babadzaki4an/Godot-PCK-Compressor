@@ -116,7 +116,8 @@
     white-space: pre-wrap; overflow-wrap: anywhere;
     user-select: text !important; -webkit-user-select: text !important; cursor: text;
 }
-.build-result { box-sizing: border-box; max-height: 104px; overflow: auto; padding: 0 12px 12px; color: var(--text-muted); font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }\n.build-hint { max-height: 3.6em; overflow: auto; padding: 0 12px 12px; color: var(--text-muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.build-result { box-sizing: border-box; max-height: 104px; overflow: auto; padding: 0 12px 12px; color: var(--text-muted); font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.build-hint { max-height: 3.6em; overflow: auto; padding: 0 12px 12px; color: var(--text-muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 
 /* Custom.py generator */
 .file-selector-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
@@ -164,9 +165,9 @@
     .build-settings-section { padding: 16px 0; }
     .build-engine-actions { display: grid; grid-template-columns: 1fr; }
     .build-engine-actions .button { width: 100%; }
-    .build-progress { align-items: center; flex-direction: row; gap: 10px; }
-    .build-progress-track { flex: 1 1 0; }
-    .build-progress > span { flex-basis: 104px; width: 104px; min-width: 104px; }
+    .build-progress { align-items: stretch; flex-direction: column; gap: 8px; }
+    .build-progress-track { flex: 0 0 7px; width: 100%; }
+    .build-progress > span { width: 100%; min-width: 0; }
     .file-selector-row .file-input-group, .file-selector-row .file-dropdown-group { flex-basis: 100%; }
     .build-param { align-items: flex-start; flex-direction: column; }
     .build-param select, .build-param input { width: 100%; min-width: 0; flex: 0 0 auto; }
