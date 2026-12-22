@@ -442,3 +442,80 @@
 #engineBuildJobs + .build-option-toggle {
     margin-top: 8px;
 }
+
+
+/* Engine build settings: grouped fields and a distinct options section. */
+.build-engine-settings .collapsible-content {
+    padding: 20px;
+}
+.build-engine-settings .build-engine-section {
+    min-width: 0;
+}
+.build-engine-settings .build-engine-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 24px;
+}
+.build-engine-settings .form-group > label:first-child {
+    color: var(--text-secondary, var(--text-primary));
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+.build-engine-settings .form-group > .text-input {
+    width: 100%;
+    min-width: 0;
+}
+.build-jobs-control {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.build-jobs-control > .text-input {
+    flex: 1 1 110px;
+    min-width: 70px;
+}
+.build-single-thread {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+.build-engine-options-section {
+    margin-top: 20px;
+    padding-top: 17px;
+    border-top: 1px solid var(--border, #444);
+}
+.build-engine-options-section h3 {
+    margin: 0 0 12px;
+    color: var(--text-secondary, var(--text-primary));
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .02em;
+}
+.build-engine-settings .build-engine-extra-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.build-engine-settings .build-engine-extra-options .build-option-toggle {
+    min-height: 46px;
+    padding: 9px 11px;
+    border-bottom: 1px solid var(--border, #444);
+    line-height: 1.4;
+}
+.build-engine-settings .build-engine-extra-options .build-option-toggle:last-child {
+    border-bottom: 0;
+}
+@media (max-width: 700px) {
+    .build-engine-settings .collapsible-content { padding: 15px; }
+    .build-engine-settings .build-engine-grid,
+    .build-engine-settings .build-engine-extra-options {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .build-engine-settings .build-engine-extra-options .build-option-toggle:last-child {
+        border-bottom: 1px solid var(--border, #444);
+    }
+    .build-jobs-control { flex-wrap: wrap; }
+}
