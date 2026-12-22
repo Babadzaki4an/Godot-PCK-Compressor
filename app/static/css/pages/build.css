@@ -83,7 +83,7 @@
 .build-option-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .build-option-copy strong { color: var(--text-primary); font-size: 12px; font-weight: 650; line-height: 1.4; }
 .build-option-copy small { color: var(--text-muted); font-size: 11px; line-height: 1.45; }
-.build-threads { align-items: center; }
+.build-threads { align-items: flex-start; }
 .build-wasm-opt-level { display: flex; flex-direction: column; gap: 7px; max-width: 320px; margin: 0 0 12px; }
 .build-wasm-opt-level label { color: var(--text-secondary, var(--text-primary)); font-size: 12px; font-weight: 600; }
 .build-wasm-opt-flags { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
@@ -200,10 +200,11 @@
     margin: 0;
 }
 .build-threads {
-    align-self: end;
+    align-self: start;
+    align-items: flex-start;
     min-height: 38px;
 }
-.build-threads .build-option-copy { align-self: center; }
+.build-threads .build-option-copy { align-self: flex-start; }
 @media (max-width: 640px) {
     .build-engine-settings .build-engine-grid .form-group > label,
     .build-jobs-field > label { min-height: 0; }
