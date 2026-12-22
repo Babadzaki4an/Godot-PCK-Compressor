@@ -295,30 +295,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const savedPath = (key) => (localStorage.getItem(`app:${key}`) || '').trim();
     const buildTitle = document.getElementById('buildTitle');
-    let detectedGodotVersion = '';
-
-    const refreshGodotVersion = async () => {
+    const godotSourceCurrent = document.getElementById('godotSourceCurrent');
+    const refreshGodotVersion = () => {
         if (!buildTitle) return;
-        const baseTitle = t('build_title');
-        const sourcePath = savedPath('engineSrcPath');
-        detectedGodotVersion = '';
-        if (sourcePath) {
-            try {
-                const response = await fetch(`/build/engine-version?path=${encodeURIComponent(sourcePath)}`);
-                const data = await response.json();
-                if (response.ok && data.ok && data.version) detectedGodotVersion = data.version;
-            } catch (error) {
-                console.warn('Failed to detect Godot source version:', error);
-            }
-        }
-        buildTitle.textContent = detectedGodotVersion ? `${baseTitle} (${detectedGodotVersion})` : baseTitle;
+        const version = (godotSourceCurrent?.textContent || '').trim();
+        const unknown = !version || version === '—' || /not detected|не определена|не обнаружена/i.test(version);
+        buildTitle.textContent = unknown ? t('build_title') : `${t('build_title')} (${version})`;
     };
 
     refreshGodotVersion();
+    window.addEventListener('godot-source-version-updated', refreshGodotVersion);
     window.addEventListener('language-changed', refreshGodotVersion);
     window.addEventListener('build-path-reset', (event) => {
         const inputId = event.detail?.inputId;
-        if (inputId === 'engineSrcPath') refreshGodotVersion();
         if (inputId === 'customBuildScript') {
             loadExistingCustomFiles();
             loadProfileOptions();
