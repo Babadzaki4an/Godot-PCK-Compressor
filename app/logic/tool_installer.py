@@ -1,7 +1,6 @@
 """Download and install the build tools used by the Godot WebAssembly builder."""
 from __future__ import annotations
 
-import json
 import os
 import re
 import shutil
@@ -11,7 +10,6 @@ import tarfile
 import tempfile
 import threading
 import urllib.request
-import urllib.parse
 import uuid
 import zipfile
 from pathlib import Path
@@ -19,7 +17,6 @@ from pathlib import Path
 from app.utils.process_output import decode_process_output
 
 
-GODOT_SOURCE_URL = "https://github.com/godotengine/godot/archive/refs/tags/4.8-stable.tar.gz"
 EMSDK_ZIP_URL = "https://codeload.github.com/emscripten-core/emsdk/zip/refs/heads/main"
 GITHUB_HEADERS = {"User-Agent": "Godot-PCK-Compressor", "Accept": "application/vnd.github+json"}
 
@@ -145,12 +142,6 @@ class InstallJob:
                     raise RuntimeError("Archive contains an unsafe link.")
         archive.extractall(destination)
 
-    @staticmethod
-    def _require_empty_or_create(destination: Path):
-        destination.mkdir(parents=True, exist_ok=True)
-        if any(destination.iterdir()):
-            raise RuntimeError(f"Destination folder is not empty: {destination}")
-
     def _git(self, *args: str, timeout: int = 1800):
         result = subprocess.run(
             ["git", *args], capture_output=True, text=False, timeout=timeout,
@@ -204,7 +195,6 @@ class InstallJob:
             self._git_fetch_with_progress(self.version)
             self.update("install_godot_checkout", 90)
             self._git("-C", str(self.destination), "checkout", "--detach", self.version, timeout=120)
-            action = "updated"
         else:
             self.update("install_godot_clone", 2)
             result = subprocess.run(
@@ -216,8 +206,7 @@ class InstallJob:
             output = decode_process_output((result.stdout or b"") + (result.stderr or b""))
             if result.returncode:
                 raise RuntimeError(output[-3500:] or f"git clone failed with exit code {result.returncode}")
-            action = "cloned"
-        commit, _ = self._git("-C", str(self.destination), "rev-parse", "--verify", "HEAD", timeout=20)
+        self._git("-C", str(self.destination), "rev-parse", "--verify", "HEAD", timeout=20)
         describe, _ = self._git("-C", str(self.destination), "describe", "--tags", "--exact-match", timeout=20)
         if not (self.destination / ".git").exists() or not (self.destination / "SConstruct").is_file() or describe != self.version:
             raise RuntimeError("Godot source checkout finished, but the selected Git tag or SConstruct could not be verified.")
