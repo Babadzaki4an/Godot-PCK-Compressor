@@ -661,6 +661,7 @@
     margin: 0;
 }
 @media (max-width: 700px) {
+    #tab-generate .build-params-list { grid-template-columns: minmax(0, 1fr); }
     #tab-generate > .generator-file-panel { padding: 15px; }
     #tab-generate .generator-file-fields {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 42px 42px;
@@ -770,7 +771,7 @@
     align-items: center;
 }
 #tab-generate .group-tabs { margin-top: 0; }
-#tab-generate .subgroup-tabs { width: 100%; }
+#tab-generate .subgroup-tabs { width: 100%; margin-top: 14px; }
 #tab-generate .group-tab,
 #tab-generate .subgroup-tab {
     display: inline-flex;
