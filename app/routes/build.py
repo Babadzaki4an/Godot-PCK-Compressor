@@ -1,6 +1,4 @@
 # app/routes/build.py
-from pathlib import Path
-import re
 from fastapi import HTTPException, Query
 from .router_base import BaseRouter
 from app.logic import CustomPyGenerator
@@ -10,20 +8,6 @@ from app.models import CustomPyCreate, EngineBuildRequest
 
 class BuildRouter(BaseRouter):
     def register_routes(self):
-        @self.get("/engine-version")
-        async def engine_version(path: str = Query(..., description="Путь к исходникам Godot")):
-            version_file = Path(path).expanduser() / "version.py"
-            if not version_file.is_file():
-                return {"ok": False, "version": None}
-            source = version_file.read_text(encoding="utf-8")
-            parts = []
-            for name in ("major", "minor", "patch"):
-                match = re.search(rf"^\s*{name}\s*=\s*(\d+)", source, re.MULTILINE)
-                if not match:
-                    return {"ok": False, "version": None}
-                parts.append(match.group(1))
-            return {"ok": True, "version": ".".join(parts)}
-
         @self.get("/list-files")
         async def list_files(path: str = Query(..., description="Путь к папке")):
             return CustomPyGenerator.list_py_files(path)
