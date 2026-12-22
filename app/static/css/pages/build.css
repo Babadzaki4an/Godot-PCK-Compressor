@@ -27,6 +27,8 @@
 .build-tab-content.active { display: block; animation: buildTabIn .18s ease; }
 @keyframes buildTabIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .group-content, .subgroup-content { display: none; min-width: 0; }
+.group-content.active { padding-top: 12px; }
+.subgroup-content.active { padding-top: 10px; }
 .group-content.active, .subgroup-content.active { display: block; animation: buildTabIn .18s ease; }
 
 /* Engine build */
@@ -56,7 +58,7 @@
 .build-section-heading h3 { margin: 1px 0 3px; color: var(--text-primary); font-size: 13px; font-weight: 700; }
 .build-section-heading p { margin: 0; color: var(--text-muted); font-size: 11px; line-height: 1.45; }
 .build-engine-settings .build-engine-grid {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
 }
 .build-engine-settings .build-engine-grid .form-group { display: flex; flex-direction: column; gap: 7px; min-width: 0; margin: 0; }
 .build-engine-settings .build-engine-grid label, .build-jobs-field > label {
