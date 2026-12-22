@@ -215,89 +215,102 @@
 
 <!-- Таб: Генерация custom.py -->
 <div id="tab-generate" class="build-tab-content" data-tab="generate">
-    <div class="form-group file-selector-row">
-        <div class="file-input-group">
-            <label for="customPyName" data-i18n="build_filename_label">{{ _("build_filename_label") }}</label>
-            <input type="text" id="customPyName" value="custom.py" class="text-input">
+    <section class="generator-intro">
+        <h2 data-i18n="custom_generator_title">Настройка custom.py</h2>
+        <p data-i18n="custom_generator_hint">Выберите категорию, настройте нужные параметры и сохраните их в файл custom.py.</p>
+    </section>
+
+    <section class="generator-file-panel" aria-label="Файл custom.py">
+        <div class="generator-file-fields">
+            <div class="file-input-group">
+                <label for="customPyName" data-i18n="build_filename_label">{{ _("build_filename_label") }}</label>
+                <input type="text" id="customPyName" value="custom.py" class="text-input">
+            </div>
+            <div class="file-dropdown-group">
+                <label for="existingFiles" data-i18n="build_existing_files_label">{{ _("build_existing_files_label") }}</label>
+                <select id="existingFiles" class="text-input">
+                    <option value="" data-i18n="build_no_files">{{ _("build_no_files") }}</option>
+                </select>
+            </div>
+            <button id="refreshFilesBtn" class="button second-button generator-icon-button" data-i18n-title="build_refresh_files" title="Обновить список" aria-label="Обновить список">
+                <i class="fas fa-sync-alt"></i>
+            </button>
+            <button id="deleteFileBtn" class="button danger-button generator-icon-button" data-i18n-title="build_delete_file" title="Удалить выбранный файл" aria-label="Удалить выбранный файл" style="display: none;">
+                <i class="fas fa-trash-alt"></i>
+            </button>
         </div>
-        <div class="file-dropdown-group">
-            <label for="existingFiles" data-i18n="build_existing_files_label">{{ _("build_existing_files_label") }}</label>
-            <select id="existingFiles" class="text-input">
-                <option value="" data-i18n="build_no_files">{{ _("build_no_files") }}</option>
-            </select>
+        <div class="generator-file-footer">
+            <p data-i18n="custom_generator_file_hint">Выберите существующий файл, чтобы загрузить его параметры, или задайте новое имя.</p>
+            <button id="generateBtn" class="button primary-button">
+                <i class="fas fa-file-code"></i> <span data-i18n="build_generate_btn">{{ _("build_generate_btn") }}</span>
+            </button>
         </div>
-        <button id="refreshFilesBtn" class="button second-button" data-i18n-title="build_refresh_files" title="Обновить список" aria-label="Обновить список">
-            <i class="fas fa-sync-alt"></i>
-        </button>
-        <button id="deleteFileBtn" class="button danger-button" data-i18n-title="build_delete_file" title="Удалить выбранный файл" aria-label="Удалить выбранный файл" style="display: none;">
-            <i class="fas fa-trash-alt"></i>
-        </button>
-    </div>
+    </section>
 
-    <div class="form-group">
-        <button id="generateBtn" class="button primary-button">
-            <i class="fas fa-file-code"></i> <span data-i18n="build_generate_btn">{{ _("build_generate_btn") }}</span>
-        </button>
-    </div>
-
-    <div class="group-tabs">
-        {% for group in build_params | map(attribute="group") | unique | sort %}
-        <button class="group-tab" data-group="{{ group }}" data-i18n="group_{{ group }}">{{ _("group_" + group) }}</button>
-        {% endfor %}
-    </div>
-
-    {% for group in build_params | map(attribute="group") | unique | sort %}
-    <div class="group-content" data-group="{{ group }}">
-        {% if group == "modules" %}
-        <div class="subgroup-tabs">
-            {% for sg in build_params | selectattr("group", "equalto", group) | map(attribute="subgroup") | unique | sort %}
-            <button class="subgroup-tab" data-subgroup="{{ sg }}" data-i18n="subgroup_{{ sg }}">{{ _("subgroup_" + sg) }}</button>
+    <section class="generator-options-section">
+        <div class="generator-section-heading">
+            <h2 data-i18n="custom_generator_options_title">Параметры движка</h2>
+            <p data-i18n="custom_generator_options_hint">Сначала выберите раздел, затем при необходимости уточните подкатегорию.</p>
+        </div>
+        <div class="group-tabs" aria-label="Категории параметров">
+            {% for group in build_params | map(attribute="group") | unique | sort %}
+            <button class="group-tab" data-group="{{ group }}" data-i18n="group_{{ group }}">{{ _("group_" + group) }}</button>
             {% endfor %}
         </div>
-        {% for sg in build_params | selectattr("group", "equalto", group) | map(attribute="subgroup") | unique | sort %}
-        <div class="subgroup-content" data-subgroup="{{ sg }}">
+
+        {% for group in build_params | map(attribute="group") | unique | sort %}
+        <div class="group-content" data-group="{{ group }}">
+            {% if group == "modules" %}
+            <div class="subgroup-tabs" aria-label="Подкатегории">
+                {% for sg in build_params | selectattr("group", "equalto", group) | map(attribute="subgroup") | unique | sort %}
+                <button class="subgroup-tab" data-subgroup="{{ sg }}" data-i18n="subgroup_{{ sg }}">{{ _("subgroup_" + sg) }}</button>
+                {% endfor %}
+            </div>
+            {% for sg in build_params | selectattr("group", "equalto", group) | map(attribute="subgroup") | unique | sort %}
+            <div class="subgroup-content" data-subgroup="{{ sg }}">
+                <div class="build-params-list">
+                    {% for p in build_params | selectattr("group", "equalto", group) | selectattr("subgroup", "equalto", sg) %}
+                    <div class="build-param">
+                        <div class="param-info">
+                            <span class="param-name">{{ p.name }}</span>
+                            <label data-i18n="{{ p.description }}" class="param-desc">{{ _(p.description) }}</label>
+                        </div>
+                        {% if p.values | length == 1 and p.values[0] == "path" %}
+                        <input type="text" class="text-input build-param-input" data-param-name="{{ p.name }}" aria-label="{{ p.name }}">
+                        {% elif p.values | length == 2 and p.values | sort | list == ["no", "yes"] %}
+                        <input type="checkbox" class="build-param-checkbox" data-param-name="{{ p.name }}" value="yes" aria-label="{{ p.name }}">
+                        {% else %}
+                        <select class="text-input build-param-input" data-param-name="{{ p.name }}" aria-label="{{ p.name }}">
+                            {% for v in p.values %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
+                        </select>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
             <div class="build-params-list">
-                {% for p in build_params | selectattr("group", "equalto", group) | selectattr("subgroup", "equalto", sg) %}
+                {% for p in build_params | selectattr("group", "equalto", group) %}
                 <div class="build-param">
                     <div class="param-info">
                         <span class="param-name">{{ p.name }}</span>
                         <label data-i18n="{{ p.description }}" class="param-desc">{{ _(p.description) }}</label>
                     </div>
                     {% if p.values | length == 1 and p.values[0] == "path" %}
-                    <input type="text" class="text-input build-param-input" data-param-name="{{ p.name }}">
+                    <input type="text" class="text-input build-param-input" data-param-name="{{ p.name }}" aria-label="{{ p.name }}">
                     {% elif p.values | length == 2 and p.values | sort | list == ["no", "yes"] %}
-                    <input type="checkbox" class="build-param-checkbox" data-param-name="{{ p.name }}" value="yes">
+                    <input type="checkbox" class="build-param-checkbox" data-param-name="{{ p.name }}" value="yes" aria-label="{{ p.name }}">
                     {% else %}
-                    <select class="text-input build-param-input" data-param-name="{{ p.name }}">
+                    <select class="text-input build-param-input" data-param-name="{{ p.name }}" aria-label="{{ p.name }}">
                         {% for v in p.values %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
                     </select>
                     {% endif %}
                 </div>
                 {% endfor %}
             </div>
+            {% endif %}
         </div>
         {% endfor %}
-        {% else %}
-        <div class="build-params-list">
-            {% for p in build_params | selectattr("group", "equalto", group) %}
-            <div class="build-param">
-                <div class="param-info">
-                    <span class="param-name">{{ p.name }}</span>
-                    <label data-i18n="{{ p.description }}" class="param-desc">{{ _(p.description) }}</label>
-                </div>
-                {% if p.values | length == 1 and p.values[0] == "path" %}
-                <input type="text" class="text-input build-param-input" data-param-name="{{ p.name }}">
-                {% elif p.values | length == 2 and p.values | sort | list == ["no", "yes"] %}
-                <input type="checkbox" class="build-param-checkbox" data-param-name="{{ p.name }}" value="yes">
-                {% else %}
-                <select class="text-input build-param-input" data-param-name="{{ p.name }}">
-                    {% for v in p.values %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
-                </select>
-                {% endif %}
-            </div>
-            {% endfor %}
-        </div>
-        {% endif %}
-    </div>
-    {% endfor %}
+    </section>
 </div>
