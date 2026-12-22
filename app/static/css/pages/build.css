@@ -803,3 +803,31 @@
         justify-content: center;
     }
 }
+
+
+/* Generator category navigation: keep every category label on one horizontal line. */
+#tab-generate .group-tabs {
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin-top: 16px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+}
+#tab-generate .group-tabs > .group-tab,
+#tab-generate .subgroup-tabs > .subgroup-tab {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: max-content !important;
+    max-width: none !important;
+    writing-mode: horizontal-tb !important;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+    overflow-wrap: normal !important;
+    text-orientation: mixed !important;
+}
