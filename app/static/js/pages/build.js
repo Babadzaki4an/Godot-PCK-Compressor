@@ -295,12 +295,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const savedPath = (key) => (localStorage.getItem(`app:${key}`) || '').trim();
     const buildTitle = document.getElementById('buildTitle');
+    const buildGodotVersion = document.getElementById('buildGodotVersion');
     const godotSourceCurrent = document.getElementById('godotSourceCurrent');
     const refreshGodotVersion = () => {
-        if (!buildTitle) return;
         const version = (godotSourceCurrent?.textContent || '').trim();
         const unknown = !version || version === '—' || /not detected|не определена|не обнаружена/i.test(version);
-        buildTitle.textContent = unknown ? t('build_title') : `${t('build_title')} (${version})`;
+        if (buildTitle) {
+            buildTitle.textContent = unknown ? t('build_title') : `${t('build_title')} (${version})`;
+        }
+        if (buildGodotVersion) {
+            buildGodotVersion.textContent = unknown ? t('build_version_unknown') : version;
+        }
     };
 
     refreshGodotVersion();
