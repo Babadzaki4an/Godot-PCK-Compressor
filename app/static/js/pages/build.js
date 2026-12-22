@@ -242,7 +242,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const startBtn = document.getElementById('startEngineBuildBtn');
     const threadsToggle = document.getElementById('engineBuildThreads');
     const jobsInput = document.getElementById('engineBuildJobs');
-    const engineVersionInput = document.getElementById('engineBuildVersion');
     const wasmOptLevel = document.getElementById('engineWasmOptLevel');
     const wasmOptFlags = Array.from(document.querySelectorAll('input[name="wasmOptFlag"]'));
     const stopBtn = document.getElementById('stopEngineBuildBtn');
@@ -295,9 +294,31 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const savedPath = (key) => (localStorage.getItem(`app:${key}`) || '').trim();
+    const buildTitle = document.getElementById('buildTitle');
+    let detectedGodotVersion = '';
+
+    const refreshGodotVersion = async () => {
+        if (!buildTitle) return;
+        const baseTitle = t('build_title');
+        const sourcePath = savedPath('engineSrcPath');
+        detectedGodotVersion = '';
+        if (sourcePath) {
+            try {
+                const response = await fetch(`/build/engine-version?path=${encodeURIComponent(sourcePath)}`);
+                const data = await response.json();
+                if (response.ok && data.ok && data.version) detectedGodotVersion = data.version;
+            } catch (error) {
+                console.warn('Failed to detect Godot source version:', error);
+            }
+        }
+        buildTitle.textContent = detectedGodotVersion ? `${baseTitle} (${detectedGodotVersion})` : baseTitle;
+    };
+
+    refreshGodotVersion();
+    window.addEventListener('language-changed', refreshGodotVersion);
     window.addEventListener('build-path-reset', (event) => {
         const inputId = event.detail?.inputId;
-        if (inputId === 'customBuildScript') {
+        if (inputId === 'engineSrcPath') refreshGodotVersion();\n        if (inputId === 'customBuildScript') {
             loadExistingCustomFiles();
             loadProfileOptions();
         } else if (inputId === 'gdbuildProfilesPath') {
@@ -406,7 +427,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     source_path: sourcePath,
                     emsdk_path: emsdkPath,
                     target,
-                    engine_version: (engineVersionInput?.value || '').trim(),
                     jobs,
                     threads: threadsToggle?.checked || false,
                     keep_going: document.getElementById('engineBuildKeepGoing')?.checked || false,
