@@ -94,13 +94,13 @@
 .build-engine-actions button:disabled { opacity: .5; cursor: not-allowed; }
 
 /* Honest indeterminate progress and fixed-height console. */
-.build-progress { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--text-muted); font-size: 12px; }
+.build-progress { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; color: var(--text-muted); font-size: 12px; }
 .build-progress-track { flex: 1 1 0; min-width: 0; height: 7px; overflow: hidden; border-radius: 999px; background: var(--border, var(--border-color)); }
 #engineBuildProgressFill { width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width .25s ease; }
 .build-progress.is-active #engineBuildProgressFill { width: 34%; animation: engineBuildProgress 1.35s ease-in-out infinite; }
 .build-progress.is-complete #engineBuildProgressFill { background: #36b37e; animation: none; }
 .build-progress.is-error #engineBuildProgressFill { background: #e05252; animation: none; }
-.build-progress > span { flex: 0 0 132px; width: 132px; min-width: 132px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.build-progress > span { display: block; width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 @keyframes engineBuildProgress { from { transform: translateX(-115%); } to { transform: translateX(310%); } }
 .build-log-panel { flex: 0 0 auto; width: 100%; min-width: 0; overflow: hidden; border: 1px solid var(--border, var(--border-color)); border-radius: 8px; background: var(--bg-app, #1e1e2e); }
 .build-log-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 13px; border-bottom: 1px solid var(--border, var(--border-color)); color: var(--text-primary); }
@@ -116,7 +116,7 @@
     white-space: pre-wrap; overflow-wrap: anywhere;
     user-select: text !important; -webkit-user-select: text !important; cursor: text;
 }
-.build-result, .build-hint { padding: 0 12px 12px; color: var(--text-muted); font-size: 12px; overflow-wrap: anywhere; }
+.build-result { box-sizing: border-box; max-height: 104px; overflow: auto; padding: 0 12px 12px; color: var(--text-muted); font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }\n.build-hint { max-height: 3.6em; overflow: auto; padding: 0 12px 12px; color: var(--text-muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 
 /* Custom.py generator */
 .file-selector-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
