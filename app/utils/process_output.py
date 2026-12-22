@@ -83,10 +83,10 @@ def decode_process_output(data: bytes | bytearray | memoryview | str | None,
             continue
         # Several legacy Windows code pages can decode the same byte sequence.
         # Prefer natural text over a technically valid but visibly garbled decode.
-        cyrillic = sum("\\u0400" <= char <= "\\u052f" for char in text)
+        cyrillic = sum(0x0400 <= ord(char) <= 0x052f for char in text)
         letters = sum(char.isalpha() for char in text)
-        box_drawing = sum("\\u2500" <= char <= "\\u259f" for char in text)
-        controls = sum(unicodedata.category(char) == "Cc" and char not in "\\r\\n\\t" for char in text)
+        box_drawing = sum(0x2500 <= ord(char) <= 0x259f for char in text)
+        controls = sum(unicodedata.category(char) == "Cc" and char not in ("\r", "\n", "\t") for char in text)
         decoded.append((cyrillic * 3 + letters - box_drawing * 5 - controls * 10, text))
     if decoded:
         return max(decoded, key=lambda item: item[0])[1]
