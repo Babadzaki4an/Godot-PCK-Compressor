@@ -430,3 +430,101 @@
         min-width: 100px;
     }
 }
+
+
+/* Custom.py generator — clear hierarchy and predictable controls. */
+#tab-generate { max-width: 1180px; margin-inline: auto; }
+#tab-generate .generator-intro { margin: 2px 0 18px; }
+#tab-generate .generator-intro h2,
+#tab-generate .generator-section-heading h2 {
+    margin: 0 0 5px; color: var(--text-primary); font-size: 19px; font-weight: 700;
+}
+#tab-generate .generator-intro p,
+#tab-generate .generator-section-heading p {
+    margin: 0; max-width: 760px; color: var(--text-muted); font-size: 13px; line-height: 1.55;
+}
+#tab-generate .generator-file-panel {
+    padding: 18px; margin-bottom: 24px;
+    border: 1px solid var(--border, var(--border-color));
+    border-radius: 12px; background: var(--card-bg, var(--bg-secondary));
+}
+#tab-generate .generator-file-fields {
+    display: grid; grid-template-columns: minmax(180px, .9fr) minmax(220px, 1.1fr) 42px 42px;
+    align-items: end; gap: 12px;
+}
+#tab-generate .generator-file-fields > div { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+#tab-generate .generator-file-fields label {
+    min-height: 0; color: var(--text-secondary, var(--text-primary));
+    font-size: 12px; font-weight: 650; line-height: 1.35;
+}
+#tab-generate .generator-file-fields .text-input { width: 100%; min-width: 0; min-height: 40px; }
+#tab-generate .generator-icon-button {
+    display: inline-flex; width: 42px; height: 40px; min-width: 42px;
+    align-items: center; justify-content: center; padding: 0;
+}
+#tab-generate .generator-file-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border, var(--border-color));
+}
+#tab-generate .generator-file-footer p { margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+#tab-generate #generateBtn { flex: 0 0 auto; min-height: 40px; padding-inline: 18px; }
+#tab-generate .generator-options-section { min-width: 0; }
+#tab-generate .generator-section-heading { margin-bottom: 13px; }
+#tab-generate .group-tabs {
+    display: flex; flex-wrap: wrap; gap: 7px; padding: 0 0 13px; margin: 0 0 15px;
+    border-bottom: 1px solid var(--border, var(--border-color));
+}
+#tab-generate .group-tab {
+    min-height: 36px; padding: 7px 14px; border: 1px solid var(--border, var(--border-color));
+    border-radius: 8px; background: transparent; color: var(--text-secondary, var(--text-muted));
+    font-size: 12px; font-weight: 600; white-space: normal; transition: background .15s, border-color .15s, color .15s;
+}
+#tab-generate .group-tab:hover:not(.active) { background: var(--btn-hover); color: var(--text-primary); }
+#tab-generate .group-tab.active { color: var(--accent-contrast, #fff); background: var(--accent); border-color: var(--accent); }
+#tab-generate .group-content.active { padding: 0; }
+#tab-generate .subgroup-tabs {
+    display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0 0 12px;
+    border-bottom: 1px solid var(--border, var(--border-color));
+}
+#tab-generate .subgroup-tab {
+    min-height: 31px; padding: 6px 11px; border: 1px solid var(--border, var(--border-color));
+    border-radius: 7px; background: var(--bg-app, transparent); color: var(--text-muted);
+    font-size: 11px; font-weight: 550; transition: background .15s, border-color .15s, color .15s;
+}
+#tab-generate .subgroup-tab:hover:not(.active) { color: var(--text-primary); border-color: var(--text-muted); }
+#tab-generate .subgroup-tab.active { color: var(--text-primary); background: var(--card-bg, var(--bg-secondary)); border-color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+#tab-generate .build-params-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+#tab-generate .build-param {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 240px);
+    align-items: center; gap: 18px; min-height: 68px; padding: 12px 15px;
+    border: 1px solid var(--border, var(--border-color)); border-radius: 9px;
+    background: var(--card-bg, var(--bg-secondary)); transition: border-color .15s, background .15s;
+}
+#tab-generate .build-param:hover { border-color: var(--text-muted); }
+#tab-generate .build-param .param-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+#tab-generate .build-param .param-name {
+    color: var(--text-primary); font-size: 12px; font-weight: 650; letter-spacing: 0;
+    line-height: 1.35; text-transform: none; overflow-wrap: anywhere;
+}
+#tab-generate .build-param .param-desc { color: var(--text-muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+#tab-generate .build-param select,
+#tab-generate .build-param input:not([type="checkbox"]) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 38px; }
+#tab-generate .build-param input[type="checkbox"] {
+    justify-self: start; width: 19px; height: 19px; margin: 0 0 0 2px;
+    accent-color: var(--accent); cursor: pointer;
+}
+@media (max-width: 700px) {
+    #tab-generate .generator-file-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 42px 42px; gap: 8px; }
+    #tab-generate .generator-file-footer { align-items: stretch; flex-direction: column; }
+    #tab-generate #generateBtn { width: 100%; justify-content: center; }
+    #tab-generate .build-param { grid-template-columns: minmax(0, 1fr) minmax(110px, 38%); gap: 10px; }
+}
+@media (max-width: 480px) {
+    #tab-generate .generator-file-panel { padding: 13px; }
+    #tab-generate .generator-file-fields { grid-template-columns: minmax(0, 1fr) 42px 42px; }
+    #tab-generate .generator-file-fields .file-input-group,
+    #tab-generate .generator-file-fields .file-dropdown-group { grid-column: 1 / -1; }
+    #tab-generate .build-param { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+    #tab-generate .build-param select,
+    #tab-generate .build-param input:not([type="checkbox"]) { width: 100%; }
+}
