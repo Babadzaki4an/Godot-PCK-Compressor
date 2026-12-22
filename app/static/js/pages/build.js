@@ -267,7 +267,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Never mistake percentages in compiler diagnostics for build completion.
         currentBuildActivity = trimmedLine.slice(0, 160);
         // Godot/SCons prints progress as "[ 42%]" at the beginning of output lines.
-        const percentMatch = trimmedLine.match(/^\[\s*(\d{1,3})%\]/);
+        const percentMatch = trimmedLine.match(/\[\s*(\d{1,3})%\]/);
         if (percentMatch) {
             const percent = Math.max(0, Math.min(100, Number(percentMatch[1])));
             detectedProgress = { percent, label: trimmedLine.slice(0, 120) };
