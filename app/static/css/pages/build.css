@@ -209,3 +209,34 @@
     .build-engine-settings .build-engine-grid .form-group > label,
     .build-jobs-field > label { min-height: 0; }
 }
+
+
+/* Separate engine-build settings into clearly bounded groups. */
+.build-settings-layout { gap: 12px; padding: 14px 0; }
+.build-settings-section {
+    padding: 18px;
+    border: 1px solid var(--border, var(--border-color));
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-app, transparent) 82%, var(--card-bg, transparent));
+}
+.build-settings-section:first-child,
+.build-settings-section:last-child { padding: 18px; border-bottom: 1px solid var(--border, var(--border-color)); }
+.build-section-heading { margin-bottom: 15px; }
+.build-version-field { grid-column: span 1; }
+.build-version-value {
+    display: flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 0 11px;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    cursor: default;
+}
+@media (max-width: 640px) {
+    .build-settings-layout { gap: 10px; padding: 10px 0; }
+    .build-settings-section,
+    .build-settings-section:first-child,
+    .build-settings-section:last-child { padding: 15px; }
+}
