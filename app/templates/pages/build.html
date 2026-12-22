@@ -19,13 +19,20 @@
             <div class="collapsible-content open" data-collapse-content="engine-build-settings">
         <div class="build-settings-layout">
             <section class="build-settings-section build-main-settings">
-                <div class="build-section-heading">
+                <div class="collapsible-header build-section-collapse-header">
+                    <div class="build-section-heading">
                     <span class="build-section-index">01</span>
                     <div>
                         <h3 data-i18n="build_main_options_title">Основные параметры</h3>
                         <p data-i18n="build_main_options_hint">Выберите конфигурацию и файлы настроек для сборки.</p>
                     </div>
                 </div>
+                    <button type="button" class="toggle-btn" data-collapse-toggle="build-main-settings" aria-expanded="true" aria-label="Свернуть или развернуть">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="collapsible-content open" data-collapse-content="build-main-settings">
+
                 <div class="build-engine-grid">
                     <div class="form-group build-version-field">
                         <label data-i18n="settings_tools_godot_version">Версия движка</label>
@@ -51,32 +58,50 @@
                         </select>
                     </div>
                 </div>
+            
+                </div>
             </section>
 
             <section class="build-settings-section">
-                <div class="build-section-heading">
+                <div class="collapsible-header build-section-collapse-header">
+                    <div class="build-section-heading">
                     <span class="build-section-index">02</span>
                     <div>
                         <h3 data-i18n="build_execution_options_title">Параметры выполнения</h3>
                         <p data-i18n="build_execution_options_hint">Настройте количество параллельных задач SCons (-j).</p>
                     </div>
                 </div>
+                    <button type="button" class="toggle-btn" data-collapse-toggle="build-execution-settings" aria-expanded="false" aria-label="Свернуть или развернуть">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="collapsible-content" data-collapse-content="build-execution-settings">
+
                 <div class="build-execution-row">
                     <div class="build-jobs-field">
                         <label for="engineBuildJobs" data-i18n="build_jobs_label">{{ _("build_jobs_label") }}</label>
                         <input id="engineBuildJobs" class="text-input" type="number" min="1" max="128" value="4">
                     </div>
                 </div>
+            
+                </div>
             </section>
 
             <section class="build-settings-section build-extra-settings">
-                <div class="build-section-heading">
+                <div class="collapsible-header build-section-collapse-header">
+                    <div class="build-section-heading">
                     <span class="build-section-index">03</span>
                     <div>
                         <h3 data-i18n="build_extra_options_title">Дополнительные параметры</h3>
                         <p data-i18n="build_extra_options_hint">Дополнительные параметры SCons, поддержка потоков и постобработка.</p>
                     </div>
                 </div>
+                    <button type="button" class="toggle-btn" data-collapse-toggle="build-extra-settings-collapse" aria-expanded="false" aria-label="Свернуть или развернуть">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="collapsible-content" data-collapse-content="build-extra-settings-collapse">
+
                 <div class="build-option-grid">
                     <label class="build-option-card build-threads" for="engineBuildThreads">
                         <input id="engineBuildThreads" type="checkbox">
@@ -107,16 +132,25 @@
                         </span>
                     </label>
                 </div>
+            
+                </div>
             </section>
 
             <section class="build-settings-section build-wasm-opt-settings">
-                <div class="build-section-heading">
+                <div class="collapsible-header build-section-collapse-header">
+                    <div class="build-section-heading">
                     <span class="build-section-index">04</span>
                     <div>
                         <h3 data-i18n="build_wasm_opt_title">Оптимизация WebAssembly</h3>
                         <p data-i18n="build_wasm_opt_hint">Настройки wasm-opt применяются к godot.wasm после завершения сборки.</p>
                     </div>
                 </div>
+                    <button type="button" class="toggle-btn" data-collapse-toggle="build-wasm-opt-collapse" aria-expanded="false" aria-label="Свернуть или развернуть">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="collapsible-content" data-collapse-content="build-wasm-opt-collapse">
+
                 <div class="build-wasm-opt-level">
                     <label for="engineWasmOptLevel" data-i18n="build_wasm_opt_level">Уровень оптимизации</label>
                     <select id="engineWasmOptLevel" class="text-input">
@@ -140,6 +174,8 @@
                     <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--duplicate-function-elimination" checked><span>--duplicate-function-elimination</span></label>
                     <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--memory-packing" checked><span>--memory-packing</span></label>
                     <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--enable-simd" checked><span>--enable-simd</span></label>
+                </div>
+            
                 </div>
             </section>
         </div>
