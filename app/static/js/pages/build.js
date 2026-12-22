@@ -297,8 +297,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const buildTitle = document.getElementById('buildTitle');
     const buildGodotVersion = document.getElementById('buildGodotVersion');
     const godotSourceCurrent = document.getElementById('godotSourceCurrent');
+    const godotVersionSelect = document.getElementById('godotSourceVersion');
     const refreshGodotVersion = () => {
-        const version = (godotSourceCurrent?.textContent || '').trim();
+        const currentLabel = (godotSourceCurrent?.textContent || '').trim();
+        const selectedSourceVersion = savedPath('engineSrcPath') ? (godotVersionSelect?.value || '').trim() : '';
+        const version = currentLabel && !/not detected|не определена|не обнаружена/i.test(currentLabel)
+            ? currentLabel
+            : selectedSourceVersion;
         const unknown = !version || version === '—' || /not detected|не определена|не обнаружена/i.test(version);
         if (buildTitle) {
             buildTitle.textContent = unknown ? t('build_title') : `${t('build_title')} (${version})`;
