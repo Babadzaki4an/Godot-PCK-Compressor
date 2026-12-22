@@ -17,7 +17,7 @@ from app.utils.process_output import decode_process_output, decode_process_strea
 
 
 class BuildJob:
-    def __init__(self, source: Path, emsdk: Path, target: str, jobs: int,
+    def __init__(self, source: Path, emsdk: Path, target: str, jobs: int, threads: bool,
                  build_profile: Path, custom_script: Path | None, wasm_opt: Path | None,
                  apply_wasm_opt: bool = False, keep_going: bool = False,
                  explain_build: bool = False):
@@ -26,6 +26,7 @@ class BuildJob:
         self.emsdk = emsdk
         self.target = target
         self.jobs = jobs
+        self.threads = threads
         self.keep_going = keep_going
         self.explain_build = explain_build
         self.build_profile = build_profile
@@ -243,6 +244,7 @@ class BuildJob:
             args = [
                 sys.executable, "-c", scons_entry,
                 "platform=web", f"target={self.target}", "arch=wasm32",
+                f"threads={'yes' if self.threads else 'no'}",
                 f"-j{self.jobs}", f"build_profile={self.build_profile}",
             ]
             if self.keep_going:
@@ -312,7 +314,7 @@ class EngineBuilder:
 
     @classmethod
     def start(cls, source_path: str, emsdk_path: str, target: str,
-              jobs: int, build_profile_name: str = "", profile_dir: str = "",
+              jobs: int, threads: bool = False, build_profile_name: str = "", profile_dir: str = "",
               custom_script_name: str = "", custom_dir: str = "",
               wasm_opt_path: str = "", apply_wasm_opt: bool = False,
               keep_going: bool = False, explain_build: bool = False):
@@ -365,7 +367,7 @@ class EngineBuilder:
         with cls._lock:
             if cls._job and cls._job.status in ("starting", "running"):
                 raise RuntimeError("build_already_running")
-            job = BuildJob(source, emsdk, target, jobs, build_profile, custom_script, wasm_opt, apply_wasm_opt, keep_going, explain_build)
+            job = BuildJob(source, emsdk, target, jobs, threads, build_profile, custom_script, wasm_opt, apply_wasm_opt, keep_going, explain_build)
             cls._job = job
             job.start()
             return job.snapshot()
