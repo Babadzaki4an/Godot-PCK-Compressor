@@ -4,25 +4,36 @@ import signal
 import shutil
 import subprocess
 import sys
-import ctypes
-import locale
+import tempfile
 import threading
 import uuid
+import zipfile
 from collections import deque
 from pathlib import Path
 
+from app.logic.tool_installer import add_scons_packages_to_env, get_scons_packages_dir
+from app.utils.process_output import decode_process_output
+
 
 class BuildJob:
-    def __init__(self, source: Path, emsdk: Path, target: str, jobs: int,
-                 build_profile: Path, custom_script: Path | None, wasm_opt: Path | None):
+    def __init__(self, source: Path, emsdk: Path, target: str, jobs: int, threads: bool,
+                 build_profile: Path, custom_script: Path | None, wasm_opt: Path | None,
+                 apply_wasm_opt: bool = False, keep_going: bool = False,
+                 explain_build: bool = False, wasm_opt_level: str = "-Oz",
+                 wasm_opt_flags: list[str] | None = None):
         self.id = uuid.uuid4().hex
         self.source = source
         self.emsdk = emsdk
         self.target = target
         self.jobs = jobs
+        self.threads = threads
+        self.keep_going = keep_going
+        self.explain_build = explain_build
         self.build_profile = build_profile
         self.custom_script = custom_script
-        self.wasm_opt = wasm_opt
+        self.wasm_opt = wasm_opt if apply_wasm_opt else None
+        self.wasm_opt_level = wasm_opt_level
+        self.wasm_opt_flags = list(wasm_opt_flags or [])
         self.status = "starting"
         self.return_code = None
         self.error = ""
@@ -78,46 +89,62 @@ class BuildJob:
         return True
 
     @staticmethod
-    def _windows_oem_encoding():
-        if os.name != "nt":
-            return locale.getpreferredencoding(False) or "utf-8"
-        try:
-            code_page = ctypes.windll.kernel32.GetOEMCP()
-            return f"cp{code_page}"
-        except (AttributeError, OSError):
-            return locale.getpreferredencoding(False) or "utf-8"
-
-    @staticmethod
     def _decode_output(data: bytes) -> str:
-        if not data:
-            return ""
-        for encoding in ("utf-8", BuildJob._windows_oem_encoding(),
-                         locale.getpreferredencoding(False) or "utf-8", "cp1251"):
-            try:
-                return data.decode(encoding)
-            except (UnicodeDecodeError, LookupError):
-                continue
-        return data.decode("utf-8", errors="replace")
+        return decode_process_output(data)
 
     def _load_emsdk_environment(self):
         if os.name == "nt":
-            env_script = self.emsdk / "emsdk_env.bat"
-            if not env_script.is_file():
-                raise RuntimeError(f"emsdk_env.bat not found: {env_script}")
-            command = f'"call "{env_script}" >nul && set"'
-            result = subprocess.run(
-                ["cmd.exe", "/d", "/s", "/c", command],
-                cwd=self.source, capture_output=True, timeout=60
+            env_candidates = (
+                self.emsdk / "emsdk_env.bat",
+                self.emsdk / "emscripten" / "emsdk_env.bat",
             )
+            env_script = next((candidate for candidate in env_candidates if candidate.is_file()), None)
+            if env_script is None:
+                searched = " or ".join(str(candidate) for candidate in env_candidates)
+                raise RuntimeError(f"emsdk_env.bat not found. Checked: {searched}")
+            # Run activation from a temporary batch wrapper. Passing a compound
+            # command directly to cmd.exe /c is fragile when paths contain spaces.
+            wrapper_path = None
+            try:
+                fd, wrapper_name = tempfile.mkstemp(
+                    prefix="godot_emsdk_", suffix=".bat", dir=str(self.source)
+                )
+                wrapper_path = Path(wrapper_name)
+                with os.fdopen(fd, "w", encoding="utf-8", newline="") as wrapper:
+                    wrapper.write("@echo off\r\n")
+                    wrapper.write("chcp 1251 >nul\r\n")
+                    wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\r\n')
+                    wrapper.write("chcp 1251 >nul\r\n")
+                    wrapper.write("if errorlevel 1 exit /b %errorlevel%\r\n")
+                    wrapper.write("set\r\n")
+
+                # Match the working build launcher in main: let Windows cmd.exe
+                # execute a command string through the shell instead of passing a
+                # quoted BAT path as an argv token (which cmd treats as a command name).
+                wrapper_env = os.environ.copy()
+                wrapper_env["GODOT_EMSDK_ENV_SCRIPT"] = str(env_script)
+                wrapper_env["VSLANG"] = "1033"
+                wrapper_env["PYTHONUTF8"] = "1"
+                result = subprocess.run(
+                    f'call "{wrapper_path}"', cwd=self.source, env=wrapper_env,
+                    shell=True, capture_output=True, timeout=60
+                )
+            finally:
+                if wrapper_path and wrapper_path.exists():
+                    wrapper_path.unlink()
+
             if result.returncode:
-                error = self._decode_output(result.stderr).strip()
+                error = decode_process_output(result.stderr).strip()
                 raise RuntimeError(error or "Failed to activate Emscripten")
+            # shell=True uses the same cmd.exe invocation style as the working
+            # launcher in main; decode its console output using Windows code pages.
+            set_output = self._decode_output(result.stdout or b"")
             env = {}
-            for line in result.stdout.splitlines():
-                if b"=" in line:
-                    key, value = line.split(b"=", 1)
+            for line in set_output.splitlines():
+                if "=" in line:
+                    key, value = line.split("=", 1)
                     if key:
-                        env[key.decode("ascii", errors="ignore")] = self._decode_output(value)
+                        env[key] = value
         else:
             env_script = self.emsdk / "emsdk_env.sh"
             if not env_script.is_file():
@@ -136,9 +163,51 @@ class BuildJob:
 
         # Keep Python/SCons output deterministic even when Windows uses a legacy OEM code page.
         env["PYTHONIOENCODING"] = "utf-8"
+        env["PYTHONUTF8"] = "1"
         if self.wasm_opt:
             env["PATH"] = str(self.wasm_opt.parent) + os.pathsep + env.get("PATH", "")
         return env
+
+    def _optimize_archive(self, archive: Path):
+        self.append_log(f"Running wasm-opt ({self.wasm_opt_level})...")
+        with tempfile.TemporaryDirectory(prefix="godot_wasm_opt_", dir=str(self.output_dir)) as temp_dir:
+            temp_path = Path(temp_dir)
+            optimized_archive = temp_path / archive.name
+            with zipfile.ZipFile(archive, "r") as source_zip:
+                wasm_entry = next(
+                    (info for info in source_zip.infolist()
+                     if not info.is_dir() and Path(info.filename).name == "godot.wasm"),
+                    None,
+                )
+                if wasm_entry is None:
+                    raise RuntimeError("godot.wasm was not found inside the build archive")
+
+                input_wasm = temp_path / "godot.wasm"
+                output_wasm = temp_path / "godot.optimized.wasm"
+                input_wasm.write_bytes(source_zip.read(wasm_entry))
+                command = [
+                    str(self.wasm_opt), str(input_wasm), self.wasm_opt_level,
+                    *self.wasm_opt_flags, "-o", str(output_wasm),
+                ]
+                self.append_log("$ " + subprocess.list2cmdline(command))
+                result = subprocess.run(
+                    command, cwd=self.source, env=self._load_emsdk_environment(),
+                    capture_output=True, timeout=None,
+                )
+                if result.returncode != 0:
+                    details = self._decode_output(result.stderr or result.stdout or b"").strip()
+                    raise RuntimeError("wasm-opt failed" + (f": {details}" if details else ""))
+                if not output_wasm.is_file() or output_wasm.stat().st_size == 0:
+                    raise RuntimeError("wasm-opt did not create an optimized WebAssembly file")
+
+                with zipfile.ZipFile(optimized_archive, "w") as target_zip:
+                    for info in source_zip.infolist():
+                        if info.filename == wasm_entry.filename:
+                            target_zip.writestr(info, output_wasm.read_bytes())
+                        else:
+                            target_zip.writestr(info, source_zip.read(info))
+            os.replace(optimized_archive, archive)
+        self.append_log("WASM archive updated with optimized godot.wasm")
 
     def _run(self):
         try:
@@ -147,13 +216,47 @@ class BuildJob:
                 return
 
             env = self._load_emsdk_environment()
+
+            version_file = self.source / "version.py"
+            if version_file.is_file():
+                version_source = version_file.read_text(encoding="utf-8")
+                import re
+                version_parts = [
+                    re.search(rf"^\s*{part}\s*=\s*(\d+)", version_source, re.MULTILINE)
+                    for part in ("major", "minor", "patch")
+                ]
+                if all(version_parts):
+                    detected_engine_version = ".".join(match.group(1) for match in version_parts)
+                    self.append_log("Godot " + detected_engine_version)
+
+            # emsdk may prepend its own Python-related variables. Those can make
+            # the app's virtualenv Python unable to import its installed SCons.
+            # Keep all Emscripten PATH/SDK variables, but isolate Python itself.
+            build_env = env.copy()
+            for variable in ("PYTHONHOME", "PYTHONPATH", "PYTHONEXECUTABLE", "PYTHONUSERBASE"):
+                build_env.pop(variable, None)
+            build_env["PYTHONIOENCODING"] = "utf-8"
+            build_env["PYTHONUTF8"] = "1"
+            add_scons_packages_to_env(build_env)
+
+            scons_package_dir = get_scons_packages_dir()
+            scons_probe_code = (
+                "import sys; sys.path.insert(0, %r); "
+                "import SCons; from SCons.Script import main; print(SCons.__version__)"
+            ) % str(scons_package_dir)
             scons_check = subprocess.run(
-                [sys.executable, "-m", "SCons", "--version"],
-                cwd=self.source, env=env, capture_output=True, timeout=30
+                [sys.executable, "-c", scons_probe_code],
+                cwd=self.source, env=build_env, capture_output=True, timeout=30
             )
-            if scons_check.returncode:
-                raise RuntimeError("build_scons_missing")
-            self.append_log(self._decode_output(scons_check.stdout).strip())
+            scons_output = self._decode_output(scons_check.stdout + scons_check.stderr).strip()
+            if scons_check.returncode or "no module named scons" in scons_output.lower():
+                self.append_log(scons_output or "SCons is not available.")
+                raise RuntimeError(
+                    "SCons is not installed in the Python environment used by this app. "
+                    f"Install it with: \"{sys.executable}\" -m pip install \"SCons>=4.4,<5\""
+                )
+            if scons_output:
+                self.append_log(scons_output)
 
             if os.name == "nt":
                 emcc_check = subprocess.run(
@@ -165,8 +268,20 @@ class BuildJob:
                     ["emcc", "--version"], cwd=self.source, env=env,
                     capture_output=True, timeout=30
                 )
+            emcc_output = self._decode_output((emcc_check.stdout or b"") + (emcc_check.stderr or b"")).strip()
             if emcc_check.returncode:
-                raise RuntimeError(self._decode_output(emcc_check.stderr).strip() or "emcc is not available")
+                raise RuntimeError(emcc_output or "emcc is not available")
+            import re
+            version_match = re.search(r"\bemcc .*?\b(\d+\.\d+\.\d+)\b", emcc_output, re.IGNORECASE)
+            if not version_match:
+                raise RuntimeError("Could not determine Emscripten version. Please update Emscripten SDK.")
+            emcc_version = tuple(int(part) for part in version_match.group(1).split("."))
+            if emcc_version < (6, 0, 1):
+                raise RuntimeError(
+                    "Godot 4.11.1 requires Emscripten 6.0.1 or newer. "
+                    "Detected: " + version_match.group(1) + ". Update the Emscripten SDK from Settings."
+                )
+            self.append_log("Emscripten " + version_match.group(1))
 
             if self.stop_requested.is_set():
                 self.status = "stopped"
@@ -177,33 +292,76 @@ class BuildJob:
                 shutil.copy2(self.custom_script, destination)
                 self.append_log(f"Copied custom.py: {self.custom_script} -> {destination}")
 
+            scons_entry = (
+                "import sys; sys.path.insert(0, %r); "
+                "from SCons.Script import main; main()"
+            ) % str(scons_package_dir)
             args = [
-                sys.executable, "-m", "SCons",
+                sys.executable, "-c", scons_entry,
                 "platform=web", f"target={self.target}", "arch=wasm32",
+                f"threads={'yes' if self.threads else 'no'}",
                 f"-j{self.jobs}", f"build_profile={self.build_profile}",
             ]
+            if self.keep_going:
+                args.append("--keep-going")
+            if self.explain_build:
+                args.append("--debug=explain")
             self.command = args
             self.append_log("$ " + subprocess.list2cmdline(args))
             self.status = "running"
 
             self.process = subprocess.Popen(
-                args, cwd=self.source, env=env,
+                args, cwd=self.source, env=build_env,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 bufsize=0,
                 creationflags=(subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0),
                 start_new_session=(os.name != "nt"),
             )
-            for line in iter(self.process.stdout.readline, b""):
-                self.append_log(self._decode_output(line))
+            # SCons progress uses carriage returns as well as newlines. readline()
+            # waits for LF, so consume chunks and publish CR/LF records immediately.
+            pending = bytearray()
+            while True:
+                chunk = self.process.stdout.read(4096)
+                if not chunk:
+                    break
+                pending.extend(chunk)
+                while True:
+                    positions = [pos for pos in (pending.find(b"\n"), pending.find(b"\r")) if pos >= 0]
+                    if not positions:
+                        break
+                    end = min(positions)
+                    record = bytes(pending[:end])
+                    separator = pending[end:end + 1]
+                    del pending[:end + 1]
+                    if separator == b"\r" and pending[:1] == b"\n":
+                        del pending[:1]
+                    self.append_log(decode_process_output(record))
+            if pending:
+                self.append_log(decode_process_output(bytes(pending)))
             self.return_code = self.process.wait()
             if self.stop_requested.is_set():
                 self.status = "stopped"
-            elif self.return_code == 0:
-                self.status = "success"
-                self.append_log("Build completed successfully.")
-            else:
+            elif self.return_code != 0:
                 self.status = "error"
                 self.append_log(f"Build failed with exit code {self.return_code}.")
+            else:
+                archive_suffix = "threads" if self.threads else "nothreads"
+                expected_archive = self.output_dir / f"godot.web.{self.target}.wasm32.{archive_suffix}.zip"
+                # Godot's Web templates include the threading mode in the archive filename.
+                # Keep a compatibility fallback for source revisions using the older name.
+                if not expected_archive.is_file():
+                    legacy_archive = self.output_dir / f"godot.web.{self.target}.wasm32.zip"
+                    if legacy_archive.is_file():
+                        expected_archive = legacy_archive
+                if not expected_archive.is_file() or expected_archive.stat().st_size == 0:
+                    self.status = "error"
+                    self.error = f"Build process exited with code 0, but expected output was not created: {expected_archive}"
+                    self.append_log(f"ERROR: {self.error}")
+                else:
+                    if self.wasm_opt:
+                        self._optimize_archive(expected_archive)
+                    self.status = "success"
+                    self.append_log(f"Build completed successfully: {expected_archive}")
         except Exception as exc:
             self.error = str(exc)
             self.status = "stopped" if self.stop_requested.is_set() else "error"
@@ -220,9 +378,11 @@ class EngineBuilder:
 
     @classmethod
     def start(cls, source_path: str, emsdk_path: str, target: str,
-              jobs: int, build_profile_name: str = "", profile_dir: str = "",
+              jobs: int, threads: bool = False, build_profile_name: str = "", profile_dir: str = "",
               custom_script_name: str = "", custom_dir: str = "",
-              wasm_opt_path: str = ""):
+              wasm_opt_path: str = "", apply_wasm_opt: bool = False,
+              keep_going: bool = False, explain_build: bool = False,
+              wasm_opt_level: str = "-Oz", wasm_opt_flags: list[str] | None = None):
         source = Path(source_path).expanduser().resolve()
         emsdk = Path(emsdk_path).expanduser().resolve()
 
@@ -255,16 +415,41 @@ class EngineBuilder:
             if custom_script.parent != custom_folder or not custom_script.is_file():
                 raise ValueError("build_invalid_profile")
 
+        allowed_opt_levels = {"-Oz", "-Os", "-O3", "-O2", "-O1", "-O0"}
+        allowed_wasm_flags = {
+            "--converge", "--enable-exception-handling",
+            "--enable-nontrapping-float-to-int", "--enable-bulk-memory-opt",
+            "--strip-debug", "--strip-dwarf", "--strip-producers",
+            "--remove-unused-module-elements", "--duplicate-function-elimination",
+            "--memory-packing", "--enable-simd", "--enable-multivalue",
+        }
+        if wasm_opt_level not in allowed_opt_levels:
+            raise ValueError("build_invalid_wasm_opt_level")
+        if any(flag not in allowed_wasm_flags for flag in (wasm_opt_flags or [])):
+            raise ValueError("build_invalid_wasm_opt_flags")
+
         wasm_opt = None
-        if wasm_opt_path:
-            wasm_opt = Path(wasm_opt_path).expanduser().resolve()
-            if not wasm_opt.is_file():
+        if apply_wasm_opt:
+            if not wasm_opt_path:
+                raise ValueError("build_wasm_opt_path_required")
+            selected_wasm_opt = Path(wasm_opt_path).expanduser().resolve()
+            executable_name = "wasm-opt.exe" if os.name == "nt" else "wasm-opt"
+            if selected_wasm_opt.is_dir():
+                matches = sorted(selected_wasm_opt.rglob(executable_name))
+                wasm_opt = matches[0] if matches else None
+            else:
+                wasm_opt = selected_wasm_opt if selected_wasm_opt.is_file() and selected_wasm_opt.name.lower() == executable_name.lower() else None
+            if wasm_opt is None or not wasm_opt.is_file():
                 raise ValueError("build_invalid_wasm_opt")
 
         with cls._lock:
             if cls._job and cls._job.status in ("starting", "running"):
                 raise RuntimeError("build_already_running")
-            job = BuildJob(source, emsdk, target, jobs, build_profile, custom_script, wasm_opt)
+            job = BuildJob(
+                source, emsdk, target, jobs, threads, build_profile, custom_script,
+                wasm_opt, apply_wasm_opt, keep_going, explain_build,
+                wasm_opt_level, wasm_opt_flags,
+            )
             cls._job = job
             job.start()
             return job.snapshot()

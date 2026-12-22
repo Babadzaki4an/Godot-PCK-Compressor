@@ -492,6 +492,15 @@ a:hover {
     color: var(--text-primary, #f8f8f2);
 }
 
+/* Shared native dropdown styling used on Compression and Build. */
+select.text-input {
+    cursor: pointer;
+}
+select.text-input:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
 .settings-group .field-row .folder-selector .text-input {
     width: 100%;
 }
@@ -660,4 +669,537 @@ input[type="checkbox"] {
     .content.expanded {
         margin-left: 0 !important;
     }
+}
+
+
+/* Compact build-tools panel */
+.dependency-section { padding:10px 14px; margin-bottom:14px; background:rgba(0,0,0,.10); border:1px solid var(--border-color); border-radius:8px; gap:0; }
+.refresh-tools-btn { display:inline-flex; align-items:center; justify-content:center; flex:0 0 34px; width:34px; height:34px; padding:0; border:1px solid var(--border-color); border-radius:50%; background:var(--btn-bg); color:var(--text-primary); cursor:pointer; line-height:1; }
+.refresh-tools-btn:hover:not(:disabled) { background:var(--btn-hover); }
+.refresh-tools-btn:disabled { opacity:.55; cursor:wait; }
+.refresh-tools-btn.is-loading i { animation:tools-spin .8s linear infinite; }
+@keyframes tools-spin { to { transform:rotate(360deg); } }
+.dependency-row { display:grid; grid-template-columns:145px 90px minmax(180px,1fr); gap:8px 12px; align-items:center; padding:7px 0; border-top:1px solid var(--border-color); }
+.dependency-row-path .dependency-path { grid-column:3; grid-row:1; }
+.dependency-row-path .dependency-detail { grid-column:3; grid-row:2; }
+.dependency-row-path { grid-template-rows:auto auto; }
+.dependency-row-path .dependency-name,.dependency-row-path .dependency-state { grid-row:1; }
+.dependency-row-path .dependency-detail { padding-top:0; }
+.dependency-row-python .dependency-detail { grid-column:3; }
+.dependency-path { display:flex; align-items:center; gap:5px; min-width:0; }
+.dependency-path .text-input { width:100%; min-width:0; height:32px; padding:5px 8px; font-size:12px; }
+.path-pick-btn { display:inline-flex; align-items:center; justify-content:center; flex:0 0 34px; width:34px; height:32px; padding:0; border:1px solid var(--border-color); border-radius:5px; background:var(--btn-bg); color:var(--text-primary); cursor:pointer; }
+.path-pick-btn:hover { background:var(--btn-hover); }
+.dependency-name { color:var(--text-primary); font-size:13px; font-weight:600; }
+.dependency-state { font-size:12px; color:var(--warning); white-space:nowrap; }
+.dependency-state[data-state="idle"] { color:var(--text-muted); }
+.dependency-state[data-state="ready"] { color:var(--success); }
+.dependency-state[data-state="missing"] { color:var(--danger); }
+.dependency-detail { grid-column:3; color:var(--text-muted); font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
+.dependency-actions { display:flex; align-items:center; gap:7px; }
+.dependency-actions:empty { display:none; }
+.dependency-actions button { padding:5px 9px; font-size:12px; }
+.dependency-download-link { font-size:11px; white-space:nowrap; }
+.dependency-error { color:var(--danger); font-size:12px; margin-top:6px; overflow-wrap:anywhere; }
+@media (max-width:900px) { .dependency-row { grid-template-columns:120px 90px minmax(140px,1fr); } .dependency-detail,.dependency-actions { grid-column:3 / 4; } }
+@media (max-width:620px) { .dependency-row { grid-template-columns:1fr auto; gap:5px 8px; } .dependency-state { justify-self:end; } .dependency-path,.dependency-detail,.dependency-actions { grid-column:1 / -1; grid-row:auto; } }
+
+
+/* Final settings alignment and dependency panel cleanup */
+.dependency-section .dependency-heading h3 {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    line-height: 1.25;
+}
+.dependency-section .dependency-heading {
+    padding: 0 0 8px;
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--border-color);
+}
+.dependency-section .dependency-row:first-child {
+    border-top: 0;
+}
+.dependency-section .dependency-row-python .dependency-detail {
+    grid-column: 3 / 5;
+}
+.build-section {
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    gap: 8px;
+    background: rgba(0, 0, 0, .10);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+.build-section h3 {
+    margin: 0 0 2px;
+    padding: 0 0 8px;
+    border: 0;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-primary);
+}
+.build-section .field-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 2px 0;
+}
+.build-section .field-row label {
+    min-width: 0 !important;
+    max-width: none;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.35;
+}
+.build-section .field-row .folder-selector {
+    min-width: 0;
+    width: 100%;
+    display: flex;
+    gap: 6px;
+}
+.build-section .folder-selector .text-input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 34px;
+    padding: 6px 9px;
+    font-size: 12px;
+}
+.build-section .field-row .folder-selector .button {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 34px;
+    min-width: 36px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+}
+@media (max-width: 620px) {
+    .build-section .field-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+}
+
+
+/* One reusable tooltip for dependency states, including installer progress. */
+.dependency-state,
+.dependency-install-message {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+    outline-offset: 3px;
+}
+.dependency-state::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    z-index: 1000;
+    left: 0;
+    bottom: calc(100% + 9px);
+    width: max-content;
+    max-width: min(360px, 72vw);
+    padding: 9px 11px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background: var(--card-bg, #252733);
+    color: var(--text-primary);
+    box-shadow: 0 6px 22px rgba(0,0,0,.28);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.45;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(3px);
+    transition: opacity .12s ease, transform .12s ease, visibility .12s;
+}
+.dependency-state:hover::after,
+.dependency-state:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+.install-tool-btn {
+    display:inline-flex; align-items:center; justify-content:center;
+    flex:0 0 32px; width:32px; height:32px; padding:0;
+    border:1px solid var(--border-color); border-radius:5px;
+    background:var(--btn-bg); color:var(--text-primary); cursor:pointer;
+}
+.install-tool-btn:hover:not(:disabled) { background:var(--btn-hover); }
+.install-tool-btn:disabled { opacity:.45; cursor:wait; }
+.dependency-install-progress {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--card-bg, rgba(127,127,127,.06));
+}
+.dependency-install-heading {
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px; margin-bottom:7px;
+    color:var(--text-primary); font-size:12px; font-weight:600;
+}
+#dependencyInstallPercent {
+    color:var(--accent); font-variant-numeric:tabular-nums; font-size:12px;
+}
+.dependency-install-message {
+    color:var(--text-muted); font-size:12px; margin-bottom:9px;
+    min-height:17px; overflow-wrap:anywhere;
+}
+.dependency-progress-track {
+    height:7px; background:var(--input-bg); border-radius:8px; overflow:hidden;
+}
+#dependencyProgressFill {
+    height:100%; width:0; border-radius:8px;
+    background:var(--accent); transition:width .25s ease;
+}
+.dependency-progress-track.is-indeterminate #dependencyProgressFill {
+    width:35% !important;
+    animation: dependency-progress-indeterminate 1.35s ease-in-out infinite;
+}
+@keyframes dependency-progress-indeterminate {
+    0% { transform:translateX(-110%); }
+    100% { transform:translateX(310%); }
+}
+
+/* Godot source controls: path, version, browse, reset and download stay on one row. */
+.dependency-row.godot-source-row {
+    grid-template-columns: 145px 90px minmax(0, 1fr);
+    align-items: center;
+    min-width: 0;
+}
+.dependency-row.godot-source-row > .dependency-name,
+.dependency-row.godot-source-row > .dependency-state {
+    align-self: center;
+    padding-top: 0;
+}
+.dependency-row.godot-source-row .godot-source-panel {
+    grid-column: 3;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+}
+.dependency-row.godot-source-row .godot-source-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 92px repeat(3, 34px);
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    width: 100%;
+}
+.dependency-row.godot-source-row .godot-source-controls > .text-input {
+    width: 100%;
+    min-width: 0;
+    height: 34px;
+    padding: 5px 9px;
+    font-size: 12px;
+}
+.dependency-row.godot-source-row .godot-source-controls select.text-input {
+    cursor: pointer;
+    padding-left: 6px;
+    padding-right: 18px;
+}
+.dependency-row.godot-source-row .godot-source-controls .path-pick-btn,
+.dependency-row.godot-source-row .godot-source-controls .path-reset-btn,
+.dependency-row.godot-source-row .godot-source-controls .install-tool-btn {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+}
+.godot-source-current {
+    min-height: 14px;
+    padding-left: 2px;
+    color: var(--text-muted);
+    font-size: 11px;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+@media (max-width: 900px) {
+    .dependency-row.godot-source-row {
+        grid-template-columns: 112px 72px minmax(0, 1fr);
+        column-gap: 8px;
+    }
+    .dependency-row.godot-source-row .godot-source-controls {
+        grid-template-columns: minmax(0, 1fr) 82px repeat(3, 32px);
+        gap: 5px;
+    }
+    .dependency-row.godot-source-row .godot-source-controls .path-pick-btn,
+    .dependency-row.godot-source-row .godot-source-controls .path-reset-btn,
+    .dependency-row.godot-source-row .godot-source-controls .install-tool-btn {
+        width: 32px;
+        min-width: 32px;
+        height: 32px;
+    }
+}
+@media (max-width: 620px) {
+    .dependency-row.godot-source-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 7px;
+    }
+    .dependency-row.godot-source-row > .dependency-name,
+    .dependency-row.godot-source-row > .dependency-state {
+        grid-row: 1;
+    }
+    .dependency-row.godot-source-row .godot-source-panel {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+    .dependency-row.godot-source-row .godot-source-controls {
+        grid-template-columns: minmax(0, 1fr) 82px repeat(3, 32px);
+    }
+}
+
+/* Consistent inner spacing for every row in the path-settings section. */
+.build-section > .field-row {
+    align-items: center;
+    gap: 16px;
+    margin: 0 16px 14px;
+}
+.build-section > .field-row:first-of-type {
+    margin-top: 16px;
+}
+.build-section > .field-row:last-child {
+    margin-bottom: 16px;
+}
+.build-section > .field-row > label {
+    margin: 0;
+    line-height: 1.4;
+}
+.build-section .folder-selector {
+    flex: 1;
+    min-width: 0;
+    gap: 6px;
+}
+/* Keep the installer card compact and prevent layout jumps as status text changes. */
+.dependency-install-progress {
+    min-height: 76px;
+    box-sizing: border-box;
+    padding: 10px 12px;
+}
+.dependency-install-heading {
+    min-height: 16px;
+    margin-bottom: 6px;
+}
+.dependency-install-message {
+    height: 17px;
+    min-height: 17px;
+    margin: 0 0 8px;
+    overflow: visible;
+    white-space: nowrap;
+    cursor: help;
+}
+.dependency-progress-track { height: 6px; }
+
+
+
+
+.dependency-install-cancel {
+    margin-top: 8px;
+    padding: 4px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    background: var(--btn-bg);
+    color: var(--text-primary);
+    font-size: 11px;
+    cursor: pointer;
+}
+.dependency-install-cancel:disabled { opacity: .45; cursor: default; }
+
+
+/* Settings disclosure sections */
+.settings-collapsible {
+    padding: 0;
+    overflow: hidden;
+}
+.settings-collapse-heading {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 58px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-color);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+.settings-collapse-heading::-webkit-details-marker {
+    display: none;
+}
+.settings-collapse-heading h3 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.settings-collapse-icon {
+    color: var(--text-muted);
+    transition: transform 0.18s ease;
+}
+.settings-collapsible[open] .settings-collapse-icon {
+    transform: rotate(180deg);
+}
+.settings-collapsible > :not(summary) {
+    margin-left: 16px;
+    margin-right: 16px;
+}
+.settings-collapsible > :last-child {
+    margin-bottom: 16px;
+}
+
+
+/* Unified appearance and spacing for both collapsible Settings panels. */
+.settings-collapsible {
+    display: block;
+    padding: 0;
+    margin: 0 0 14px;
+    gap: 0;
+    background: rgba(0, 0, 0, .10);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    overflow: hidden;
+}
+.settings-collapsible > :not(summary) {
+    margin-left: 0;
+    margin-right: 0;
+}
+.dependency-section #buildToolsStatus {
+    padding: 0 16px;
+}
+.dependency-section .dependency-install-progress,
+.dependency-section .dependency-error {
+    margin-left: 16px;
+    margin-right: 16px;
+}
+.dependency-section .dependency-install-progress {
+    margin-top: 12px;
+}
+.dependency-section .dependency-error {
+    margin-top: 10px;
+}
+
+/* Default-path reset controls */
+.path-reset-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 32px; width: 32px; height: 32px; padding: 0;
+    border: 1px solid var(--border-color); border-radius: 5px;
+    background: transparent; color: var(--text-muted); cursor: pointer;
+    transition: color .15s ease, border-color .15s ease, background .15s ease;
+}
+.path-reset-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--btn-hover); }
+.path-reset-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.folder-selector .path-reset-btn { height: 38px; flex-basis: 38px; width: 38px; }
+.dependency-path .path-reset-btn { flex-basis: 32px; width: 32px; height: 32px; }
+
+
+/* Keep path settings rows aligned and spaced like the build-tools controls. */
+.build-section > .field-row {
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 14px;
+}
+
+
+/* Restore separators between individual settings rows. */
+.build-section .field-row {
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+.build-section .field-row:last-child {
+    border-bottom: 0;
+    padding-bottom: 2px;
+}
+
+
+/* Shared collapsible panel component used by Compression, Settings and Build. */
+.collapsible-block {
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 12px 16px;
+    background: var(--input-bg);
+    margin-top: 20px;
+    margin-bottom: 20px;
+}
+.collapsible-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.collapsible-header label {
+    font-weight: 500;
+    margin: 0;
+    color: var(--text-primary);
+    cursor: default;
+    font-size: 15px;
+}
+.toggle-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px 8px;
+    transition: transform 0.3s ease;
+}
+.toggle-btn.collapsed i {
+    transform: rotate(-90deg);
+}
+.collapsible-content {
+    margin-top: 10px;
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transition: max-height 0.3s ease, opacity 0.3s ease, margin 0.3s ease;
+}
+.collapsible-content.open {
+    max-height: 1000px;
+    opacity: 1;
+}
+.settings-collapsible {
+    padding: 0;
+    overflow: hidden;
+}
+.settings-collapse-heading {
+    min-height: 58px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-color);
+}
+.settings-collapsible > .collapsible-content {
+    margin: 0;
+    padding: 12px 16px;
+}
+.settings-collapsible > .collapsible-content.open {
+    max-height: 1200px;
+}
+.collapsible-block .toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+}
+.collapsible-header.is-clickable {
+    cursor: pointer;
+}
+.collapsible-header.is-clickable:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+.collapsible-header.is-clickable .toggle-btn {
+    cursor: pointer;
 }

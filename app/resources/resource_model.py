@@ -16,19 +16,9 @@ class CustomPyComponent(FromDictMixin):
     values: List[str] = field(default_factory=lambda: ['no', 'yes'])
 
 @dataclass
-class CustomPy(FromDictMixin):
-    filename: str
-    params_list: List[CustomPyComponent] = field(default_factory=list)
-
-@dataclass
 class ChangeResource(FromDictMixin):
     change: str
     to: str
-
-@dataclass
-class InsertAfter(FromDictMixin):
-    find: str
-    insert: str
 
 @dataclass
 class PlatformSDKData(FromDictMixin):

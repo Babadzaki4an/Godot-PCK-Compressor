@@ -39,3 +39,33 @@ class ZippackRequest(BaseCompressRequest):
 class CustomPyCreate(BaseCompressRequest):
     """Параметры для создания custom.py файла"""
     params: Dict[str, str] = {}
+
+class EngineBuildRequest(BaseModel):
+    """Параметры сборки WebAssembly-шаблона Godot."""
+    source_path: str
+    emsdk_path: str
+    target: str = "template_release"
+    jobs: int = 4
+    threads: bool = False
+    keep_going: bool = False
+    explain_build: bool = False
+    build_profile_name: str = ""
+    profile_dir: str = ""
+    custom_script_name: str = ""
+    custom_dir: str = ""
+    wasm_opt_path: str = ""
+    apply_wasm_opt: bool = False
+    wasm_opt_level: str = "-Oz"
+    wasm_opt_flags: List[str] = [
+        "--converge",
+        "--enable-exception-handling",
+        "--enable-nontrapping-float-to-int",
+        "--enable-bulk-memory-opt",
+        "--strip-debug",
+        "--strip-dwarf",
+        "--strip-producers",
+        "--remove-unused-module-elements",
+        "--duplicate-function-elimination",
+        "--memory-packing",
+        "--enable-simd",
+    ]

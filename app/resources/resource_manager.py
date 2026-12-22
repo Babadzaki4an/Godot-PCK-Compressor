@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from .resource_model import *
+from .resource_model import FromDictMixin, ChangeResource, PlatformSDKData, CustomPyComponent
 
 class ResourceManager():
     GZIP_JS_CHANGES_NAME: str = "gzip_js_changes.json"

@@ -1,110 +1,316 @@
-<link rel="stylesheet" href="/static/css/pages/build.css">
-<h1 data-i18n="build_title">{{ _("build_title") }}</h1>
+<link rel="stylesheet" href="/static/css/pages/build.css?v=20261222-generator-css-cleanup-1">
+<h1 id="buildTitle" data-i18n="build_title">{{ _("build_title") }}</h1>
 
-<!-- Переключатель табов -->
 <div class="build-tabs">
-    <button id="tabEngineBtn" class="build-tab" data-tab="engine" data-i18n="build_tab_engine">{{ _("build_tab_engine") }}</button>
-    <button id="tabGenerateBtn" class="build-tab active" data-tab="generate" data-i18n="build_tab_generate">{{ _("build_tab_generate") }}</button>
+    <button id="tabEngineBtn" class="build-tab active" data-tab="engine" data-i18n="build_tab_engine">{{ _("build_tab_engine") }}</button>
+    <button id="tabGenerateBtn" class="build-tab" data-tab="generate" data-i18n="build_tab_generate">{{ _("build_tab_generate") }}</button>
 </div>
 
 <!-- Таб: Сборка движка -->
-<div id="tab-engine" class="build-tab-content" data-tab="engine">
-    <p class="text-body" data-i18n="build_engine_wip">{{ _("build_engine_wip") }}</p>
+<div id="tab-engine" class="build-tab-content active" data-tab="engine">
+    <div class="build-engine-panel">
+        <div class="collapsible-block compression-block build-engine-settings">
+            <div class="collapsible-header compression-header">
+                <h2 data-i18n="build_params_title">{{ _("build_params_title") }}</h2>
+                <button type="button" class="toggle-btn" data-collapse-toggle="engine-build-settings" aria-expanded="true" aria-label="Свернуть">
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+            </div>
+            <div class="collapsible-content open" data-collapse-content="engine-build-settings">
+        <div class="build-settings-layout">
+            <section class="build-settings-section build-main-settings">
+                <div class="collapsible-header build-section-collapse-header">
+                    <div class="build-section-heading">
+                    <span class="build-section-index">01</span>
+                    <div>
+                        <h3 data-i18n="build_main_options_title">Основные параметры</h3>
+                        <p data-i18n="build_main_options_hint">Выберите конфигурацию и файлы настроек для сборки.</p>
+                    </div>
+                </div>
+                    <button type="button" class="toggle-btn" data-collapse-toggle="build-main-settings" aria-expanded="true" aria-label="Свернуть или развернуть">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="collapsible-content open" data-collapse-content="build-main-settings">
+
+                <div class="build-engine-grid">
+                    <div class="form-group build-version-field">
+                        <label data-i18n="settings_tools_godot_version">Версия движка</label>
+                        <div id="buildGodotVersion" class="text-input build-version-value" aria-live="polite">—</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="engineBuildTarget" data-i18n="build_target_label">{{ _("build_target_label") }}</label>
+                        <select id="engineBuildTarget" class="text-input">
+                            <option value="template_release" data-i18n="build_target_release">{{ _("build_target_release") }}</option>
+                            <option value="template_debug" data-i18n="build_target_debug">{{ _("build_target_debug") }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="buildProfileSelect" data-i18n="build_build_profile_label">{{ _("build_build_profile_label") }}</label>
+                        <select id="buildProfileSelect" class="text-input">
+                            <option value="" data-i18n="build_profile_none">{{ _("build_profile_none") }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group build-custom-script-field">
+                        <label for="buildCustomPySelect" data-i18n="build_custom_script_label">{{ _("build_custom_script_label") }}</label>
+                        <select id="buildCustomPySelect" class="text-input">
+                            <option value="" data-i18n="build_profile_none">{{ _("build_profile_none") }}</option>
+                        </select>
+                    </div>
+                </div>
+            
+                </div>
+            </section>
+
+            <section class="build-settings-section">
+                <div class="collapsible-header build-section-collapse-header">
+                    <div class="build-section-heading">
+                    <span class="build-section-index">02</span>
+                    <div>
+                        <h3 data-i18n="build_execution_options_title">Параметры выполнения</h3>
+                        <p data-i18n="build_execution_options_hint">Настройте количество параллельных задач SCons (-j).</p>
+                    </div>
+                </div>
+                    <button type="button" class="toggle-btn" data-collapse-toggle="build-execution-settings" aria-expanded="false" aria-label="Свернуть или развернуть">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="collapsible-content" data-collapse-content="build-execution-settings">
+
+                <div class="build-execution-row">
+                    <div class="build-jobs-field">
+                        <label for="engineBuildJobs" data-i18n="build_jobs_label">{{ _("build_jobs_label") }}</label>
+                        <input id="engineBuildJobs" class="text-input" type="number" min="1" max="128" value="4">
+                    </div>
+                </div>
+            
+                </div>
+            </section>
+
+            <section class="build-settings-section build-extra-settings">
+                <div class="collapsible-header build-section-collapse-header">
+                    <div class="build-section-heading">
+                    <span class="build-section-index">03</span>
+                    <div>
+                        <h3 data-i18n="build_extra_options_title">Дополнительные параметры</h3>
+                        <p data-i18n="build_extra_options_hint">Дополнительные параметры SCons, поддержка потоков и постобработка.</p>
+                    </div>
+                </div>
+                    <button type="button" class="toggle-btn" data-collapse-toggle="build-extra-settings-collapse" aria-expanded="false" aria-label="Свернуть или развернуть">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="collapsible-content" data-collapse-content="build-extra-settings-collapse">
+
+                <div class="build-option-grid">
+                    <label class="build-option-card build-threads" for="engineBuildThreads">
+                        <input id="engineBuildThreads" type="checkbox">
+                        <span class="build-option-copy">
+                            <strong data-i18n="build_threads">Поддержка потоков (threads=yes)</strong>
+                            <small data-i18n="build_threads_hint">Включает поддержку потоков в собранном WebAssembly-шаблоне Godot. Не влияет на число параллельных задач SCons.</small>
+                        </span>
+                    </label>
+                    <label class="build-option-card" for="engineBuildKeepGoing">
+                        <input id="engineBuildKeepGoing" type="checkbox">
+                        <span class="build-option-copy">
+                            <strong data-i18n="build_keep_going">Продолжать сборку после ошибок независимых задач</strong>
+                            <small data-i18n="build_keep_going_hint">Не останавливать остальные независимые задачи при ошибке.</small>
+                        </span>
+                    </label>
+                    <label class="build-option-card" for="engineBuildExplain">
+                        <input id="engineBuildExplain" type="checkbox">
+                        <span class="build-option-copy">
+                            <strong data-i18n="build_explain">Показывать причины пересборки файлов (SCons)</strong>
+                            <small data-i18n="build_explain_hint">Выводить в журнал причины повторной сборки целей.</small>
+                        </span>
+                    </label>
+                    <label class="build-option-card" for="applyWasmOpt">
+                        <input id="applyWasmOpt" type="checkbox" checked>
+                        <span class="build-option-copy">
+                            <strong data-i18n="build_apply_wasm_opt">{{ _("build_apply_wasm_opt") }}</strong>
+                            <small data-i18n="build_apply_wasm_opt_hint">Оптимизировать WebAssembly с помощью wasm-opt после сборки.</small>
+                        </span>
+                    </label>
+                </div>
+            
+                </div>
+            </section>
+
+            <section class="build-settings-section build-wasm-opt-settings">
+                <div class="collapsible-header build-section-collapse-header">
+                    <div class="build-section-heading">
+                    <span class="build-section-index">04</span>
+                    <div>
+                        <h3 data-i18n="build_wasm_opt_title">Оптимизация WebAssembly</h3>
+                        <p data-i18n="build_wasm_opt_hint">Настройки wasm-opt применяются к godot.wasm после завершения сборки.</p>
+                    </div>
+                </div>
+                    <button type="button" class="toggle-btn" data-collapse-toggle="build-wasm-opt-collapse" aria-expanded="false" aria-label="Свернуть или развернуть">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="collapsible-content" data-collapse-content="build-wasm-opt-collapse">
+
+                <div class="build-wasm-opt-level">
+                    <label for="engineWasmOptLevel" data-i18n="build_wasm_opt_level">Уровень оптимизации</label>
+                    <select id="engineWasmOptLevel" class="text-input">
+                        <option value="-Oz" selected>-Oz — минимальный размер</option>
+                        <option value="-Os">-Os — оптимизация размера</option>
+                        <option value="-O3">-O3 — максимальная оптимизация</option>
+                        <option value="-O2">-O2 — оптимизация</option>
+                        <option value="-O1">-O1 — базовая оптимизация</option>
+                        <option value="-O0">-O0 — без оптимизации</option>
+                    </select>
+                </div>
+                <div class="build-wasm-opt-flags">
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--converge" checked><span>--converge</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--enable-exception-handling" checked><span>--enable-exception-handling</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--enable-nontrapping-float-to-int" checked><span>--enable-nontrapping-float-to-int</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--enable-bulk-memory-opt" checked><span>--enable-bulk-memory-opt</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--strip-debug" checked><span>--strip-debug</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--strip-dwarf" checked><span>--strip-dwarf</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--strip-producers" checked><span>--strip-producers</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--remove-unused-module-elements" checked><span>--remove-unused-module-elements</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--duplicate-function-elimination" checked><span>--duplicate-function-elimination</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--memory-packing" checked><span>--memory-packing</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--enable-simd" checked><span>--enable-simd</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--enable-multivalue" checked><span>--enable-multivalue</span></label>
+                </div>
+            
+                </div>
+            </section>
+        </div>
+
+            </div>
+        </div>
+
+        <div class="build-engine-actions">
+            <button id="startEngineBuildBtn" class="button primary-button">
+                <i class="fas fa-play"></i> <span data-i18n="build_start_btn">{{ _("build_start_btn") }}</span>
+            </button>
+            <button id="stopEngineBuildBtn" class="button danger-button" disabled>
+                <i class="fas fa-stop"></i> <span data-i18n="build_stop_btn">{{ _("build_stop_btn") }}</span>
+            </button>
+            <button id="openEngineBuildFolderBtn" class="button second-button" disabled>
+                <i class="fas fa-folder-open"></i> <span data-i18n="build_open_output_btn">{{ _("build_open_output_btn") }}</span>
+            </button>
+        </div>
+
+        <div class="build-progress" id="engineBuildProgress" aria-live="polite">
+            <div class="build-progress-track"><div id="engineBuildProgressFill"></div></div>
+            <span id="engineBuildProgressText" data-i18n="build_status_idle">{{ _("build_status_idle") }}</span>
+        </div>
+
+        <div class="build-log-panel">
+            <div class="build-log-header">
+                <strong data-i18n="build_log_title">{{ _("build_log_title") }}</strong>
+                <span id="engineBuildStatus" class="build-status" data-state="idle" data-i18n="build_status_idle">{{ _("build_status_idle") }}</span>
+            </div>
+            <pre id="engineBuildLog" class="build-log" aria-live="polite"></pre>
+            <div id="engineBuildResult" class="build-result"></div>
+        </div>
+        <p class="build-hint" data-i18n="build_requirements_hint">{{ _("build_requirements_hint") }}</p>
+    </div>
 </div>
 
 <!-- Таб: Генерация custom.py -->
-<div id="tab-generate" class="build-tab-content active" data-tab="generate">
-    <div class="form-group file-selector-row">
-        <div class="file-input-group">
-            <label for="customPyName" data-i18n="build_filename_label">{{ _("build_filename_label") }}</label>
-            <input type="text" id="customPyName" value="custom.py" class="text-input">
+<div id="tab-generate" class="build-tab-content" data-tab="generate">
+    <section class="generator-intro">
+        <h2 data-i18n="custom_generator_title">Настройка custom.py</h2>
+        <p data-i18n="custom_generator_hint">Выберите категорию, настройте нужные параметры и сохраните их в файл custom.py.</p>
+    </section>
+
+    <section class="generator-file-panel" aria-label="Файл custom.py">
+        <div class="generator-file-fields">
+            <div class="form-group">
+                <label for="customPyName" data-i18n="build_filename_label">{{ _("build_filename_label") }}</label>
+                <input type="text" id="customPyName" value="custom.py" class="text-input">
+            </div>
+            <div class="form-group">
+                <label for="existingFiles" data-i18n="build_existing_files_label">{{ _("build_existing_files_label") }}</label>
+                <select id="existingFiles" class="text-input">
+                    <option value="" data-i18n="build_no_files">{{ _("build_no_files") }}</option>
+                </select>
+            </div>
         </div>
-        <div class="file-dropdown-group">
-            <label for="existingFiles" data-i18n="build_existing_files_label">{{ _("build_existing_files_label") }}</label>
-            <select id="existingFiles" class="text-input">
-                <option value="" data-i18n="build_no_files">{{ _("build_no_files") }}</option>
-            </select>
+        <p class="build-hint generator-file-hint" data-i18n="custom_generator_file_hint">Выберите существующий файл, чтобы загрузить его параметры, или задайте новое имя.</p>
+        <div class="build-engine-actions generator-file-actions">
+            <button id="refreshFilesBtn" class="button second-button" data-i18n-title="build_refresh_files" title="Обновить список" aria-label="Обновить список">
+                <i class="fas fa-sync-alt"></i> <span data-i18n="build_refresh_files">{{ _("build_refresh_files") }}</span>
+            </button>
+            <button id="deleteFileBtn" class="button danger-button" data-i18n-title="build_delete_file" title="Удалить выбранный файл" aria-label="Удалить выбранный файл" style="display: none;">
+                <i class="fas fa-trash-alt"></i> <span data-i18n="build_delete_file">{{ _("build_delete_file") }}</span>
+            </button>
+            <button id="generateBtn" class="button primary-button">
+                <i class="fas fa-file-code"></i> <span data-i18n="build_generate_btn">{{ _("build_generate_btn") }}</span>
+            </button>
         </div>
-        <button id="refreshFilesBtn" class="button second-button" title="Обновить список">
-            <i class="fas fa-sync-alt"></i>
-        </button>
-        <!-- НОВАЯ КНОПКА УДАЛЕНИЯ -->
-        <button id="deleteFileBtn" class="button danger-button" title="Удалить выбранный файл" style="display: none;">
-            <i class="fas fa-trash-alt"></i>
-        </button>
-    </div>
+    </section>
 
-    <!-- Кнопка генерации наверху -->
-    <div class="form-group">
-        <button id="generateBtn" class="button primary-button">
-            <i class="fas fa-file-code"></i> <span data-i18n="build_generate_btn">{{ _("build_generate_btn") }}</span>
-        </button>
-    </div>
-
-    <!-- Подвкладки групп параметров -->
-    <div class="group-tabs">
-        {% for group in build_params | map(attribute="group") | unique | sort %}
-        <button class="group-tab" data-group="{{ group }}" data-i18n="group_{{ group }}">{{ _("group_" + group) }}</button>
-        {% endfor %}
-    </div>
-
-    {% for group in build_params | map(attribute="group") | unique | sort %}
-    <div class="group-content" data-group="{{ group }}">
-        <!-- Подвкладки подгрупп (только для modules) -->
-        {% if group == "modules" %}
-        <div class="subgroup-tabs">
-            {% for sg in build_params | selectattr("group", "equalto", group) | map(attribute="subgroup") | unique | sort %}
-            <button class="subgroup-tab" data-subgroup="{{ sg }}" data-i18n="subgroup_{{ sg }}">{{ _("subgroup_" + sg) }}</button>
+    <section class="generator-options-section">
+        <div class="generator-section-heading">
+            <h2 data-i18n="custom_generator_options_title">Параметры движка</h2>
+            <p data-i18n="custom_generator_options_hint">Сначала выберите раздел, затем при необходимости уточните подкатегорию.</p>
+        </div>
+        <div class="group-tabs" aria-label="Категории параметров">
+            {% for group in build_params | map(attribute="group") | unique | sort %}
+            <button class="group-tab" data-group="{{ group }}" data-i18n="group_{{ group }}">{{ _("group_" + group) }}</button>
             {% endfor %}
         </div>
-        {% for sg in build_params | selectattr("group", "equalto", group) | map(attribute="subgroup") | unique | sort %}
-        <div class="subgroup-content" data-subgroup="{{ sg }}">
+
+        {% for group in build_params | map(attribute="group") | unique | sort %}
+        <div class="group-content" data-group="{{ group }}">
+            {% if group == "modules" %}
+            <div class="subgroup-tabs" aria-label="Подкатегории">
+                {% for sg in build_params | selectattr("group", "equalto", group) | map(attribute="subgroup") | unique | sort %}
+                <button class="subgroup-tab" data-subgroup="{{ sg }}" data-i18n="subgroup_{{ sg }}">{{ _("subgroup_" + sg) }}</button>
+                {% endfor %}
+            </div>
+            {% for sg in build_params | selectattr("group", "equalto", group) | map(attribute="subgroup") | unique | sort %}
+            <div class="subgroup-content" data-subgroup="{{ sg }}">
+                <div class="build-params-list">
+                    {% for p in build_params | selectattr("group", "equalto", group) | selectattr("subgroup", "equalto", sg) %}
+                    <div class="build-param">
+                        <div class="param-info">
+                            <span class="param-name">{{ p.name }}</span>
+                            <label data-i18n="{{ p.description }}" class="param-desc">{{ _(p.description) }}</label>
+                        </div>
+                        {% if p.values | length == 1 and p.values[0] == "path" %}
+                        <input type="text" class="text-input build-param-input" data-param-name="{{ p.name }}" aria-label="{{ p.name }}">
+                        {% elif p.values | length == 2 and p.values | sort | list == ["no", "yes"] %}
+                        <input type="checkbox" class="build-param-checkbox" data-param-name="{{ p.name }}" value="yes" aria-label="{{ p.name }}">
+                        {% else %}
+                        <select class="text-input build-param-input" data-param-name="{{ p.name }}" aria-label="{{ p.name }}">
+                            {% for v in p.values %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
+                        </select>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
             <div class="build-params-list">
-                {% for p in build_params | selectattr("group", "equalto", group) | selectattr("subgroup", "equalto", sg) %}
+                {% for p in build_params | selectattr("group", "equalto", group) %}
                 <div class="build-param">
                     <div class="param-info">
                         <span class="param-name">{{ p.name }}</span>
                         <label data-i18n="{{ p.description }}" class="param-desc">{{ _(p.description) }}</label>
                     </div>
                     {% if p.values | length == 1 and p.values[0] == "path" %}
-                    <input type="text" class="text-input build-param-input" data-param-name="{{ p.name }}">
+                    <input type="text" class="text-input build-param-input" data-param-name="{{ p.name }}" aria-label="{{ p.name }}">
                     {% elif p.values | length == 2 and p.values | sort | list == ["no", "yes"] %}
-                    <input type="checkbox" class="build-param-checkbox" data-param-name="{{ p.name }}" value="yes">
+                    <input type="checkbox" class="build-param-checkbox" data-param-name="{{ p.name }}" value="yes" aria-label="{{ p.name }}">
                     {% else %}
-                    <select class="text-input build-param-input" data-param-name="{{ p.name }}">
-                        {% for v in p.values %}
-                        <option value="{{ v }}">{{ v }}</option>
-                        {% endfor %}
+                    <select class="text-input build-param-input" data-param-name="{{ p.name }}" aria-label="{{ p.name }}">
+                        {% for v in p.values %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
                     </select>
                     {% endif %}
                 </div>
                 {% endfor %}
             </div>
+            {% endif %}
         </div>
         {% endfor %}
-        {% else %}
-        <div class="build-params-list">
-            {% for p in build_params | selectattr("group", "equalto", group) %}
-            <div class="build-param">
-                <div class="param-info">
-                    <span class="param-name">{{ p.name }}</span>
-                    <label data-i18n="{{ p.description }}" class="param-desc">{{ _(p.description) }}</label>
-                </div>
-                {% if p.values | length == 1 and p.values[0] == "path" %}
-                <input type="text" class="text-input build-param-input" data-param-name="{{ p.name }}">
-                {% elif p.values | length == 2 and p.values | sort | list == ["no", "yes"] %}
-                <input type="checkbox" class="build-param-checkbox" data-param-name="{{ p.name }}" value="yes">
-                {% else %}
-                <select class="text-input build-param-input" data-param-name="{{ p.name }}">
-                    {% for v in p.values %}
-                    <option value="{{ v }}">{{ v }}</option>
-                    {% endfor %}
-                </select>
-                {% endif %}
-            </div>
-            {% endfor %}
-        </div>
-        {% endif %}
-    </div>
-    {% endfor %}
+    </section>
 </div>
