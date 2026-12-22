@@ -374,5 +374,7 @@
     "build_apply_wasm_opt_hint": "Оптимизировать WebAssembly с помощью wasm-opt после сборки.",
     "build_wasm_opt_title": "Оптимизация WebAssembly",
     "build_wasm_opt_hint": "Настройки wasm-opt применяются к godot.wasm внутри итогового ZIP после сборки.",
-    "build_wasm_opt_level": "Уровень оптимизации wasm-opt"
+    "build_wasm_opt_level": "Уровень оптимизации wasm-opt",
+    "build_refresh_files": "Обновить список файлов",
+    "build_delete_file": "Удалить выбранный файл"
 }
