@@ -1,5 +1,5 @@
 <link rel="stylesheet" href="/static/css/pages/build.css">
-<h1 data-i18n="build_title">{{ _("build_title") }}</h1>
+<h1 id="buildTitle" data-i18n="build_title">{{ _("build_title") }}</h1>
 
 <div class="build-tabs">
     <button id="tabEngineBtn" class="build-tab active" data-tab="engine" data-i18n="build_tab_engine">{{ _("build_tab_engine") }}</button>
@@ -27,10 +27,6 @@
                     </div>
                 </div>
                 <div class="build-engine-grid">
-                    <div class="form-group">
-                        <label for="engineBuildVersion">Версия Godot</label>
-                        <input id="engineBuildVersion" class="text-input" type="text" value="4.11.1" placeholder="4.11.1" pattern="\d+\.\d+\.\d+" required>
-                    </div>
                     <div class="form-group">
                         <label for="engineBuildTarget" data-i18n="build_target_label">{{ _("build_target_label") }}</label>
                         <select id="engineBuildTarget" class="text-input">
