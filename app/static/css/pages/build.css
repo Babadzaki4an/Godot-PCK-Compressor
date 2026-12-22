@@ -346,9 +346,6 @@
     padding: 0;
     border: 0;
 }
-.build-engine-settings > .collapsible-content {
-    max-height: none;
-}
 
 /* SCons does not expose a dependable total-task count, so show honest indeterminate progress. */
 .build-progress {
