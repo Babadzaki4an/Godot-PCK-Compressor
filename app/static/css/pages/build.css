@@ -770,15 +770,22 @@
     justify-content: center;
     align-items: center;
 }
-#tab-generate .group-tabs { margin-top: 0; }
-#tab-generate .subgroup-tabs { width: 100%; margin-top: 14px; }
+#tab-generate .group-tabs {
+    margin-top: 16px;
+}
+#tab-generate .subgroup-tabs {
+    width: 100%;
+    margin-top: 14px;
+}
 #tab-generate .group-tab,
 #tab-generate .subgroup-tab {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
     margin: 0;
     text-align: center;
+    white-space: nowrap;
 }
 @media (max-width: 560px) {
     #tab-generate .generator-file-fields {
