@@ -5,7 +5,6 @@ from fastapi.templating import Jinja2Templates
 from pathlib import Path
 from .utils import Translator
 from .routes import *
-from .resources import ResourceManager
 
 class App:
     """Главный класс приложения"""
