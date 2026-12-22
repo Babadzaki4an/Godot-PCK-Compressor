@@ -383,5 +383,10 @@
     "subgroup_scripting": "Языки и скриптинг",
     "subgroup_navigation": "Навигация",
     "subgroup_debug": "Отладка",
-    "subgroup_video": "Видео"
+    "subgroup_video": "Видео",
+    "custom_generator_title": "Настройка custom.py",
+    "custom_generator_hint": "Выберите категорию, настройте нужные параметры и сохраните их в файл custom.py.",
+    "custom_generator_file_hint": "Выберите существующий файл, чтобы загрузить его параметры, или задайте новое имя.",
+    "custom_generator_options_title": "Параметры движка",
+    "custom_generator_options_hint": "Сначала выберите раздел, затем при необходимости уточните подкатегорию."
 }
