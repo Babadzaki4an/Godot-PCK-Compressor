@@ -335,7 +335,14 @@ class BuildJob:
                 self.status = "error"
                 self.append_log(f"Build failed with exit code {self.return_code}.")
             else:
-                expected_archive = self.output_dir / f"godot.web.{self.target}.wasm32.zip"
+                archive_suffix = "threads" if self.threads else "nothreads"
+                expected_archive = self.output_dir / f"godot.web.{self.target}.wasm32.{archive_suffix}.zip"
+                # Godot's Web templates include the threading mode in the archive filename.
+                # Keep a compatibility fallback for source revisions using the older name.
+                if not expected_archive.is_file():
+                    legacy_archive = self.output_dir / f"godot.web.{self.target}.wasm32.zip"
+                    if legacy_archive.is_file():
+                        expected_archive = legacy_archive
                 if not expected_archive.is_file() or expected_archive.stat().st_size == 0:
                     self.status = "error"
                     self.error = f"Build process exited with code 0, but expected output was not created: {expected_archive}"
