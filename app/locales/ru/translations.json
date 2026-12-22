@@ -371,5 +371,8 @@
     "build_threads_hint": "Включает поддержку потоков в собранном WebAssembly-шаблоне Godot. Не влияет на число параллельных задач SCons.",
     "build_keep_going_hint": "Не останавливать остальные независимые задачи при ошибке.",
     "build_explain_hint": "Выводить в журнал причины повторной сборки целей.",
-    "build_apply_wasm_opt_hint": "Оптимизировать WebAssembly с помощью wasm-opt после сборки."
+    "build_apply_wasm_opt_hint": "Оптимизировать WebAssembly с помощью wasm-opt после сборки.",
+    "build_wasm_opt_title": "Оптимизация WebAssembly",
+    "build_wasm_opt_hint": "Настройки wasm-opt применяются к godot.wasm внутри итогового ZIP после сборки.",
+    "build_wasm_opt_level": "Уровень оптимизации wasm-opt"
 }
