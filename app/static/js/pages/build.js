@@ -300,7 +300,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const godotVersionSelect = document.getElementById('godotSourceVersion');
     const refreshGodotVersion = () => {
         const currentLabel = (godotSourceCurrent?.textContent || '').trim();
-        const selectedSourceVersion = savedPath('engineSrcPath') ? (godotVersionSelect?.value || '').trim() : '';
+        const sourcePath = (document.getElementById('engineSrcPath')?.value || '').trim();
+        const selectedSourceVersion = sourcePath ? (godotVersionSelect?.value || '').trim() : '';
         const version = currentLabel && !/not detected|не определена|не обнаружена/i.test(currentLabel)
             ? currentLabel
             : selectedSourceVersion;
