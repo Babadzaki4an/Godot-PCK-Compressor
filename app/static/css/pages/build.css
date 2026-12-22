@@ -268,12 +268,12 @@
 .build-section-collapse-header .toggle-btn { flex: 0 0 auto; }
 .build-settings-section > .collapsible-content {
     display: none;
-    padding: 0 16px 16px;
+    padding: 16px 16px 16px;
     border-top: 1px solid var(--border, var(--border-color));
 }
 .build-settings-section > .collapsible-content.open { display: block; }
 .build-settings-section > .collapsible-content .build-section-heading { display: none; }
 @media (max-width: 640px) {
     .build-section-collapse-header { min-height: 54px; padding: 11px 12px; }
-    .build-settings-section > .collapsible-content { padding: 0 12px 12px; }
+    .build-settings-section > .collapsible-content { padding: 12px; }
 }
