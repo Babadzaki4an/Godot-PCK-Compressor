@@ -83,7 +83,7 @@
 .build-option-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .build-option-copy strong { color: var(--text-primary); font-size: 12px; font-weight: 650; line-height: 1.4; }
 .build-option-copy small { color: var(--text-muted); font-size: 11px; line-height: 1.45; }
-.build-single-thread { align-items: center; }
+.build-threads { align-items: center; }
 .build-option-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .build-engine-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
 .build-engine-actions button:disabled { opacity: .5; cursor: not-allowed; }
@@ -187,11 +187,11 @@
     min-height: 34px;
     margin: 0;
 }
-.build-single-thread {
+.build-threads {
     align-self: end;
     min-height: 38px;
 }
-.build-single-thread .build-option-copy { align-self: center; }
+.build-threads .build-option-copy { align-self: center; }
 @media (max-width: 640px) {
     .build-engine-settings .build-engine-grid .form-group > label,
     .build-jobs-field > label { min-height: 0; }
