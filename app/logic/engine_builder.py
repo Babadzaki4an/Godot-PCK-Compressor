@@ -423,7 +423,7 @@ class EngineBuilder:
             "--enable-nontrapping-float-to-int", "--enable-bulk-memory-opt",
             "--strip-debug", "--strip-dwarf", "--strip-producers",
             "--remove-unused-module-elements", "--duplicate-function-elimination",
-            "--memory-packing", "--enable-simd",
+            "--memory-packing", "--enable-simd", "--enable-multivalue",
         }
         if wasm_opt_level not in allowed_opt_levels:
             raise ValueError("build_invalid_wasm_opt_level")
