@@ -304,7 +304,7 @@ document.addEventListener('DOMContentLoaded', () => {
             buildTitle.textContent = unknown ? t('build_title') : `${t('build_title')} (${version})`;
         }
         if (buildGodotVersion) {
-            buildGodotVersion.textContent = unknown ? t('build_version_unknown') : version;
+            buildGodotVersion.textContent = unknown ? '—' : version;
         }
     };
 
