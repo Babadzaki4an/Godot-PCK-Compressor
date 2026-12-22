@@ -132,6 +132,12 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem('app:selectedBuildProfile', buildProfileSelect.value);
     });
 
+    // Обновляем динамические пустые option при переключении языка.
+    window.addEventListener('language-changed', () => {
+        loadProfileOptions();
+        loadBuildProfileOptions();
+    });
+
     const loadExistingCustomFiles = async () => {
         const path = customDir();
         if (!path) {
