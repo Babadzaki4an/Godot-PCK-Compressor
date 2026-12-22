@@ -17,46 +17,56 @@
                 </button>
             </div>
             <div class="collapsible-content open" data-collapse-content="engine-build-settings">
-        <div class="build-engine-grid">
-            <div class="form-group">
-                <label for="engineBuildTarget" data-i18n="build_target_label">{{ _("build_target_label") }}</label>
-                <select id="engineBuildTarget" class="text-input">
-                    <option value="template_release" data-i18n="build_target_release">{{ _("build_target_release") }}</option>
-                    <option value="template_debug" data-i18n="build_target_debug">{{ _("build_target_debug") }}</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label for="engineBuildJobs" data-i18n="build_jobs_label">{{ _("build_jobs_label") }}</label>
-                <input id="engineBuildJobs" class="text-input" type="number" min="1" max="128" value="4">
-                <label class="build-option-toggle"><input id="engineBuildSingleThread" type="checkbox"> <span data-i18n="build_single_thread">Однопоточная сборка</span></label>
-            </div>
-            <div class="form-group">
-                <label for="buildProfileSelect" data-i18n="build_build_profile_label">{{ _("build_build_profile_label") }}</label>
-                <select id="buildProfileSelect" class="text-input">
-                    <option value="" data-i18n="build_profile_none">{{ _("build_profile_none") }}</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label for="buildCustomPySelect" data-i18n="build_custom_script_label">{{ _("build_custom_script_label") }}</label>
-                <select id="buildCustomPySelect" class="text-input">
-                    <option value="" data-i18n="build_profile_none">{{ _("build_profile_none") }}</option>
-                </select>
+        <div class="build-engine-section">
+            <div class="build-engine-grid">
+                <div class="form-group">
+                    <label for="engineBuildTarget" data-i18n="build_target_label">{{ _("build_target_label") }}</label>
+                    <select id="engineBuildTarget" class="text-input">
+                        <option value="template_release" data-i18n="build_target_release">{{ _("build_target_release") }}</option>
+                        <option value="template_debug" data-i18n="build_target_debug">{{ _("build_target_debug") }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="engineBuildJobs" data-i18n="build_jobs_label">{{ _("build_jobs_label") }}</label>
+                    <div class="build-jobs-control">
+                        <input id="engineBuildJobs" class="text-input" type="number" min="1" max="128" value="4">
+                        <label class="build-option-toggle build-single-thread" for="engineBuildSingleThread">
+                            <input id="engineBuildSingleThread" type="checkbox">
+                            <span data-i18n="build_single_thread">Однопоточная сборка</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="buildProfileSelect" data-i18n="build_build_profile_label">{{ _("build_build_profile_label") }}</label>
+                    <select id="buildProfileSelect" class="text-input">
+                        <option value="" data-i18n="build_profile_none">{{ _("build_profile_none") }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="buildCustomPySelect" data-i18n="build_custom_script_label">{{ _("build_custom_script_label") }}</label>
+                    <select id="buildCustomPySelect" class="text-input">
+                        <option value="" data-i18n="build_profile_none">{{ _("build_profile_none") }}</option>
+                    </select>
+                </div>
             </div>
         </div>
 
-        <div class="build-engine-extra-options">
-            <label class="build-option-toggle" for="engineBuildKeepGoing">
-                <input id="engineBuildKeepGoing" type="checkbox">
-                <span data-i18n="build_keep_going">Продолжать сборку после ошибок независимых задач</span>
-            </label>
-            <label class="build-option-toggle" for="engineBuildExplain">
-                <input id="engineBuildExplain" type="checkbox">
-                <span data-i18n="build_explain">Показывать причины пересборки файлов (SCons)</span>
-            </label>
-            <label class="build-option-toggle" for="applyWasmOpt">
-                <input id="applyWasmOpt" type="checkbox" checked>
-                <span data-i18n="build_apply_wasm_opt">{{ _("build_apply_wasm_opt") }}</span>
-            </label>
+        <div class="build-engine-section build-engine-options-section">
+            <h3 data-i18n="build_extra_options_title">Дополнительные параметры</h3>
+            <div class="build-engine-extra-options">
+                <label class="build-option-toggle" for="engineBuildKeepGoing">
+                    <input id="engineBuildKeepGoing" type="checkbox">
+                    <span data-i18n="build_keep_going">Продолжать сборку после ошибок независимых задач</span>
+                </label>
+                <label class="build-option-toggle" for="engineBuildExplain">
+                    <input id="engineBuildExplain" type="checkbox">
+                    <span data-i18n="build_explain">Показывать причины пересборки файлов (SCons)</span>
+                </label>
+                <label class="build-option-toggle" for="applyWasmOpt">
+                    <input id="applyWasmOpt" type="checkbox" checked>
+                    <span data-i18n="build_apply_wasm_opt">{{ _("build_apply_wasm_opt") }}</span>
+                </label>
+            </div>
         </div>
 
             </div>
