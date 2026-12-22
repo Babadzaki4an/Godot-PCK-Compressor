@@ -347,7 +347,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (godotSourcePath?.value.trim()) {
                 godotVersionSelect.value = '';
                 await refreshGodotSourceVersion(true);
-                if (!godotVersionSelect.value) {
+                if (!godotVersionSelect.value && godotSourceCurrent) {
                     godotSourceCurrent.textContent =
                         window.i18n?.t('settings_tools_current_version_unknown', 'In folder: not detected') ||
                         'In folder: not detected';
