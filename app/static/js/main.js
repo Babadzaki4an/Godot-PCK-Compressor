@@ -294,6 +294,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function refreshGodotSourceVersion(selectCurrent = false) {
         if (!godotSourcePath) return;
         const selectedPath = godotSourcePath.value.trim();
+        window.dispatchEvent(new Event('godot-source-version-checking'));
         try {
             // The Python endpoint owns diagnostics; this request is made even for an empty path.
             const response = await fetch('/api/godot-source-version?path=' + encodeURIComponent(selectedPath));
