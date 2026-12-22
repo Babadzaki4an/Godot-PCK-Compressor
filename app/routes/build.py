@@ -39,6 +39,7 @@ class BuildRouter(BaseRouter):
                     source_path=request.source_path,
                     emsdk_path=request.emsdk_path,
                     target=request.target,
+                    engine_version=request.engine_version,
                     jobs=request.jobs,
                     threads=request.threads,
                     keep_going=request.keep_going,

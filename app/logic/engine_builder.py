@@ -227,7 +227,7 @@ class BuildJob:
             import re
             version_parts = {}
             for part in ("major", "minor", "patch"):
-                match = re.search(rf"^\\s*{part}\\s*=\\s*(\\d+)", version_source, re.MULTILINE)
+                match = re.search(rf"^\s*{part}\s*=\s*(\d+)", version_source, re.MULTILINE)
                 if not match:
                     raise RuntimeError(f"Не удалось определить {part} версию Godot из version.py.")
                 version_parts[part] = match.group(1)
@@ -404,7 +404,7 @@ class EngineBuilder:
         if target not in ("template_release", "template_debug"):
             raise ValueError("build_invalid_target")
         import re
-        if not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", engine_version):
+        if not re.fullmatch(r"\d+\.\d+\.\d+", engine_version):
             raise ValueError("build_invalid_engine_version")
         if not isinstance(jobs, int) or jobs < 1 or jobs > 128:
             raise ValueError("build_invalid_jobs")
