@@ -9,6 +9,7 @@ import locale
 import tempfile
 import threading
 import uuid
+import zipfile
 from collections import deque
 from pathlib import Path
 
@@ -20,7 +21,8 @@ class BuildJob:
     def __init__(self, source: Path, emsdk: Path, target: str, jobs: int, threads: bool,
                  build_profile: Path, custom_script: Path | None, wasm_opt: Path | None,
                  apply_wasm_opt: bool = False, keep_going: bool = False,
-                 explain_build: bool = False):
+                 explain_build: bool = False, wasm_opt_level: str = "-Oz",
+                 wasm_opt_flags: list[str] | None = None):
         self.id = uuid.uuid4().hex
         self.source = source
         self.emsdk = emsdk
@@ -32,6 +34,8 @@ class BuildJob:
         self.build_profile = build_profile
         self.custom_script = custom_script
         self.wasm_opt = wasm_opt if apply_wasm_opt else None
+        self.wasm_opt_level = wasm_opt_level
+        self.wasm_opt_flags = list(wasm_opt_flags or [])
         self.status = "starting"
         self.return_code = None
         self.error = ""
@@ -166,6 +170,47 @@ class BuildJob:
             env["PATH"] = str(self.wasm_opt.parent) + os.pathsep + env.get("PATH", "")
         return env
 
+    def _optimize_archive(self, archive: Path):
+        self.append_log(f"Running wasm-opt ({self.wasm_opt_level})...")
+        with tempfile.TemporaryDirectory(prefix="godot_wasm_opt_", dir=str(self.output_dir)) as temp_dir:
+            temp_path = Path(temp_dir)
+            optimized_archive = temp_path / archive.name
+            with zipfile.ZipFile(archive, "r") as source_zip:
+                wasm_entry = next(
+                    (info for info in source_zip.infolist()
+                     if not info.is_dir() and Path(info.filename).name == "godot.wasm"),
+                    None,
+                )
+                if wasm_entry is None:
+                    raise RuntimeError("godot.wasm was not found inside the build archive")
+
+                input_wasm = temp_path / "godot.wasm"
+                output_wasm = temp_path / "godot.optimized.wasm"
+                input_wasm.write_bytes(source_zip.read(wasm_entry))
+                command = [
+                    str(self.wasm_opt), str(input_wasm), self.wasm_opt_level,
+                    *self.wasm_opt_flags, "-o", str(output_wasm),
+                ]
+                self.append_log("$ " + subprocess.list2cmdline(command))
+                result = subprocess.run(
+                    command, cwd=self.source, env=self._load_emsdk_environment(),
+                    capture_output=True, timeout=None,
+                )
+                if result.returncode != 0:
+                    details = self._decode_output(result.stderr or result.stdout or b"").strip()
+                    raise RuntimeError("wasm-opt failed" + (f": {details}" if details else ""))
+                if not output_wasm.is_file() or output_wasm.stat().st_size == 0:
+                    raise RuntimeError("wasm-opt did not create an optimized WebAssembly file")
+
+                with zipfile.ZipFile(optimized_archive, "w") as target_zip:
+                    for info in source_zip.infolist():
+                        if info.filename == wasm_entry.filename:
+                            target_zip.writestr(info, output_wasm.read_bytes())
+                        else:
+                            target_zip.writestr(info, source_zip.read(info))
+            os.replace(optimized_archive, archive)
+        self.append_log("WASM archive updated with optimized godot.wasm")
+
     def _run(self):
         try:
             if self.stop_requested.is_set():
@@ -296,6 +341,8 @@ class BuildJob:
                     self.error = f"Build process exited with code 0, but expected output was not created: {expected_archive}"
                     self.append_log(f"ERROR: {self.error}")
                 else:
+                    if self.wasm_opt:
+                        self._optimize_archive(expected_archive)
                     self.status = "success"
                     self.append_log(f"Build completed successfully: {expected_archive}")
         except Exception as exc:
@@ -317,7 +364,8 @@ class EngineBuilder:
               jobs: int, threads: bool = False, build_profile_name: str = "", profile_dir: str = "",
               custom_script_name: str = "", custom_dir: str = "",
               wasm_opt_path: str = "", apply_wasm_opt: bool = False,
-              keep_going: bool = False, explain_build: bool = False):
+              keep_going: bool = False, explain_build: bool = False,
+              wasm_opt_level: str = "-Oz", wasm_opt_flags: list[str] | None = None):
         source = Path(source_path).expanduser().resolve()
         emsdk = Path(emsdk_path).expanduser().resolve()
 
@@ -350,6 +398,19 @@ class EngineBuilder:
             if custom_script.parent != custom_folder or not custom_script.is_file():
                 raise ValueError("build_invalid_profile")
 
+        allowed_opt_levels = {"-Oz", "-Os", "-O3", "-O2", "-O1", "-O0"}
+        allowed_wasm_flags = {
+            "--converge", "--enable-exception-handling",
+            "--enable-nontrapping-float-to-int", "--enable-bulk-memory",
+            "--strip-debug", "--strip-dwarf", "--strip-producers",
+            "--remove-unused-module-elements", "--duplicate-function-elimination",
+            "--memory-packing", "--enable-simd",
+        }
+        if wasm_opt_level not in allowed_opt_levels:
+            raise ValueError("build_invalid_wasm_opt_level")
+        if any(flag not in allowed_wasm_flags for flag in (wasm_opt_flags or [])):
+            raise ValueError("build_invalid_wasm_opt_flags")
+
         wasm_opt = None
         if apply_wasm_opt:
             if not wasm_opt_path:
@@ -367,7 +428,11 @@ class EngineBuilder:
         with cls._lock:
             if cls._job and cls._job.status in ("starting", "running"):
                 raise RuntimeError("build_already_running")
-            job = BuildJob(source, emsdk, target, jobs, threads, build_profile, custom_script, wasm_opt, apply_wasm_opt, keep_going, explain_build)
+            job = BuildJob(
+                source, emsdk, target, jobs, threads, build_profile, custom_script,
+                wasm_opt, apply_wasm_opt, keep_going, explain_build,
+                wasm_opt_level, wasm_opt_flags,
+            )
             cls._job = job
             job.start()
             return job.snapshot()
