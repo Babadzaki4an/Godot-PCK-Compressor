@@ -124,14 +124,6 @@
     line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .build-hint { max-height: 3.6em; overflow: auto; padding: 0 12px 12px; color: var(--text-muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
-
-/* Custom.py generator */
-.file-selector-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
-.file-selector-row .file-input-group, .file-selector-row .file-dropdown-group {
-    display: flex; flex: 1 1 220px; flex-direction: column; gap: 6px; min-width: 0;
-}
-.file-selector-row .file-dropdown-group { flex-grow: 1.3; }
-.file-selector-row .button { flex: 0 0 auto; align-self: flex-end; }
 .group-tabs {
     display: flex; align-items: center; flex-wrap: nowrap; gap: 6px;
     margin: 4px 0 16px; padding: 5px; overflow-x: auto;
@@ -169,7 +161,6 @@
     .build-progress { align-items: stretch; flex-direction: column; gap: 8px; }
     .build-progress-track { flex: 0 0 7px; width: 100%; }
     .build-progress > span { width: 100%; min-width: 0; }
-    .file-selector-row .file-input-group, .file-selector-row .file-dropdown-group { flex-basis: 100%; }
     .build-param { align-items: flex-start; flex-direction: column; }
     .build-param select, .build-param input { width: 100%; min-width: 0; flex: 0 0 auto; }
 }
@@ -313,51 +304,6 @@
     animation: godotVersionSpinner .75s linear infinite;
 }
 @keyframes godotVersionSpinner { to { transform: rotate(360deg); } }
-
-
-/* Custom.py generator: balanced file controls and tidy parameter cards. */
-#tab-generate > .file-selector-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) 40px 40px;
-    align-items: end;
-    gap: 12px;
-    margin: 0 0 14px;
-}
-#tab-generate .file-selector-row .file-input-group,
-#tab-generate .file-selector-row .file-dropdown-group {
-    display: flex;
-    flex: initial;
-    flex-direction: column;
-    gap: 7px;
-    min-width: 0;
-}
-#tab-generate .file-selector-row label {
-    min-height: 2.6em;
-    color: var(--text-secondary, var(--text-primary));
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.35;
-}
-#tab-generate .file-selector-row .text-input {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    min-height: 40px;
-}
-#tab-generate .file-selector-row .button {
-    display: inline-flex;
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-}
-#tab-generate > .form-group:not(.file-selector-row) {
-    display: flex;
-    justify-content: flex-end;
-    margin: 0 0 18px;
-}
 #tab-generate .group-tabs {
     display: flex;
     flex-wrap: wrap;
@@ -401,25 +347,11 @@
     accent-color: var(--accent);
 }
 @media (max-width: 760px) {
-    #tab-generate > .file-selector-row {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px 40px;
-        gap: 8px;
-    }
     #tab-generate .build-params-list {
         grid-template-columns: minmax(0, 1fr);
     }
 }
 @media (max-width: 520px) {
-    #tab-generate > .file-selector-row {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-    #tab-generate .file-selector-row .file-input-group,
-    #tab-generate .file-selector-row .file-dropdown-group {
-        grid-column: 1 / -1;
-    }
-    #tab-generate .file-selector-row .button {
-        width: 100%;
-    }
     #tab-generate .build-param {
         align-items: flex-start;
         flex-direction: row;
@@ -458,15 +390,6 @@
     font-size: 12px; font-weight: 650; line-height: 1.35;
 }
 #tab-generate .generator-file-fields .text-input { width: 100%; min-width: 0; min-height: 40px; }
-#tab-generate .generator-icon-button {
-    display: inline-flex; width: 42px; height: 40px; min-width: 42px;
-    align-items: center; justify-content: center; padding: 0;
-}
-#tab-generate .generator-file-footer {
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border, var(--border-color));
-}
-#tab-generate .generator-file-footer p { margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
 #tab-generate #generateBtn { flex: 0 0 auto; min-height: 40px; padding-inline: 18px; }
 #tab-generate .generator-options-section { min-width: 0; }
 #tab-generate .generator-section-heading { margin-bottom: 13px; }
@@ -515,15 +438,12 @@
 }
 @media (max-width: 700px) {
     #tab-generate .generator-file-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 42px 42px; gap: 8px; }
-    #tab-generate .generator-file-footer { align-items: stretch; flex-direction: column; }
     #tab-generate #generateBtn { width: 100%; justify-content: center; }
     #tab-generate .build-param { grid-template-columns: minmax(0, 1fr) minmax(110px, 38%); gap: 10px; }
 }
 @media (max-width: 480px) {
     #tab-generate .generator-file-panel { padding: 13px; }
     #tab-generate .generator-file-fields { grid-template-columns: minmax(0, 1fr) 42px 42px; }
-    #tab-generate .generator-file-fields .file-input-group,
-    #tab-generate .generator-file-fields .file-dropdown-group { grid-column: 1 / -1; }
     #tab-generate .build-param { grid-template-columns: minmax(0, 1fr); gap: 9px; }
     #tab-generate .build-param select,
     #tab-generate .build-param input:not([type="checkbox"]) { width: 100%; }
@@ -549,15 +469,6 @@
     align-items: end;
     gap: 12px;
 }
-#tab-generate .generator-file-fields > .file-input-group,
-#tab-generate .generator-file-fields > .file-dropdown-group {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: 7px;
-    min-width: 0;
-    margin: 0;
-}
 #tab-generate .generator-file-fields label {
     display: flex;
     align-items: flex-end;
@@ -569,26 +480,6 @@
     width: 100%;
     height: 40px;
     min-height: 40px;
-    margin: 0;
-}
-#tab-generate .generator-icon-button {
-    align-self: end;
-    width: 42px;
-    height: 40px;
-    min-width: 42px;
-    margin: 0;
-}
-#tab-generate .generator-file-footer {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 16px;
-    margin: 14px 0 0;
-    padding: 14px 0 0;
-    border-top: 1px solid var(--border, var(--border-color));
-}
-#tab-generate .generator-file-footer p {
-    min-width: 0;
     margin: 0;
 }
 #tab-generate #generateBtn {
@@ -711,11 +602,6 @@
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 42px 42px;
         gap: 10px;
     }
-    #tab-generate .generator-file-footer {
-        grid-template-columns: minmax(0, 1fr);
-        align-items: stretch;
-        gap: 12px;
-    }
     #tab-generate #generateBtn {
         justify-self: stretch;
         width: 100%;
@@ -731,10 +617,6 @@
     #tab-generate .generator-file-fields {
         grid-template-columns: minmax(0, 1fr) 42px 42px;
         gap: 9px;
-    }
-    #tab-generate .generator-file-fields > .file-input-group,
-    #tab-generate .generator-file-fields > .file-dropdown-group {
-        grid-column: 1 / -1;
     }
     #tab-generate .generator-file-fields label { min-height: 0; }
     #tab-generate .group-tabs,
