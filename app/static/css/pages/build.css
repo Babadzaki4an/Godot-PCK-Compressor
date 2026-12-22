@@ -528,3 +528,181 @@
     #tab-generate .build-param select,
     #tab-generate .build-param input:not([type="checkbox"]) { width: 100%; }
 }
+
+
+/* Final generator layout normalization: consistent spacing and explicit alignment. */
+#tab-generate {
+    box-sizing: border-box;
+    padding: 0;
+}
+#tab-generate > .generator-intro {
+    margin: 0 0 20px;
+}
+#tab-generate > .generator-file-panel {
+    box-sizing: border-box;
+    margin: 0 0 24px;
+    padding: 18px;
+}
+#tab-generate .generator-file-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 42px 42px;
+    align-items: end;
+    gap: 12px;
+}
+#tab-generate .generator-file-fields > .file-input-group,
+#tab-generate .generator-file-fields > .file-dropdown-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 7px;
+    min-width: 0;
+    margin: 0;
+}
+#tab-generate .generator-file-fields label {
+    display: flex;
+    align-items: flex-end;
+    min-height: 34px;
+    margin: 0;
+}
+#tab-generate .generator-file-fields .text-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    min-height: 40px;
+    margin: 0;
+}
+#tab-generate .generator-icon-button {
+    align-self: end;
+    width: 42px;
+    height: 40px;
+    min-width: 42px;
+    margin: 0;
+}
+#tab-generate .generator-file-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    margin: 14px 0 0;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--border, var(--border-color));
+}
+#tab-generate .generator-file-footer p {
+    min-width: 0;
+    margin: 0;
+}
+#tab-generate #generateBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: end;
+    box-sizing: border-box;
+    min-width: 190px;
+    min-height: 42px;
+    margin: 0;
+}
+#tab-generate > .generator-options-section {
+    display: block;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+#tab-generate .generator-section-heading {
+    margin: 0 0 14px;
+}
+#tab-generate .group-tabs {
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 16px;
+    padding: 0 0 14px;
+}
+#tab-generate .group-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    text-align: center;
+}
+#tab-generate .group-content.active {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+#tab-generate .subgroup-tabs {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 16px;
+    padding: 0 0 14px;
+}
+#tab-generate .subgroup-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    margin: 0;
+    text-align: center;
+}
+#tab-generate .build-params-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+}
+#tab-generate .build-param {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+}
+@media (max-width: 700px) {
+    #tab-generate > .generator-file-panel { padding: 15px; }
+    #tab-generate .generator-file-fields {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 42px 42px;
+        gap: 10px;
+    }
+    #tab-generate .generator-file-footer {
+        grid-template-columns: minmax(0, 1fr);
+        align-items: stretch;
+        gap: 12px;
+    }
+    #tab-generate #generateBtn {
+        justify-self: stretch;
+        width: 100%;
+        min-width: 0;
+    }
+    #tab-generate .group-tabs,
+    #tab-generate .subgroup-tabs {
+        justify-content: center;
+    }
+}
+@media (max-width: 480px) {
+    #tab-generate > .generator-file-panel { padding: 13px; }
+    #tab-generate .generator-file-fields {
+        grid-template-columns: minmax(0, 1fr) 42px 42px;
+        gap: 9px;
+    }
+    #tab-generate .generator-file-fields > .file-input-group,
+    #tab-generate .generator-file-fields > .file-dropdown-group {
+        grid-column: 1 / -1;
+    }
+    #tab-generate .generator-file-fields label { min-height: 0; }
+    #tab-generate .group-tabs,
+    #tab-generate .subgroup-tabs {
+        justify-content: center;
+        gap: 7px;
+    }
+    #tab-generate .build-param {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 9px;
+    }
+    #tab-generate .build-param select,
+    #tab-generate .build-param input:not([type="checkbox"]) {
+        width: 100%;
+    }
+}
