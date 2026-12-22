@@ -335,19 +335,20 @@
 .group-reset-btn i { font-size:10px; }
 
 
-/* Engine build settings use the same disclosure component as Compression. */
+/* Engine build panel uses the shared disclosure component. */
 .build-engine-settings {
     margin: 0;
 }
-.build-engine-settings .collapsible-header {
-    align-items: center;
-}
-.build-engine-settings .collapsible-header h2 {
+.build-engine-settings .settings-collapse-heading h2 {
     flex: 1;
     min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
 }
-.build-engine-settings .collapsible-content {
-    margin-top: 12px;
+.build-engine-settings > .collapsible-content {
+    margin: 0;
+    padding: 12px 16px 16px;
 }
 
 /* SCons does not expose a dependable total-task count, so show honest indeterminate progress. */
