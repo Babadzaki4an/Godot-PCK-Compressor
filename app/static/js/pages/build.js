@@ -37,23 +37,6 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     groupTabs.forEach((gt) => gt.addEventListener('click', () => showGroup(gt.dataset.group)));
 
-    document.querySelectorAll('.group-reset-btn').forEach((button) => {
-        button.addEventListener('click', () => {
-            const container = button.closest('.group-content, .subgroup-content');
-            if (!container) return;
-            container.querySelectorAll('[data-param-name]').forEach((control) => {
-                if (control.type === 'checkbox') {
-                    control.checked = false;
-                } else if (control.tagName === 'SELECT') {
-                    control.selectedIndex = 0;
-                } else {
-                    control.value = '';
-                }
-                control.dispatchEvent(new Event('change', { bubbles: true }));
-            });
-        });
-    });
-
     switchTab('.subgroup-tab', '.subgroup-content', 'subgroup');
     if (groupTabs.length) showGroup(groupTabs[0].dataset.group);
 
