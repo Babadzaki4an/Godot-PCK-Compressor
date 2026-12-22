@@ -361,5 +361,6 @@
     "build_single_thread": "Однопоточная сборка",
     "build_keep_going": "Продолжать сборку после ошибок независимых задач",
     "build_explain": "Показывать причины пересборки файлов (SCons)",
-    "build_progress_activity": "Выполняется"
+    "build_progress_activity": "Выполняется",
+    "build_extra_options_title": "Дополнительные параметры"
 }
