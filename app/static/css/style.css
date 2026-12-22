@@ -492,6 +492,15 @@ a:hover {
     color: var(--text-primary, #f8f8f2);
 }
 
+/* Shared native dropdown styling used on Compression and Build. */
+select.text-input {
+    cursor: pointer;
+}
+select.text-input:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
 .settings-group .field-row .folder-selector .text-input {
     width: 100%;
 }
