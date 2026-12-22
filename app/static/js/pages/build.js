@@ -258,6 +258,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let outputDir = '';
     let detectedProgress = null;
     let currentBuildActivity = '';
+    let notifiedFinishedJobId = null;
 
     const readConsoleProgress = (line) => {
         const trimmedLine = line.trim();
@@ -315,7 +316,13 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     refreshGodotVersion();
-    window.addEventListener('godot-source-version-updated', refreshGodotVersion);
+    window.addEventListener('godot-source-version-checking', () => {
+        if (buildGodotVersion) buildGodotVersion.classList.add('is-loading');
+    });
+    window.addEventListener('godot-source-version-updated', () => {
+        if (buildGodotVersion) buildGodotVersion.classList.remove('is-loading');
+        refreshGodotVersion();
+    });
     window.addEventListener('language-changed', refreshGodotVersion);
     window.addEventListener('build-path-reset', (event) => {
         const inputId = event.detail?.inputId;
@@ -390,6 +397,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 resultEl.textContent = data.status === 'success'
                     ? `${t('build_result_success')} ${outputDir}`
                     : (data.error || (data.return_code !== null ? `${t('build_exit_code')} ${data.return_code}` : t('build_result_stopped')));
+                if (notifiedFinishedJobId !== activeJobId) {
+                    notifiedFinishedJobId = activeJobId;
+                    if (data.status === 'success') showToast(t('build_result_success'), 'success', 4500);
+                    else showToast(data.error || t(data.status === 'stopped' ? 'build_result_stopped' : 'build_status_error'), 'error', 5000);
+                }
             }
         } catch (error) {
             resultEl.textContent = String(error);
@@ -398,6 +410,7 @@ document.addEventListener('DOMContentLoaded', () => {
             startBtn.disabled = false;
             stopBtn.disabled = true;
             setBuildStatus('error');
+            showToast(String(error), 'error', 5000);
         }
     };
 
