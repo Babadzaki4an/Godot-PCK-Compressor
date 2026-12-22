@@ -322,7 +322,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     godotSourcePath?.addEventListener('change', () => refreshGodotSourceVersion(true));
     godotSourcePath?.addEventListener('blur', () => refreshGodotSourceVersion(true));
-    refreshGodotSourceVersion(false);
     let godotVersionsLoaded = false;
     async function loadGodotVersions() {
         if (!godotVersionSelect || godotVersionsLoaded) return;
@@ -361,13 +360,6 @@ document.addEventListener('DOMContentLoaded', () => {
             console.warn('Could not load Godot tags:', error);
         }
     }
-
-    // Resolve the checked-out source version after default paths have loaded,
-    // so the Build tab has the same detected version even if Settings was never opened.
-    defaultPathsReady.then(async () => {
-        await loadGodotVersions();
-        await refreshGodotSourceVersion(true);
-    });
 
     // Background installers: destinations are used only by tools that install into folders.
     const installProgress = document.getElementById('dependencyInstallProgress');
