@@ -706,3 +706,92 @@
         width: 100%;
     }
 }
+
+
+/* Generator uses the same form fields and action row as the engine build tab. */
+#tab-generate .generator-file-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0 0 22px;
+    padding: 16px;
+}
+#tab-generate .generator-file-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    margin: 0;
+}
+#tab-generate .generator-file-fields .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+}
+#tab-generate .generator-file-fields .form-group label {
+    display: block;
+    min-height: 0;
+    margin: 0;
+    line-height: 1.4;
+}
+#tab-generate .generator-file-fields .text-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    margin: 0;
+}
+#tab-generate .generator-file-hint {
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+}
+#tab-generate .generator-file-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    padding: 12px 0 0;
+    border-top: 1px solid var(--border, var(--border-color));
+}
+#tab-generate .generator-file-actions #generateBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    margin-left: auto;
+}
+#tab-generate .group-tabs,
+#tab-generate .subgroup-tabs {
+    justify-content: center;
+    align-items: center;
+}
+#tab-generate .group-tabs { margin-top: 0; }
+#tab-generate .subgroup-tabs { width: 100%; }
+#tab-generate .group-tab,
+#tab-generate .subgroup-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    text-align: center;
+}
+@media (max-width: 560px) {
+    #tab-generate .generator-file-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    #tab-generate .generator-file-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+    #tab-generate .generator-file-actions .button,
+    #tab-generate .generator-file-actions #generateBtn {
+        width: 100%;
+        margin-left: 0;
+        justify-content: center;
+    }
+}
