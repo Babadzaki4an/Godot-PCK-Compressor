@@ -376,5 +376,12 @@
     "build_wasm_opt_hint": "wasm-opt settings are applied to godot.wasm inside the output ZIP after the build.",
     "build_wasm_opt_level": "wasm-opt optimization level",
     "build_refresh_files": "Refresh file list",
-    "build_delete_file": "Delete selected file"
+    "build_delete_file": "Delete selected file",
+    "subgroup_2d": "2D",
+    "subgroup_render": "Rendering",
+    "subgroup_xr": "XR and virtual reality",
+    "subgroup_scripting": "Languages and scripting",
+    "subgroup_navigation": "Navigation",
+    "subgroup_debug": "Debugging",
+    "subgroup_video": "Video"
 }
