@@ -519,3 +519,59 @@
     }
     .build-jobs-control { flex-wrap: wrap; }
 }
+
+
+/* Engine build settings — clear hierarchy, consistent spacing and grouped controls. */
+.build-engine-settings .collapsible-content.open { max-height: none; }
+.build-engine-settings .collapsible-content { padding: 0 22px 22px; }
+.build-settings-layout { display: flex; flex-direction: column; }
+.build-settings-section { padding: 21px 0; border-bottom: 1px solid var(--border); }
+.build-settings-section:first-child { padding-top: 8px; }
+.build-settings-section:last-child { padding-bottom: 2px; border-bottom: 0; }
+.build-section-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 17px; }
+.build-section-index {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; flex: 0 0 30px; border-radius: 8px;
+    background: color-mix(in srgb, var(--accent) 13%, transparent);
+    color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .04em;
+}
+.build-section-heading h3 { margin: 0 0 4px; color: var(--text-primary); font-size: 14px; font-weight: 700; }
+.build-section-heading p { margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.45; }
+.build-engine-settings .build-engine-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px;
+}
+.build-engine-settings .build-engine-grid .form-group { gap: 7px; }
+.build-engine-settings .build-engine-grid label,
+.build-jobs-field > label { color: var(--text-secondary, var(--text-primary)); font-size: 12px; font-weight: 600; }
+.build-engine-settings .build-engine-grid .text-input,
+.build-jobs-field .text-input { width: 100%; min-width: 0; min-height: 40px; }
+.build-custom-script-field { grid-column: 1 / -1; }
+.build-execution-row { display: grid; grid-template-columns: minmax(130px, .7fr) minmax(0, 1.3fr); gap: 14px; align-items: stretch; }
+.build-jobs-field { display: flex; flex-direction: column; gap: 7px; }
+.build-option-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.build-option-card {
+    display: flex; align-items: flex-start; gap: 11px; min-width: 0;
+    padding: 13px 14px; border: 1px solid var(--border); border-radius: 9px;
+    background: var(--bg-app, transparent); cursor: pointer;
+    transition: border-color .16s ease, background .16s ease;
+}
+.build-option-card:hover { border-color: var(--accent); }
+.build-option-card:has(input:checked) {
+    border-color: color-mix(in srgb, var(--accent) 65%, var(--border));
+    background: color-mix(in srgb, var(--accent) 7%, var(--bg-app, transparent));
+}
+.build-option-card input { flex: 0 0 auto; margin: 3px 0 0; accent-color: var(--accent); }
+.build-option-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.build-option-copy strong { color: var(--text-primary); font-size: 12px; font-weight: 650; line-height: 1.4; }
+.build-option-copy small { color: var(--text-muted); font-size: 11px; line-height: 1.45; }
+.build-single-thread { align-items: center; }
+.build-single-thread .build-option-copy { gap: 3px; }
+.build-settings-section .build-option-grid .build-option-card:last-child { grid-column: 1 / -1; }
+@media (max-width: 700px) {
+    .build-engine-settings .collapsible-content { padding: 0 15px 16px; }
+    .build-engine-settings .build-engine-grid,
+    .build-execution-row,
+    .build-option-grid { grid-template-columns: minmax(0, 1fr); }
+    .build-custom-script-field,
+    .build-settings-section .build-option-grid .build-option-card:last-child { grid-column: auto; }
+}
