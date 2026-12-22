@@ -362,5 +362,14 @@
     "build_keep_going": "Continue building after errors in independent tasks",
     "build_explain": "Show why targets are being rebuilt (SCons)",
     "build_progress_activity": "Building",
-    "build_extra_options_title": "Additional options"
+    "build_extra_options_title": "Additional options",
+    "build_main_options_title": "Build configuration",
+    "build_main_options_hint": "Choose the build target and configuration files.",
+    "build_execution_options_title": "Execution",
+    "build_execution_options_hint": "Configure parallel jobs and build process behavior.",
+    "build_extra_options_hint": "Optional SCons and post-build settings.",
+    "build_single_thread_hint": "Run the build using a single job.",
+    "build_keep_going_hint": "Continue independent tasks when one task fails.",
+    "build_explain_hint": "Print why SCons decides to rebuild targets.",
+    "build_apply_wasm_opt_hint": "Optimize the WebAssembly output with wasm-opt after building."
 }
