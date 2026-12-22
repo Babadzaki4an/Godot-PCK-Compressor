@@ -164,3 +164,35 @@
     .build-param { align-items: flex-start; flex-direction: column; }
     .build-param select, .build-param input { width: 100%; min-width: 0; flex: 0 0 auto; }
 }
+
+
+/* Keep controls on the same baseline when translated labels wrap. */
+.build-engine-settings .build-engine-grid .form-group {
+    align-self: stretch;
+    justify-content: flex-start;
+}
+.build-engine-settings .build-engine-grid .form-group > label {
+    display: flex;
+    align-items: flex-end;
+    min-height: 34px;
+    margin: 0;
+    line-height: 1.35;
+}
+.build-engine-settings .build-engine-grid .form-group > .text-input {
+    margin-top: 0;
+}
+.build-jobs-field > label {
+    display: flex;
+    align-items: flex-end;
+    min-height: 34px;
+    margin: 0;
+}
+.build-single-thread {
+    align-self: end;
+    min-height: 38px;
+}
+.build-single-thread .build-option-copy { align-self: center; }
+@media (max-width: 640px) {
+    .build-engine-settings .build-engine-grid .form-group > label,
+    .build-jobs-field > label { min-height: 0; }
+}
