@@ -316,7 +316,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 godotSourceCurrent.textContent = window.i18n?.t('settings_tools_current_version_unknown', 'In folder: not detected') || 'In folder: not detected';
             }
         }
-        } finally {
+        finally {
             window.dispatchEvent(new Event('godot-source-version-updated'));
         }
     }
