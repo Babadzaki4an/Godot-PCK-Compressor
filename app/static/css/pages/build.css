@@ -611,18 +611,32 @@
     margin: 0 0 14px;
 }
 #tab-generate .group-tabs {
-    justify-content: center;
+    display: flex;
+    flex-flow: row nowrap;
     align-items: center;
+    justify-content: flex-start;
     gap: 8px;
-    margin: 16px 0 16px;
+    width: 100%;
+    min-width: 0;
+    margin: 16px 0;
     padding: 0 0 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
 }
 #tab-generate .group-tab {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
+    width: auto;
+    min-width: max-content;
     margin: 0;
     text-align: center;
+    writing-mode: horizontal-tb;
+    white-space: nowrap;
+    word-break: keep-all;
+    overflow-wrap: normal;
+    text-orientation: mixed;
 }
 #tab-generate .group-content.active {
     box-sizing: border-box;
@@ -805,34 +819,3 @@
 }
 
 
-/* Generator category navigation: keep every category label on one horizontal line. */
-#tab-generate .group-tabs {
-    display: flex !important;
-    flex-flow: row nowrap !important;
-    justify-content: flex-start !important;
-    align-items: center !important;
-    gap: 8px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    margin-top: 16px !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-}
-#tab-generate .group-tabs > .group-tab,
-#tab-generate .subgroup-tabs > .subgroup-tab {
-    display: inline-flex !important;
-    flex: 0 0 auto !important;
-    width: auto !important;
-    min-width: max-content !important;
-    max-width: none !important;
-    writing-mode: horizontal-tb !important;
-    white-space: nowrap !important;
-    word-break: keep-all !important;
-    overflow-wrap: normal !important;
-    text-orientation: mixed !important;
-}
-
-/* Add space above generator category navigation without changing card layout. */
-#tab-generate .group-tabs {
-    margin-top: 16px;
-}
