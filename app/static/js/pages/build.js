@@ -318,7 +318,8 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('language-changed', refreshGodotVersion);
     window.addEventListener('build-path-reset', (event) => {
         const inputId = event.detail?.inputId;
-        if (inputId === 'engineSrcPath') refreshGodotVersion();\n        if (inputId === 'customBuildScript') {
+        if (inputId === 'engineSrcPath') refreshGodotVersion();
+        if (inputId === 'customBuildScript') {
             loadExistingCustomFiles();
             loadProfileOptions();
         } else if (inputId === 'gdbuildProfilesPath') {
