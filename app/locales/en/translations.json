@@ -374,5 +374,7 @@
     "build_apply_wasm_opt_hint": "Optimize the WebAssembly output with wasm-opt after building.",
     "build_wasm_opt_title": "WebAssembly optimization",
     "build_wasm_opt_hint": "wasm-opt settings are applied to godot.wasm inside the output ZIP after the build.",
-    "build_wasm_opt_level": "wasm-opt optimization level"
+    "build_wasm_opt_level": "wasm-opt optimization level",
+    "build_refresh_files": "Refresh file list",
+    "build_delete_file": "Delete selected file"
 }
