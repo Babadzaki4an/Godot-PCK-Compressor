@@ -104,6 +104,40 @@
                     </label>
                 </div>
             </section>
+
+            <section class="build-settings-section build-wasm-opt-settings">
+                <div class="build-section-heading">
+                    <span class="build-section-index">04</span>
+                    <div>
+                        <h3 data-i18n="build_wasm_opt_title">Оптимизация WebAssembly</h3>
+                        <p data-i18n="build_wasm_opt_hint">Настройки wasm-opt применяются к godot.wasm после завершения сборки.</p>
+                    </div>
+                </div>
+                <div class="build-wasm-opt-level">
+                    <label for="engineWasmOptLevel" data-i18n="build_wasm_opt_level">Уровень оптимизации</label>
+                    <select id="engineWasmOptLevel" class="text-input">
+                        <option value="-Oz">-Oz — минимальный размер</option>
+                        <option value="-Os">-Os — оптимизация размера</option>
+                        <option value="-O3">-O3 — максимальная оптимизация</option>
+                        <option value="-O2">-O2 — оптимизация</option>
+                        <option value="-O1">-O1 — базовая оптимизация</option>
+                        <option value="-O0">-O0 — без оптимизации</option>
+                    </select>
+                </div>
+                <div class="build-wasm-opt-flags">
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--converge" checked><span>--converge</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--enable-exception-handling" checked><span>--enable-exception-handling</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--enable-nontrapping-float-to-int" checked><span>--enable-nontrapping-float-to-int</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--enable-bulk-memory" checked><span>--enable-bulk-memory</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--strip-debug" checked><span>--strip-debug</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--strip-dwarf" checked><span>--strip-dwarf</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--strip-producers" checked><span>--strip-producers</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--remove-unused-module-elements" checked><span>--remove-unused-module-elements</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--duplicate-function-elimination" checked><span>--duplicate-function-elimination</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--memory-packing" checked><span>--memory-packing</span></label>
+                    <label class="build-option-card"><input type="checkbox" name="wasmOptFlag" value="--enable-simd" checked><span>--enable-simd</span></label>
+                </div>
+            </section>
         </div>
 
             </div>
