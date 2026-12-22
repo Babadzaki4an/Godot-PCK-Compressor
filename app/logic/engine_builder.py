@@ -4,8 +4,6 @@ import signal
 import shutil
 import subprocess
 import sys
-import ctypes
-import locale
 import tempfile
 import threading
 import uuid
@@ -14,7 +12,7 @@ from collections import deque
 from pathlib import Path
 
 from app.logic.tool_installer import add_scons_packages_to_env, get_scons_packages_dir
-from app.utils.process_output import decode_process_output, decode_process_stream_line
+from app.utils.process_output import decode_process_output
 
 
 class BuildJob:
