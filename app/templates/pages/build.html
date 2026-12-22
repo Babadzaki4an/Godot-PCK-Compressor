@@ -222,25 +222,25 @@
 
     <section class="generator-file-panel" aria-label="Файл custom.py">
         <div class="generator-file-fields">
-            <div class="file-input-group">
+            <div class="form-group">
                 <label for="customPyName" data-i18n="build_filename_label">{{ _("build_filename_label") }}</label>
                 <input type="text" id="customPyName" value="custom.py" class="text-input">
             </div>
-            <div class="file-dropdown-group">
+            <div class="form-group">
                 <label for="existingFiles" data-i18n="build_existing_files_label">{{ _("build_existing_files_label") }}</label>
                 <select id="existingFiles" class="text-input">
                     <option value="" data-i18n="build_no_files">{{ _("build_no_files") }}</option>
                 </select>
             </div>
-            <button id="refreshFilesBtn" class="button second-button generator-icon-button" data-i18n-title="build_refresh_files" title="Обновить список" aria-label="Обновить список">
-                <i class="fas fa-sync-alt"></i>
-            </button>
-            <button id="deleteFileBtn" class="button danger-button generator-icon-button" data-i18n-title="build_delete_file" title="Удалить выбранный файл" aria-label="Удалить выбранный файл" style="display: none;">
-                <i class="fas fa-trash-alt"></i>
-            </button>
         </div>
-        <div class="generator-file-footer">
-            <p data-i18n="custom_generator_file_hint">Выберите существующий файл, чтобы загрузить его параметры, или задайте новое имя.</p>
+        <p class="build-hint generator-file-hint" data-i18n="custom_generator_file_hint">Выберите существующий файл, чтобы загрузить его параметры, или задайте новое имя.</p>
+        <div class="build-engine-actions generator-file-actions">
+            <button id="refreshFilesBtn" class="button second-button" data-i18n-title="build_refresh_files" title="Обновить список" aria-label="Обновить список">
+                <i class="fas fa-sync-alt"></i> <span data-i18n="build_refresh_files">{{ _("build_refresh_files") }}</span>
+            </button>
+            <button id="deleteFileBtn" class="button danger-button" data-i18n-title="build_delete_file" title="Удалить выбранный файл" aria-label="Удалить выбранный файл" style="display: none;">
+                <i class="fas fa-trash-alt"></i> <span data-i18n="build_delete_file">{{ _("build_delete_file") }}</span>
+            </button>
             <button id="generateBtn" class="button primary-button">
                 <i class="fas fa-file-code"></i> <span data-i18n="build_generate_btn">{{ _("build_generate_btn") }}</span>
             </button>
