@@ -240,3 +240,38 @@
     .build-settings-section:first-child,
     .build-settings-section:last-child { padding: 15px; }
 }
+
+
+/* Individually collapsible build-setting sections. */
+.build-settings-layout { gap: 10px; }
+.build-settings-section {
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--border, var(--border-color));
+    border-radius: 9px;
+    background: var(--card-bg, var(--bg-app, transparent));
+}
+.build-settings-section:first-child,
+.build-settings-section:last-child { padding: 0; border-bottom: 1px solid var(--border, var(--border-color)); }
+.build-section-collapse-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 58px;
+    padding: 12px 15px;
+    cursor: pointer;
+}
+.build-section-collapse-header .build-section-heading { flex: 1; min-width: 0; margin: 0; }
+.build-section-collapse-header .toggle-btn { flex: 0 0 auto; }
+.build-settings-section > .collapsible-content {
+    display: none;
+    padding: 0 16px 16px;
+    border-top: 1px solid var(--border, var(--border-color));
+}
+.build-settings-section > .collapsible-content.open { display: block; }
+.build-settings-section > .collapsible-content .build-section-heading { display: none; }
+@media (max-width: 640px) {
+    .build-section-collapse-header { min-height: 54px; padding: 11px 12px; }
+    .build-settings-section > .collapsible-content { padding: 0 12px 12px; }
+}
