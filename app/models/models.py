@@ -45,7 +45,6 @@ class EngineBuildRequest(BaseModel):
     source_path: str
     emsdk_path: str
     target: str = "template_release"
-    engine_version: str = "4.11.1"
     jobs: int = 4
     threads: bool = False
     keep_going: bool = False
