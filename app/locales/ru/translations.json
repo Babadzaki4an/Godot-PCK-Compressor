@@ -376,5 +376,12 @@
     "build_wasm_opt_hint": "Настройки wasm-opt применяются к godot.wasm внутри итогового ZIP после сборки.",
     "build_wasm_opt_level": "Уровень оптимизации wasm-opt",
     "build_refresh_files": "Обновить список файлов",
-    "build_delete_file": "Удалить выбранный файл"
+    "build_delete_file": "Удалить выбранный файл",
+    "subgroup_2d": "2D",
+    "subgroup_render": "Рендеринг",
+    "subgroup_xr": "XR и виртуальная реальность",
+    "subgroup_scripting": "Языки и скриптинг",
+    "subgroup_navigation": "Навигация",
+    "subgroup_debug": "Отладка",
+    "subgroup_video": "Видео"
 }
