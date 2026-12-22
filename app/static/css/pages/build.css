@@ -318,3 +318,120 @@
     animation: godotVersionSpinner .75s linear infinite;
 }
 @keyframes godotVersionSpinner { to { transform: rotate(360deg); } }
+
+
+/* Custom.py generator: balanced file controls and tidy parameter cards. */
+#tab-generate > .file-selector-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) 40px 40px;
+    align-items: end;
+    gap: 12px;
+    margin: 0 0 14px;
+}
+#tab-generate .file-selector-row .file-input-group,
+#tab-generate .file-selector-row .file-dropdown-group {
+    display: flex;
+    flex: initial;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+#tab-generate .file-selector-row label {
+    min-height: 2.6em;
+    color: var(--text-secondary, var(--text-primary));
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+#tab-generate .file-selector-row .text-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+}
+#tab-generate .file-selector-row .button {
+    display: inline-flex;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+#tab-generate > .form-group:not(.file-selector-row) {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 0 18px;
+}
+#tab-generate .group-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 7px;
+    padding: 7px;
+}
+#tab-generate .group-tab {
+    white-space: normal;
+    text-align: center;
+}
+#tab-generate .group-content.active {
+    padding: 4px 0 0;
+}
+#tab-generate .subgroup-tabs {
+    margin-top: 0;
+}
+#tab-generate .build-params-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+#tab-generate .build-param {
+    align-items: center;
+    min-height: 76px;
+    padding: 12px 14px;
+}
+#tab-generate .build-param .param-info {
+    overflow-wrap: anywhere;
+}
+#tab-generate .build-param select,
+#tab-generate .build-param input:not([type="checkbox"]) {
+    width: min(42%, 170px);
+    min-width: 110px;
+    min-height: 36px;
+}
+#tab-generate .build-param input[type="checkbox"] {
+    width: 17px;
+    min-width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+    accent-color: var(--accent);
+}
+@media (max-width: 760px) {
+    #tab-generate > .file-selector-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px 40px;
+        gap: 8px;
+    }
+    #tab-generate .build-params-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media (max-width: 520px) {
+    #tab-generate > .file-selector-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    #tab-generate .file-selector-row .file-input-group,
+    #tab-generate .file-selector-row .file-dropdown-group {
+        grid-column: 1 / -1;
+    }
+    #tab-generate .file-selector-row .button {
+        width: 100%;
+    }
+    #tab-generate .build-param {
+        align-items: flex-start;
+        flex-direction: row;
+    }
+    #tab-generate .build-param select,
+    #tab-generate .build-param input:not([type="checkbox"]) {
+        width: 40%;
+        min-width: 100px;
+    }
+}
