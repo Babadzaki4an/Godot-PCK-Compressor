@@ -54,7 +54,7 @@
                     <span class="build-section-index">02</span>
                     <div>
                         <h3 data-i18n="build_execution_options_title">Параметры выполнения</h3>
-                        <p data-i18n="build_execution_options_hint">Выберите режим компиляции движка и настройте число параллельных задач.</p>
+                        <p data-i18n="build_execution_options_hint">Настройте количество параллельных задач SCons (-j).</p>
                     </div>
                 </div>
                 <div class="build-execution-row">
@@ -62,13 +62,6 @@
                         <label for="engineBuildJobs" data-i18n="build_jobs_label">{{ _("build_jobs_label") }}</label>
                         <input id="engineBuildJobs" class="text-input" type="number" min="1" max="128" value="4">
                     </div>
-                    <label class="build-option-card build-threads" for="engineBuildThreads">
-                        <input id="engineBuildThreads" type="checkbox">
-                        <span class="build-option-copy">
-                            <strong data-i18n="build_threads">Поддержка потоков (threads=yes)</strong>
-                            <small data-i18n="build_threads_hint">Включает поддержку потоков в собранном WebAssembly-шаблоне Godot. Не влияет на число параллельных задач SCons.</small>
-                        </span>
-                    </label>
                 </div>
             </section>
 
@@ -77,10 +70,17 @@
                     <span class="build-section-index">03</span>
                     <div>
                         <h3 data-i18n="build_extra_options_title">Дополнительные параметры</h3>
-                        <p data-i18n="build_extra_options_hint">Необязательные параметры SCons и постобработки.</p>
+                        <p data-i18n="build_extra_options_hint">Дополнительные параметры SCons, поддержка потоков и постобработка.</p>
                     </div>
                 </div>
                 <div class="build-option-grid">
+                    <label class="build-option-card build-threads" for="engineBuildThreads">
+                        <input id="engineBuildThreads" type="checkbox">
+                        <span class="build-option-copy">
+                            <strong data-i18n="build_threads">Поддержка потоков (threads=yes)</strong>
+                            <small data-i18n="build_threads_hint">Включает поддержку потоков в собранном WebAssembly-шаблоне Godot. Не влияет на число параллельных задач SCons.</small>
+                        </span>
+                    </label>
                     <label class="build-option-card" for="engineBuildKeepGoing">
                         <input id="engineBuildKeepGoing" type="checkbox">
                         <span class="build-option-copy">
