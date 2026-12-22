@@ -99,7 +99,3 @@ def decode_process_output(data: bytes | bytearray | memoryview | str | None,
             continue
     return raw.decode("utf-8", errors="replace")
 
-
-def decode_process_stream_line(data: bytes | bytearray | memoryview | str | None) -> str:
-    """Decode one complete line read from a subprocess pipe."""
-    return decode_process_output(data).rstrip("\r\n")
