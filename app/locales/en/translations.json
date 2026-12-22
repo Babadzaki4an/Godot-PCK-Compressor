@@ -383,5 +383,10 @@
     "subgroup_scripting": "Languages and scripting",
     "subgroup_navigation": "Navigation",
     "subgroup_debug": "Debugging",
-    "subgroup_video": "Video"
+    "subgroup_video": "Video",
+    "custom_generator_title": "Configure custom.py",
+    "custom_generator_hint": "Choose a category, adjust the required options, and save them to a custom.py file.",
+    "custom_generator_file_hint": "Choose an existing file to load its settings, or enter a new file name.",
+    "custom_generator_options_title": "Engine options",
+    "custom_generator_options_hint": "Choose a section first, then select a subcategory if needed."
 }
