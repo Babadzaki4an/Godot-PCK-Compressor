@@ -55,3 +55,17 @@ class EngineBuildRequest(BaseModel):
     custom_dir: str = ""
     wasm_opt_path: str = ""
     apply_wasm_opt: bool = False
+    wasm_opt_level: str = "-Oz"
+    wasm_opt_flags: List[str] = [
+        "--converge",
+        "--enable-exception-handling",
+        "--enable-nontrapping-float-to-int",
+        "--enable-bulk-memory",
+        "--strip-debug",
+        "--strip-dwarf",
+        "--strip-producers",
+        "--remove-unused-module-elements",
+        "--duplicate-function-elimination",
+        "--memory-packing",
+        "--enable-simd",
+    ]
