@@ -57,16 +57,6 @@ class BrotliCompressor(Compressor):
                 return False #cls._is_brotli_exact(filepath)
 
     @classmethod
-    def _is_brotli_exact(cls, filepath: str) -> bool:
-        """Точная проверка через полную распаковку."""
-        try:
-            with open(filepath, 'rb') as f:
-                brotli.decompress(f.read())
-            return True
-        except brotli.error:
-            return False
-
-    @classmethod
     def _add_decoder_in_folder(cls, folder: str) -> bool:
         name = ResourceManager.get_brotli_decoder_name()
         src = ResourceManager.get_brotli_decoder_path()
