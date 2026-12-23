@@ -160,7 +160,7 @@ class ApiRouter(BaseRouter):
                     "import SCons; from SCons.Script import main; print(SCons.__version__)"
                 ) % str(scons_package_dir)
                 probe = CommandManager.run(
-                    [sys.executable, "-c", probe_code],
+                    CommandManager.python_command("-c", probe_code),
                     cwd=str(source) if source and source.is_dir() else None,
                     capture_output=True, text=False, timeout=30,
                     env=scons_env
@@ -337,7 +337,7 @@ class ApiRouter(BaseRouter):
         async def install_scons():
             try:
                 result = CommandManager.run(
-                    [sys.executable, "-m", "pip", "install", "SCons>=4.4,<5"],
+                    CommandManager.python_command("-m", "pip", "install", "SCons>=4.4,<5"),
                     capture_output=True, text=False, timeout=600,
                     env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
                 )
@@ -346,7 +346,7 @@ class ApiRouter(BaseRouter):
                 if result.returncode != 0:
                     raise HTTPException(status_code=500, detail=(stderr or stdout)[-3000:])
                 verify = CommandManager.run(
-                    [sys.executable, "-m", "SCons", "--version"],
+                    CommandManager.python_command("-m", "SCons", "--version"),
                     capture_output=True, text=False, timeout=30,
                     env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
                 )

@@ -1,10 +1,33 @@
 from pathlib import Path
 import runpy
 import sys
+import os
+
+
+def _attach_worker_streams():
+    """Restore redirected stdio in PyInstaller's windowed executable."""
+    if os.name != "nt":
+        return
+    import ctypes
+    import io
+    import msvcrt
+
+    for stream_name, handle_id in (("stdin", -10), ("stdout", -11), ("stderr", -12)):
+        handle = ctypes.windll.kernel32.GetStdHandle(handle_id)
+        if not handle or handle == ctypes.c_void_p(-1).value:
+            continue
+        try:
+            fd = msvcrt.open_osfhandle(handle, os.O_TEXT)
+            mode = "r" if stream_name == "stdin" else "w"
+            stream = os.fdopen(fd, mode, encoding="utf-8", errors="replace")
+            setattr(sys, stream_name, stream)
+        except (OSError, ValueError):
+            pass
 
 
 def _run_command_worker():
     """Execute Python CLI requests without importing or opening the GUI."""
+    _attach_worker_streams()
     args = sys.argv[2:]
     if not args:
         raise SystemExit("Missing worker command")
