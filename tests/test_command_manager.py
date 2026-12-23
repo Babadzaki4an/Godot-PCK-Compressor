@@ -34,3 +34,11 @@ def test_python_command_uses_headless_mode_when_frozen(monkeypatch):
     assert CommandManager.python_command("-c", "pass") == [
         sys.executable, "-c", "pass"
     ]
+
+def test_windows_commands_hide_console(monkeypatch):
+    import subprocess
+    monkeypatch.setattr("app.logic.command_manager.IS_WINDOWS", True)
+    options = CommandManager._options({})
+    assert options["creationflags"] & subprocess.CREATE_NO_WINDOW
+    assert options["startupinfo"].dwFlags & subprocess.STARTF_USESHOWWINDOW
+    assert options["startupinfo"].wShowWindow == subprocess.SW_HIDE
