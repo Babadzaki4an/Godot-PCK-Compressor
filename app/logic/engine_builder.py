@@ -85,7 +85,10 @@ class BuildJob:
                 try:
                     process.wait(timeout=5)
                 except subprocess.TimeoutExpired:
-                    CommandManager.terminate_tree(process)
+                    pass
+                # The launcher can exit while compiler descendants still hold
+                # the output pipe open; terminate the whole job after the grace period.
+                CommandManager.terminate_tree(process)
             threading.Thread(target=force_stop, daemon=True).start()
         return True
 
