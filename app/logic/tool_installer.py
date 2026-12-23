@@ -14,7 +14,8 @@ import uuid
 import zipfile
 from pathlib import Path
 
-from app.logic.command_manager import CommandManager\nfrom app.utils.process_output import decode_process_output
+from app.logic.command_manager import CommandManager
+from app.utils.process_output import decode_process_output
 
 
 EMSDK_ZIP_URL = "https://codeload.github.com/emscripten-core/emsdk/zip/refs/heads/main"
@@ -69,7 +70,7 @@ class InstallJob:
             process = self.process
         if process and process.poll() is None:
             try:
-                process.terminate()
+                CommandManager.terminate_tree(process)
             except OSError:
                 pass
         self.update("install_cancel_requested")
@@ -367,9 +368,11 @@ class InstallJob:
                         self.update(f"install_emsdk_step|{step}|{last_line}")
                 return_code = process.wait(timeout=30)
             except Exception:
-                process.kill()
+                CommandManager.terminate_tree(process)
                 process.wait()
                 raise
+            finally:
+                CommandManager.close_process_job(process)
             with self.process_lock:
                 self.process = None
             self.check_cancelled()

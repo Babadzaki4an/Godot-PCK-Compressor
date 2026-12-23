@@ -1,22 +1,85 @@
-"""Centralized, windowless launcher for external commands."""
+"""Centralized launcher for external commands and their process trees."""
 from __future__ import annotations
-
-import os
-import subprocess
-import sys
+import os, subprocess, sys, weakref
+from pathlib import Path
 from typing import Any
-
+IS_WINDOWS = os.name == "nt"
 
 class CommandManager:
-    """Owns process creation so GUI code never opens child console windows."""
-
+    """Owns external process creation and prevents child console windows."""
     @staticmethod
     def _options(options: dict[str, Any]) -> dict[str, Any]:
         options = dict(options)
-        if os.name == "nt":
-            no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-            options["creationflags"] = options.get("creationflags", 0) | no_window
+        if IS_WINDOWS:
+            options["creationflags"] = options.get("creationflags", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
         return options
+
+    @staticmethod
+    def _attach_process_job(process: subprocess.Popen) -> None:
+        """Attach a Windows Job Object so cancellation can stop all descendants."""
+        if not IS_WINDOWS:
+            return
+        import ctypes
+        from ctypes import wintypes
+        class BASIC_LIMIT_INFORMATION(ctypes.Structure):
+            _fields_ = [("PerProcessUserTimeLimit", ctypes.c_longlong), ("PerJobUserTimeLimit", ctypes.c_longlong),
+                ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD), ("SchedulingClass", wintypes.DWORD)]
+        class IO_COUNTERS(ctypes.Structure):
+            _fields_ = [(name, ctypes.c_ulonglong) for name in ("ReadOperationCount", "WriteOperationCount",
+                "OtherOperationCount", "ReadTransferCount", "WriteTransferCount", "OtherTransferCount")]
+        class EXTENDED_LIMIT_INFORMATION(ctypes.Structure):
+            _fields_ = [("BasicLimitInformation", BASIC_LIMIT_INFORMATION), ("IoInfo", IO_COUNTERS),
+                ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
+                ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+        kernel32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+        kernel32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        kernel32.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        handle = kernel32.CreateJobObjectW(None, None)
+        if not handle:
+            return
+        info = EXTENDED_LIMIT_INFORMATION()
+        info.BasicLimitInformation.LimitFlags = 0x00002000
+        ok = kernel32.SetInformationJobObject(handle, 9, ctypes.byref(info), ctypes.sizeof(info))
+        if ok:
+            ok = kernel32.AssignProcessToJobObject(handle, wintypes.HANDLE(int(process._handle)))
+        if not ok:
+            kernel32.CloseHandle(handle)
+            return
+        process._command_job_handle = handle
+        process._command_job_kernel32 = kernel32
+        process._command_job_finalizer = weakref.finalize(process, kernel32.CloseHandle, handle)
+
+    @staticmethod
+    def terminate_tree(process: subprocess.Popen) -> None:
+        if process.poll() is not None:
+            return
+        handle = getattr(process, "_command_job_handle", None)
+        kernel32 = getattr(process, "_command_job_kernel32", None)
+        if handle and kernel32:
+            kernel32.TerminateJobObject(handle, 1)
+        elif IS_WINDOWS:
+            process.terminate()
+        else:
+            import signal
+            try:
+                os.killpg(process.pid, signal.SIGTERM)
+            except (OSError, ProcessLookupError):
+                process.terminate()
+
+    @staticmethod
+    def close_process_job(process: subprocess.Popen | None) -> None:
+        if process is None:
+            return
+        finalizer = getattr(process, "_command_job_finalizer", None)
+        if finalizer and finalizer.alive:
+            finalizer()
+        process._command_job_handle = None
 
     @classmethod
     def run(cls, command, **options):
@@ -24,18 +87,23 @@ class CommandManager:
 
     @classmethod
     def start(cls, command, **options):
-        return subprocess.Popen(command, **cls._options(options))
+        process = subprocess.Popen(command, **cls._options(options))
+        cls._attach_process_job(process)
+        return process
 
     @staticmethod
     def open_path(path: str) -> None:
-        """Open a path through the operating system shell without a console."""
-        if os.name != "nt":
+        if not IS_WINDOWS:
             raise OSError("Shell path opening is only used directly on Windows.")
         os.startfile(path)
 
     @staticmethod
     def python_command(*arguments: str) -> list[str]:
-        """Run Python code in a headless worker when frozen with PyInstaller."""
-        if getattr(sys, "frozen", False):
-            return [sys.executable, "--command-worker", *map(str, arguments)]
+        """Use a separate console-only Python worker in frozen Windows builds."""
+        if getattr(sys, "frozen", False) and IS_WINDOWS:
+            bundle_dir = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+            worker = bundle_dir / "GodotPCKCompressor-Worker.exe"
+            if worker.is_file():
+                return [str(worker), *map(str, arguments)]
+            raise RuntimeError("The bundled command worker is missing. Rebuild the application package.")
         return [sys.executable, *map(str, arguments)]

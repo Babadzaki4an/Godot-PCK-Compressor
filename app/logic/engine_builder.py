@@ -79,13 +79,13 @@ class BuildJob:
                 else:
                     os.killpg(process.pid, signal.SIGTERM)
             except (OSError, ProcessLookupError, ValueError):
-                process.terminate()
+                CommandManager.terminate_tree(process)
 
             def force_stop():
                 try:
                     process.wait(timeout=5)
                 except subprocess.TimeoutExpired:
-                    process.kill()
+                    CommandManager.terminate_tree(process)
             threading.Thread(target=force_stop, daemon=True).start()
         return True
 
@@ -115,8 +115,8 @@ class BuildJob:
                     wrapper.write("@echo off\r\n")
                     wrapper.write("chcp 1251 >nul\r\n")
                     wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\r\n')
-                    wrapper.write("chcp 1251 >nul\r\n")
-                    wrapper.write("if errorlevel 1 exit /b %errorlevel%\r\n")
+                    wrapper.write('set "EMSDK_EXIT_CODE=%ERRORLEVEL%"\r\n')
+                    wrapper.write('if not "%EMSDK_EXIT_CODE%"=="0" exit /b %EMSDK_EXIT_CODE%\r\n')
                     wrapper.write("set\r\n")
 
                 # Match the working build launcher in main: let Windows cmd.exe

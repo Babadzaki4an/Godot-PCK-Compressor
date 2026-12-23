@@ -2,7 +2,9 @@
 import os
 import platform
 from typing import Optional, List, Tuple
-import webview\n\nfrom app.logic.command_manager import CommandManager
+import webview
+
+from app.logic.command_manager import CommandManager
 
 
 class DialogHelper:
