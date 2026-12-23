@@ -87,15 +87,29 @@ class CommandManager:
 
     @classmethod
     def _prepare_command(cls, command, options):
-        options = dict(options)
-        if IS_WINDOWS and isinstance(command, (list, tuple)) and len(command) > 1 and command[1] == "--command-worker":
-            # Create exactly one hidden console for the frozen Python worker.
-            # Console descendants inherit it; unrelated commands use NO_WINDOW.
+        is_frozen_worker = (
+            IS_WINDOWS
+            and isinstance(command, (list, tuple))
+            and len(command) > 1
+            and command[1] == "--command-worker"
+        )
+        if is_frozen_worker:
+            # Give the frozen GUI-subsystem executable one hidden console.
+            # Its compiler descendants inherit it instead of opening windows.
             command = subprocess.list2cmdline(command)
+            options = dict(options)
             options["shell"] = True
-            options["creationflags"] = options.get("creationflags", 0) & ~getattr(subprocess, "CREATE_NO_WINDOW", 0)
-            options["creationflags"] |= getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
-        return command, cls._options(options)
+
+        options = cls._options(options)
+        if is_frozen_worker:
+            # _options() hides ordinary child processes with CREATE_NO_WINDOW.
+            # A worker needs an inheritable console, so replace that flag here.
+            flags = options.get("creationflags", 0)
+            flags &= ~getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            flags |= getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+            options["creationflags"] = flags
+
+        return command, options
 
     @classmethod
     def run(cls, command, **options):
