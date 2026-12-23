@@ -105,5 +105,9 @@ class CommandManager:
     def python_command(*arguments: str) -> list[str]:
         """Run Python commands through this executable's headless entry point."""
         if getattr(sys, "frozen", False):
-            return [sys.executable, "--command-worker", *map(str, arguments)]
+            worker_command = [sys.executable, "--command-worker", *map(str, arguments)]
+            # cmd.exe owns the hidden console; the GUI-subsystem PyInstaller
+            # executable and its compiler descendants inherit that same console.
+            command_line = subprocess.list2cmdline(worker_command)
+            return ["cmd.exe", "/d", "/s", "/c", f'"{command_line}"']
         return [sys.executable, *map(str, arguments)]

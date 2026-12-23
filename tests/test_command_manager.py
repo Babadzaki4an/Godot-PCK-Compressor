@@ -27,9 +27,11 @@ def test_start_launches_process():
 
 def test_python_command_uses_headless_mode_when_frozen(monkeypatch):
     monkeypatch.setattr(sys, "frozen", True, raising=False)
-    assert CommandManager.python_command("-m", "pip") == [
-        sys.executable, "--command-worker", "-m", "pip"
-    ]
+    command = CommandManager.python_command("-m", "pip")
+    assert command[:4] == ["cmd.exe", "/d", "/s", "/c"]
+    assert sys.executable in command[4]
+    assert "--command-worker" in command[4]
+    assert "-m pip" in command[4]
     monkeypatch.setattr(sys, "frozen", False, raising=False)
     assert CommandManager.python_command("-c", "pass") == [
         sys.executable, "-c", "pass"
