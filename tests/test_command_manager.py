@@ -54,3 +54,10 @@ def test_windows_commands_hide_console(monkeypatch):
     assert options["creationflags"] & 0x10
     assert options["startupinfo"].dwFlags & 0x01
     assert options["startupinfo"].wShowWindow == 0
+
+def test_scons_stdlib_dependencies_are_bundled():
+    from pathlib import Path
+
+    workflow = Path(".github/workflows/build.yml").read_text(encoding="utf-8")
+    assert "--hidden-import cmd" in workflow
+    assert "--hidden-import optparse" in workflow
