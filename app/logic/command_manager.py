@@ -57,13 +57,14 @@ class CommandManager:
 
     @staticmethod
     def terminate_tree(process: subprocess.Popen) -> None:
-        if process.poll() is not None:
-            return
         handle = getattr(process, "_command_job_handle", None)
         kernel32 = getattr(process, "_command_job_kernel32", None)
         if handle and kernel32:
             kernel32.TerminateJobObject(handle, 1)
-        elif IS_WINDOWS:
+            return
+        if process.poll() is not None:
+            return
+        if IS_WINDOWS:
             process.terminate()
         else:
             import signal
