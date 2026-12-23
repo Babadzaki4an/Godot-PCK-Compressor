@@ -17,26 +17,49 @@ from app.utils.process_output import decode_process_output
 
 
 def _configure_scons_windows_spawn(platform_module=None):
-    """Make SCons compiler shells use a hidden console inherited by tool processes."""
+    """Route every SCons Windows command entry point through CommandManager."""
     if os.name != "nt":
         return False
 
     if platform_module is None:
         import SCons.Platform.win32 as platform_module
 
+    if not hasattr(platform_module, "_command_manager_originals"):
+        platform_module._command_manager_originals = {
+            name: getattr(platform_module, name)
+            for name in ("spawnve", "spawn", "piped_spawn")
+            if hasattr(platform_module, name)
+        }
+
+    originals = platform_module._command_manager_originals
+
     def hidden_spawnve(mode, file, args, env):
         if mode != os.P_WAIT:
-            return platform_module._original_spawnve(mode, file, args, env)
+            return originals["spawnve"](mode, file, args, env)
+        return CommandManager.run(args, executable=file, env=env).returncode
 
-        # All SCons compiler invocations go through the application's
-        # centralized launcher, which applies CREATE_NO_WINDOW consistently.
-        result = CommandManager.run(args, executable=file, env=env)
-        return result.returncode
+    def hidden_spawn(sh, escape, cmd, args, env):
+        return CommandManager.run(args, executable=cmd, env=env).returncode
 
-    if not hasattr(platform_module, "_original_spawnve"):
-        platform_module._original_spawnve = platform_module.spawnve
+    def hidden_piped_spawn(sh, escape, cmd, args, env, stdout, stderr):
+        return CommandManager.run(
+            args, executable=cmd, env=env, stdout=stdout, stderr=stderr
+        ).returncode
+
     platform_module.spawnve = hidden_spawnve
+    if "spawn" in originals:
+        platform_module.spawn = hidden_spawn
+    if "piped_spawn" in originals:
+        platform_module.piped_spawn = hidden_piped_spawn
     return True
+
+
+def _allow_git_repository_ownership(env, repository):
+    """Trust the build source for Git commands without changing global config."""
+    count = int(env.get("GIT_CONFIG_COUNT", "0") or 0)
+    env[f"GIT_CONFIG_KEY_{count}"] = "safe.directory"
+    env[f"GIT_CONFIG_VALUE_{count}"] = str(repository.resolve()).replace("\\\\", "/")
+    env["GIT_CONFIG_COUNT"] = str(count + 1)
 
 
 class BuildJob:
@@ -260,6 +283,7 @@ class BuildJob:
             # the app's virtualenv Python unable to import its installed SCons.
             # Keep all Emscripten PATH/SDK variables, but isolate Python itself.
             build_env = env.copy()
+            _allow_git_repository_ownership(build_env, self.source)
             for variable in ("PYTHONHOME", "PYTHONPATH", "PYTHONEXECUTABLE", "PYTHONUSERBASE"):
                 build_env.pop(variable, None)
             build_env["PYTHONIOENCODING"] = "utf-8"
