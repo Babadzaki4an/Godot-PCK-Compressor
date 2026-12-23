@@ -42,27 +42,9 @@ def _attach_worker_streams() -> None:
         attach("stderr", "w")
 
 
-def _suppress_worker_child_consoles() -> None:
-    """Prevent SCons and toolchain subprocesses from opening console windows."""
-    if os.name != "nt":
-        return
-    import subprocess
-
-    original_popen = subprocess.Popen
-
-    class HiddenConsolePopen(original_popen):
-        def __init__(self, *args, **kwargs):
-            flags = kwargs.get("creationflags", 0)
-            kwargs["creationflags"] = flags | subprocess.CREATE_NO_WINDOW
-            super().__init__(*args, **kwargs)
-
-    subprocess.Popen = HiddenConsolePopen
-
-
 def _run_command_worker() -> None:
     """Execute a Python -c or -m command without starting the GUI."""
     _attach_worker_streams()
-    _suppress_worker_child_consoles()
     args = sys.argv[2:]
     if not args:
         raise SystemExit("Missing Python worker command")
