@@ -34,12 +34,12 @@ jobs:
 
       - name: Build command worker
         run: |
-          pyinstaller --noconfirm --clean --onefile --console \`
-            --name "GodotPCKCompressor-Worker" \`
-            --distpath output \`
-            --workpath build/worker \`
-            --collect-all pip \`
-            --collect-all ensurepip \`
+          pyinstaller --noconfirm --clean --onefile --console `
+            --name "GodotPCKCompressor-Worker" `
+            --distpath output `
+            --workpath build/worker `
+            --collect-all pip `
+            --collect-all ensurepip `
             command_worker.py
 
       - name: Build executable

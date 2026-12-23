@@ -369,8 +369,9 @@ class BuildJob:
             self.append_log(f"ERROR: {exc}")
         finally:
             if self.process and self.process.poll() is None:
-                self.process.kill()
+                CommandManager.terminate_tree(self.process)
                 self.process.wait()
+            CommandManager.close_process_job(self.process)
 
 
 class EngineBuilder:
