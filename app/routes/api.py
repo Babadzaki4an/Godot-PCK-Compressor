@@ -8,6 +8,8 @@ from app.utils.process_output import decode_process_output
 import os
 import sys
 import subprocess
+
+from app.logic.command_manager import CommandManager
 import re
 import ast
 from pathlib import Path
@@ -157,7 +159,7 @@ class ApiRouter(BaseRouter):
                     "import sys; sys.path.insert(0, %r); "
                     "import SCons; from SCons.Script import main; print(SCons.__version__)"
                 ) % str(scons_package_dir)
-                probe = subprocess.run(
+                probe = CommandManager.run(
                     [sys.executable, "-c", probe_code],
                     cwd=str(source) if source and source.is_dir() else None,
                     capture_output=True, text=False, timeout=30,
@@ -190,9 +192,9 @@ class ApiRouter(BaseRouter):
                 result["python"]["error"] = "Python 3.10 or newer is required."
 
             if source and source.is_dir() and (source / ".git").exists() and (source / "SConstruct").is_file():
-                git_probe = subprocess.run(["git", "-C", str(source), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=False, timeout=15)
-                git_version = subprocess.run(["git", "-C", str(source), "describe", "--tags", "--always"], capture_output=True, text=False, timeout=15)
-                git_remote = subprocess.run(["git", "-C", str(source), "remote", "get-url", "origin"], capture_output=True, text=False, timeout=15)
+                git_probe = CommandManager.run(["git", "-C", str(source), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=False, timeout=15)
+                git_version = CommandManager.run(["git", "-C", str(source), "describe", "--tags", "--always"], capture_output=True, text=False, timeout=15)
+                git_remote = CommandManager.run(["git", "-C", str(source), "remote", "get-url", "origin"], capture_output=True, text=False, timeout=15)
                 remote_value = _decode_process_output(git_remote.stdout).strip().lower().removesuffix(".git").rstrip("/") if git_remote.returncode == 0 else ""
                 official_remote = remote_value in ("https://github.com/godotengine/godot", "git@github.com:godotengine/godot")
                 if git_probe.returncode == 0 and git_version.returncode == 0 and official_remote:
@@ -243,7 +245,7 @@ class ApiRouter(BaseRouter):
                             "PYTHONIOENCODING": "utf-8",
                             "PYTHONUTF8": "1",
                         }
-                        probe = subprocess.run(
+                        probe = CommandManager.run(
                             command, cwd=str(emsdk), capture_output=True,
                             text=False, timeout=60, env=check_env
                         )
@@ -257,7 +259,7 @@ class ApiRouter(BaseRouter):
                     command = ["/bin/sh", "-c", command_line]
                 try:
                     if os.name != "nt":
-                        probe = subprocess.run(command, cwd=str(emsdk), capture_output=True, text=False, timeout=60,
+                        probe = CommandManager.run(command, cwd=str(emsdk), capture_output=True, text=False, timeout=60,
                                                env={**os.environ, "PYTHONIOENCODING": "cp1251"})
                     raw_output = (probe.stdout or b"") + (probe.stderr or b"")
                     stdout = _decode_process_output(raw_output).strip()
@@ -318,7 +320,7 @@ class ApiRouter(BaseRouter):
             wasm = next((p for p in wasm_candidates if p.is_file()), None)
             if wasm:
                 try:
-                    probe = subprocess.run([str(wasm), "--version"], capture_output=True, text=False, timeout=15)
+                    probe = CommandManager.run([str(wasm), "--version"], capture_output=True, text=False, timeout=15)
                     output = decode_process_output(probe.stdout or probe.stderr).strip()
                     if probe.returncode == 0:
                         result["wasm_opt"].update(ok=True, version=output.splitlines()[0][:160] if output else "wasm-opt ready", path=str(wasm))
@@ -334,7 +336,7 @@ class ApiRouter(BaseRouter):
         @self.post("/install-scons")
         async def install_scons():
             try:
-                result = subprocess.run(
+                result = CommandManager.run(
                     [sys.executable, "-m", "pip", "install", "SCons>=4.4,<5"],
                     capture_output=True, text=False, timeout=600,
                     env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
@@ -343,7 +345,7 @@ class ApiRouter(BaseRouter):
                 stderr = decode_process_output(result.stderr)
                 if result.returncode != 0:
                     raise HTTPException(status_code=500, detail=(stderr or stdout)[-3000:])
-                verify = subprocess.run(
+                verify = CommandManager.run(
                     [sys.executable, "-m", "SCons", "--version"],
                     capture_output=True, text=False, timeout=30,
                     env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
@@ -417,7 +419,7 @@ class ApiRouter(BaseRouter):
             if not source or not source.exists():
                 return {"ok": False, "tag": "", "description": "Source path does not exist."}
             try:
-                root = subprocess.run(
+                root = CommandManager.run(
                     ["git", "-C", str(source), "rev-parse", "--show-toplevel"],
                     capture_output=True, text=False, timeout=15
                 )
@@ -431,7 +433,7 @@ class ApiRouter(BaseRouter):
                 if version_file.is_file():
                     version_text = version_file.read_text(encoding="utf-8", errors="replace")
                 else:
-                    shown = subprocess.run(
+                    shown = CommandManager.run(
                         ["git", "-C", str(git_root), "show", "HEAD:version.py"],
                         capture_output=True, text=False, timeout=15
                     )
@@ -462,7 +464,7 @@ class ApiRouter(BaseRouter):
                     tag = version + ("-" + status if status else "")
                     return {"ok": True, "tag": tag, "description": tag + " · version.py"}
 
-                current = subprocess.run(
+                current = CommandManager.run(
                     ["git", "-C", str(git_root), "branch", "--show-current"],
                     capture_output=True, text=False, timeout=15
                 )
@@ -475,7 +477,7 @@ class ApiRouter(BaseRouter):
                     tag = match.group(1) + "-" + (match.group(2) or "stable").lower()
                     return {"ok": True, "tag": tag, "description": tag + " · branch " + branch_name}
 
-                exact = subprocess.run(
+                exact = CommandManager.run(
                     ["git", "-C", str(git_root), "describe", "--tags", "--exact-match", "HEAD"],
                     capture_output=True, text=False, timeout=15
                 )
@@ -483,7 +485,7 @@ class ApiRouter(BaseRouter):
                 if exact.returncode == 0 and exact_tag:
                     return {"ok": True, "tag": exact_tag, "description": exact_tag + " · Git tag"}
 
-                commit = subprocess.run(
+                commit = CommandManager.run(
                     ["git", "-C", str(git_root), "rev-parse", "--short", "HEAD"],
                     capture_output=True, text=False, timeout=15
                 )

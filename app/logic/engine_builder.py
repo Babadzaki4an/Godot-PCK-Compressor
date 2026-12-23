@@ -150,7 +150,7 @@ class BuildJob:
             env_script = self.emsdk / "emsdk_env.sh"
             if not env_script.is_file():
                 raise RuntimeError(f"emsdk_env.sh not found: {env_script}")
-            result = subprocess.run(
+            result = CommandManager.run(
                 ["bash", "-c", 'source "$1" >/dev/null 2>&1 && env -0', "_", str(env_script)],
                 cwd=self.source, capture_output=True, timeout=60
             )
@@ -191,7 +191,7 @@ class BuildJob:
                     *self.wasm_opt_flags, "-o", str(output_wasm),
                 ]
                 self.append_log("$ " + subprocess.list2cmdline(command))
-                result = subprocess.run(
+                result = CommandManager.run(
                     command, cwd=self.source, env=self._load_emsdk_environment(),
                     capture_output=True, timeout=None,
                 )
@@ -245,7 +245,7 @@ class BuildJob:
                 "import sys; sys.path.insert(0, %r); "
                 "import SCons; from SCons.Script import main; print(SCons.__version__)"
             ) % str(scons_package_dir)
-            scons_check = subprocess.run(
+            scons_check = CommandManager.run(
                 CommandManager.python_command("-c", scons_probe_code),
                 cwd=self.source, env=build_env, capture_output=True, timeout=30
             )
@@ -260,12 +260,12 @@ class BuildJob:
                 self.append_log(scons_output)
 
             if os.name == "nt":
-                emcc_check = subprocess.run(
+                emcc_check = CommandManager.run(
                     ["cmd.exe", "/d", "/s", "/c", "emcc --version"], cwd=self.source,
                     env=env, capture_output=True, timeout=30
                 )
             else:
-                emcc_check = subprocess.run(
+                emcc_check = CommandManager.run(
                     ["emcc", "--version"], cwd=self.source, env=env,
                     capture_output=True, timeout=30
                 )

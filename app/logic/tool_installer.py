@@ -197,7 +197,7 @@ class InstallJob:
             self._git("-C", str(self.destination), "checkout", "--detach", self.version, timeout=120)
         else:
             self.update("install_godot_clone", 2)
-            result = subprocess.run(
+            result = CommandManager.run(
                 ["git", "clone", "--depth", "1", "--branch", self.version,
                  "https://github.com/godotengine/godot.git", str(self.destination)],
                 capture_output=True, timeout=1800,
@@ -223,11 +223,11 @@ class InstallJob:
         add_scons_packages_to_env(env)
 
         self.update("install_scons_check_pip", 5)
-        pip_check = subprocess.run(CommandManager.python_command("-m", "pip", "--version"),
+        pip_check = CommandManager.run(CommandManager.python_command("-m", "pip", "--version"),
                                    capture_output=True, timeout=30, env=env)
         if pip_check.returncode:
             self.update("install_scons_bootstrap_pip", 12)
-            bootstrap = subprocess.run(CommandManager.python_command("-m", "ensurepip", "--upgrade"),
+            bootstrap = CommandManager.run(CommandManager.python_command("-m", "ensurepip", "--upgrade"),
                                        capture_output=True, timeout=180, env=env)
             bootstrap_output = decode_process_output((bootstrap.stdout or b"") + (bootstrap.stderr or b""))
             if bootstrap.returncode:
@@ -239,7 +239,7 @@ class InstallJob:
             "--upgrade", "--ignore-installed", "--disable-pip-version-check",
             "--no-input", "--no-warn-script-location", "SCons>=4.4,<5"
         ]
-        result = subprocess.run(command, capture_output=True, timeout=900, env=env)
+        result = CommandManager.run(command, capture_output=True, timeout=900, env=env)
         output = decode_process_output((result.stdout or b"") + (result.stderr or b""))
         if result.returncode:
             raise RuntimeError("pip could not install SCons into the app package directory: " + (output[-3500:] or f"exit code {result.returncode}"))
@@ -249,7 +249,7 @@ class InstallJob:
         if not managed_scons.is_file():
             raise RuntimeError(f"Managed SCons package is missing from {package_dir}; an unrelated global SCons installation is not sufficient.")
         verify_code = "import sys; sys.path.insert(0, %r); import SCons; print(SCons.__version__)" % str(package_dir)
-        verify = subprocess.run(
+        verify = CommandManager.run(
             CommandManager.python_command("-c", verify_code),
             capture_output=True, timeout=30, env=env
         )
@@ -308,7 +308,7 @@ class InstallJob:
             step = step_names[index]
             start_progress, end_progress = step_ranges[index]
             self.update(f"install_emsdk_step|{step}|", start_progress)
-            process = subprocess.Popen(
+            process = CommandManager.start(
                 command, cwd=self.destination, shell=(os.name == "nt"),
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1",
