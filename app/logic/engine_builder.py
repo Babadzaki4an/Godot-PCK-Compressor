@@ -16,6 +16,36 @@ from app.logic.tool_installer import add_scons_packages_to_env, get_scons_packag
 from app.utils.process_output import decode_process_output
 
 
+def _configure_scons_windows_spawn(platform_module=None):
+    """Make SCons compiler shells use a hidden console inherited by tool processes."""
+    if os.name != "nt":
+        return False
+
+    if platform_module is None:
+        import SCons.Platform.win32 as platform_module
+
+    def hidden_spawnve(mode, file, args, env):
+        if mode != os.P_WAIT:
+            return platform_module._original_spawnve(mode, file, args, env)
+
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        startupinfo.wShowWindow = subprocess.SW_HIDE
+        process = subprocess.Popen(
+            args,
+            executable=file,
+            env=env,
+            startupinfo=startupinfo,
+            creationflags=subprocess.CREATE_NEW_CONSOLE,
+        )
+        return process.wait()
+
+    if not hasattr(platform_module, "_original_spawnve"):
+        platform_module._original_spawnve = platform_module.spawnve
+    platform_module.spawnve = hidden_spawnve
+    return True
+
+
 class BuildJob:
     def __init__(self, source: Path, emsdk: Path, target: str, jobs: int, threads: bool,
                  build_profile: Path, custom_script: Path | None, wasm_opt: Path | None,
@@ -298,7 +328,9 @@ class BuildJob:
 
             scons_entry = (
                 "import sys; sys.path.insert(0, %r); "
-                "from SCons.Script import main; main()"
+                "from SCons.Script import main; "
+                "from app.logic.engine_builder import _configure_scons_windows_spawn; "
+                "_configure_scons_windows_spawn(); main()"
             ) % str(scons_package_dir)
             args = [
                 *CommandManager.python_command("-c", scons_entry),
