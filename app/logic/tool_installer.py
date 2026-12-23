@@ -226,6 +226,10 @@ class InstallJob:
         pip_check = CommandManager.run(CommandManager.python_command("-m", "pip", "--version"),
                                    capture_output=True, timeout=30, env=env)
         if pip_check.returncode:
+            if getattr(sys, "frozen", False):
+                raise RuntimeError(
+                    "The bundled pip module is unavailable. Rebuild the application with its pip dependencies."
+                )
             self.update("install_scons_bootstrap_pip", 12)
             bootstrap = CommandManager.run(CommandManager.python_command("-m", "ensurepip", "--upgrade"),
                                        capture_output=True, timeout=180, env=env)

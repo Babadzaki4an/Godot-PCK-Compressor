@@ -254,7 +254,7 @@ class BuildJob:
                 self.append_log(scons_output or "SCons is not available.")
                 raise RuntimeError(
                     "SCons is not installed in the Python environment used by this app. "
-                    f"Install it with: \"{sys.executable}\" -m pip install \"SCons>=4.4,<5\""
+                    "Install SCons from the application's Tools settings."
                 )
             if scons_output:
                 self.append_log(scons_output)
