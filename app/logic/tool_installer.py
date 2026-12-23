@@ -249,6 +249,10 @@ class InstallJob:
         if not wheel or not wheel.get("url"):
             raise RuntimeError(f"No universal Python wheel was found for SCons {version}.")
 
+        shutil.rmtree(package_dir / "SCons", ignore_errors=True)
+        for metadata_dir in package_dir.glob("scons-*.dist-info"):
+            shutil.rmtree(metadata_dir, ignore_errors=True)
+
         archive_path = package_dir / f"scons-{version}.whl"
         try:
             self.update("install_scons_downloading", 25)
