@@ -1,4 +1,4 @@
-import os
+import subprocess
 import sys
 
 from app.logic.command_manager import CommandManager
@@ -17,8 +17,8 @@ def test_run_captures_python_output():
 def test_start_launches_process():
     process = CommandManager.start(
         CommandManager.python_command("-c", "print('stream-ok')"),
-        stdout=__import__("subprocess").PIPE,
-        stderr=__import__("subprocess").STDOUT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
     )
     output, _ = process.communicate(timeout=10)
     assert process.returncode == 0
