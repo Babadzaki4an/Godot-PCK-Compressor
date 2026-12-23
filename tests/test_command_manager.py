@@ -27,11 +27,9 @@ def test_start_launches_process():
 
 def test_python_command_uses_headless_mode_when_frozen(monkeypatch):
     monkeypatch.setattr(sys, "frozen", True, raising=False)
-    command = CommandManager.python_command("-m", "pip")
-    assert command[:4] == ["cmd.exe", "/d", "/s", "/c"]
-    assert sys.executable in command[4]
-    assert "--command-worker" in command[4]
-    assert "-m pip" in command[4]
+    assert CommandManager.python_command("-m", "pip") == [
+        sys.executable, "--command-worker", "-m", "pip"
+    ]
     monkeypatch.setattr(sys, "frozen", False, raising=False)
     assert CommandManager.python_command("-c", "pass") == [
         sys.executable, "-c", "pass"
@@ -49,7 +47,10 @@ def test_windows_commands_hide_console(monkeypatch):
         lambda: SimpleNamespace(dwFlags=0, wShowWindow=1),
         raising=False,
     )
-    options = CommandManager._options({})
+    command = [sys.executable, "--command-worker", "-m", "pip"]
+    prepared, options = CommandManager._prepare_command(command, {})
+    assert prepared == subprocess.list2cmdline(command)
+    assert options["shell"] is True
     assert options["creationflags"] & 0x10
     assert options["startupinfo"].dwFlags & 0x01
     assert options["startupinfo"].wShowWindow == 0

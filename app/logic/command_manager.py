@@ -86,12 +86,24 @@ class CommandManager:
         process._command_job_handle = None
 
     @classmethod
+    def _prepare_command(cls, command, options):
+        options = dict(options)
+        if IS_WINDOWS and isinstance(command, (list, tuple)) and len(command) > 1 and command[1] == "--command-worker":
+            # Use a hidden console host for the GUI-subsystem executable. Its
+            # descendants then inherit that console instead of opening windows.
+            command = subprocess.list2cmdline(command)
+            options["shell"] = True
+        return command, cls._options(options)
+
+    @classmethod
     def run(cls, command, **options):
-        return subprocess.run(command, **cls._options(options))
+        command, options = cls._prepare_command(command, options)
+        return subprocess.run(command, **options)
 
     @classmethod
     def start(cls, command, **options):
-        process = subprocess.Popen(command, **cls._options(options))
+        command, options = cls._prepare_command(command, options)
+        process = subprocess.Popen(command, **options)
         cls._attach_process_job(process)
         return process
 
@@ -105,9 +117,5 @@ class CommandManager:
     def python_command(*arguments: str) -> list[str]:
         """Run Python commands through this executable's headless entry point."""
         if getattr(sys, "frozen", False):
-            worker_command = [sys.executable, "--command-worker", *map(str, arguments)]
-            # cmd.exe owns the hidden console; the GUI-subsystem PyInstaller
-            # executable and its compiler descendants inherit that same console.
-            command_line = subprocess.list2cmdline(worker_command)
-            return ["cmd.exe", "/d", "/s", "/c", f'"{command_line}"']
+            return [sys.executable, "--command-worker", *map(str, arguments)]
         return [sys.executable, *map(str, arguments)]
