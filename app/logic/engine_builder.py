@@ -28,17 +28,10 @@ def _configure_scons_windows_spawn(platform_module=None):
         if mode != os.P_WAIT:
             return platform_module._original_spawnve(mode, file, args, env)
 
-        startupinfo = subprocess.STARTUPINFO()
-        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-        startupinfo.wShowWindow = subprocess.SW_HIDE
-        process = subprocess.Popen(
-            args,
-            executable=file,
-            env=env,
-            startupinfo=startupinfo,
-            creationflags=subprocess.CREATE_NEW_CONSOLE,
-        )
-        return process.wait()
+        # All SCons compiler invocations go through the application's
+        # centralized launcher, which applies CREATE_NO_WINDOW consistently.
+        result = CommandManager.run(args, executable=file, env=env)
+        return result.returncode
 
     if not hasattr(platform_module, "_original_spawnve"):
         platform_module._original_spawnve = platform_module.spawnve
