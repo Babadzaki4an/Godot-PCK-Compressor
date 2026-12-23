@@ -1,7 +1,6 @@
 # app/utils/dialog.py
 import os
 import platform
-import subprocess
 from typing import Optional, List, Tuple
 import webview\n\nfrom app.logic.command_manager import CommandManager
 
@@ -124,7 +123,7 @@ class DialogHelper:
             system = platform.system()
             if system == "Windows":
                 if os.path.isdir(abs_path):
-                    os.startfile(abs_path)
+                    CommandManager.open_path(abs_path)
                 else:
                     CommandManager.run(["explorer", "/select,", abs_path], check=True)
             elif system == "Darwin":

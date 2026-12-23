@@ -27,6 +27,13 @@ class CommandManager:
         return subprocess.Popen(command, **cls._options(options))
 
     @staticmethod
+    def open_path(path: str) -> None:
+        """Open a path through the operating system shell without a console."""
+        if os.name != "nt":
+            raise OSError("Shell path opening is only used directly on Windows.")
+        os.startfile(path)
+
+    @staticmethod
     def python_command(*arguments: str) -> list[str]:
         """Run Python code in a headless worker when frozen with PyInstaller."""
         if getattr(sys, "frozen", False):
