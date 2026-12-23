@@ -11,6 +11,7 @@ import zipfile
 from collections import deque
 from pathlib import Path
 
+from app.logic.command_manager import CommandManager
 from app.logic.tool_installer import add_scons_packages_to_env, get_scons_packages_dir
 from app.utils.process_output import decode_process_output
 
@@ -125,7 +126,7 @@ class BuildJob:
                 wrapper_env["GODOT_EMSDK_ENV_SCRIPT"] = str(env_script)
                 wrapper_env["VSLANG"] = "1033"
                 wrapper_env["PYTHONUTF8"] = "1"
-                result = subprocess.run(
+                result = CommandManager.run(
                     f'call "{wrapper_path}"', cwd=self.source, env=wrapper_env,
                     shell=True, capture_output=True, timeout=60
                 )
@@ -245,7 +246,7 @@ class BuildJob:
                 "import SCons; from SCons.Script import main; print(SCons.__version__)"
             ) % str(scons_package_dir)
             scons_check = subprocess.run(
-                [sys.executable, "-c", scons_probe_code],
+                CommandManager.python_command("-c", scons_probe_code),
                 cwd=self.source, env=build_env, capture_output=True, timeout=30
             )
             scons_output = self._decode_output(scons_check.stdout + scons_check.stderr).strip()
@@ -297,7 +298,7 @@ class BuildJob:
                 "from SCons.Script import main; main()"
             ) % str(scons_package_dir)
             args = [
-                sys.executable, "-c", scons_entry,
+                *CommandManager.python_command("-c", scons_entry),
                 "platform=web", f"target={self.target}", "arch=wasm32",
                 f"threads={'yes' if self.threads else 'no'}",
                 f"-j{self.jobs}", f"build_profile={self.build_profile}",
@@ -310,7 +311,7 @@ class BuildJob:
             self.append_log("$ " + subprocess.list2cmdline(args))
             self.status = "running"
 
-            self.process = subprocess.Popen(
+            self.process = CommandManager.start(
                 args, cwd=self.source, env=build_env,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 bufsize=0,

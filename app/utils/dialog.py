@@ -3,7 +3,7 @@ import os
 import platform
 import subprocess
 from typing import Optional, List, Tuple
-import webview
+import webview\n\nfrom app.logic.command_manager import CommandManager
 
 
 class DialogHelper:
@@ -126,7 +126,7 @@ class DialogHelper:
                 if os.path.isdir(abs_path):
                     os.startfile(abs_path)
                 else:
-                    subprocess.run(["explorer", "/select,", abs_path], check=True)
+                    CommandManager.run(["explorer", "/select,", abs_path], check=True)
             elif system == "Darwin":
                 if os.path.isdir(abs_path):
                     subprocess.run(["open", abs_path], check=True)

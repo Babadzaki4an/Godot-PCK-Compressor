@@ -14,7 +14,7 @@ import uuid
 import zipfile
 from pathlib import Path
 
-from app.utils.process_output import decode_process_output
+from app.logic.command_manager import CommandManager\nfrom app.utils.process_output import decode_process_output
 
 
 EMSDK_ZIP_URL = "https://codeload.github.com/emscripten-core/emsdk/zip/refs/heads/main"
@@ -143,7 +143,7 @@ class InstallJob:
         archive.extractall(destination)
 
     def _git(self, *args: str, timeout: int = 1800):
-        result = subprocess.run(
+        result = CommandManager.run(
             ["git", *args], capture_output=True, text=False, timeout=timeout,
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}
         )
@@ -155,7 +155,7 @@ class InstallJob:
     def _git_fetch_with_progress(self, tag: str):
         command = ["git", "-C", str(self.destination), "fetch", "--depth", "1",
                    "--progress", "origin", "tag", tag]
-        process = subprocess.Popen(
+        process = CommandManager.start(
             command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
             bufsize=0
@@ -223,11 +223,11 @@ class InstallJob:
         add_scons_packages_to_env(env)
 
         self.update("install_scons_check_pip", 5)
-        pip_check = subprocess.run([sys.executable, "-m", "pip", "--version"],
+        pip_check = subprocess.run(CommandManager.python_command("-m", "pip", "--version"),
                                    capture_output=True, timeout=30, env=env)
         if pip_check.returncode:
             self.update("install_scons_bootstrap_pip", 12)
-            bootstrap = subprocess.run([sys.executable, "-m", "ensurepip", "--upgrade"],
+            bootstrap = subprocess.run(CommandManager.python_command("-m", "ensurepip", "--upgrade"),
                                        capture_output=True, timeout=180, env=env)
             bootstrap_output = decode_process_output((bootstrap.stdout or b"") + (bootstrap.stderr or b""))
             if bootstrap.returncode:
@@ -235,7 +235,7 @@ class InstallJob:
 
         self.update("install_scons_downloading", 25)
         command = [
-            sys.executable, "-m", "pip", "install", "--target", str(package_dir),
+            *CommandManager.python_command("-m", "pip", "install", "--target", str(package_dir)),
             "--upgrade", "--ignore-installed", "--disable-pip-version-check",
             "--no-input", "--no-warn-script-location", "SCons>=4.4,<5"
         ]
@@ -250,7 +250,7 @@ class InstallJob:
             raise RuntimeError(f"Managed SCons package is missing from {package_dir}; an unrelated global SCons installation is not sufficient.")
         verify_code = "import sys; sys.path.insert(0, %r); import SCons; print(SCons.__version__)" % str(package_dir)
         verify = subprocess.run(
-            [sys.executable, "-c", verify_code],
+            CommandManager.python_command("-c", verify_code),
             capture_output=True, timeout=30, env=env
         )
         verified = decode_process_output((verify.stdout or b"") + (verify.stderr or b"")).strip()
