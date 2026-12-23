@@ -11,6 +11,10 @@ class CommandManager:
         options = dict(options)
         if IS_WINDOWS:
             options["creationflags"] = options.get("creationflags", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            startupinfo = options.get("startupinfo") or subprocess.STARTUPINFO()
+            startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+            startupinfo.wShowWindow = subprocess.SW_HIDE
+            options["startupinfo"] = startupinfo
         return options
 
     @staticmethod
