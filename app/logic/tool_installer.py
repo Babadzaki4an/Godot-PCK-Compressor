@@ -1,6 +1,7 @@
 """Download and install the build tools used by the Godot WebAssembly builder."""
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -215,45 +216,59 @@ class InstallJob:
         self.update("install_godot_done", 100)
 
     def _install_scons(self):
-        env = os.environ.copy()
-        for variable in ("PYTHONHOME", "PYTHONPATH", "PYTHONEXECUTABLE", "PYTHONUSERBASE"):
-            env.pop(variable, None)
-        env.update({"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
         package_dir = get_scons_packages_dir()
         package_dir.mkdir(parents=True, exist_ok=True)
-        add_scons_packages_to_env(env)
 
-        self.update("install_scons_check_pip", 5)
-        pip_check = CommandManager.run(CommandManager.python_command("-m", "pip", "--version"),
-                                   capture_output=True, timeout=30, env=env)
-        if pip_check.returncode:
-            if getattr(sys, "frozen", False):
-                raise RuntimeError(
-                    "The bundled pip module is unavailable. Rebuild the application with its pip dependencies."
-                )
-            self.update("install_scons_bootstrap_pip", 12)
-            bootstrap = CommandManager.run(CommandManager.python_command("-m", "ensurepip", "--upgrade"),
-                                       capture_output=True, timeout=180, env=env)
-            bootstrap_output = decode_process_output((bootstrap.stdout or b"") + (bootstrap.stderr or b""))
-            if bootstrap.returncode:
-                raise RuntimeError("pip is unavailable for the app Python interpreter: " + bootstrap_output[-2500:])
+        self.update("install_scons_lookup", 5)
+        request = urllib.request.Request(
+            "https://pypi.org/pypi/SCons/json",
+            headers={"User-Agent": "Godot-PCK-Compressor"},
+        )
+        with urllib.request.urlopen(request, timeout=30) as response:
+            metadata = json.load(response)
 
-        self.update("install_scons_downloading", 25)
-        command = [
-            *CommandManager.python_command("-m", "pip", "install", "--target", str(package_dir)),
-            "--upgrade", "--ignore-installed", "--disable-pip-version-check",
-            "--no-input", "--no-warn-script-location", "SCons>=4.4,<5"
-        ]
-        result = CommandManager.run(command, capture_output=True, timeout=900, env=env)
-        output = decode_process_output((result.stdout or b"") + (result.stderr or b""))
-        if result.returncode:
-            raise RuntimeError("pip could not install SCons into the app package directory: " + (output[-3500:] or f"exit code {result.returncode}"))
+        version = metadata.get("info", {}).get("version", "")
+        release_files = metadata.get("urls", [])
+        if not version.startswith("4."):
+            releases = metadata.get("releases", {})
+            compatible_versions = sorted(
+                (value for value in releases if value.startswith("4.") and
+                 all(part.isdigit() for part in value.split("."))),
+                key=lambda value: tuple(int(part) for part in value.split(".")),
+            )
+            if not compatible_versions:
+                raise RuntimeError("PyPI does not currently provide a compatible SCons 4.x release.")
+            version = compatible_versions[-1]
+            release_files = releases.get(version, [])
+
+        wheel = next(
+            (item for item in release_files
+             if item.get("filename", "").lower().endswith("-py3-none-any.whl")),
+            None,
+        )
+        if not wheel or not wheel.get("url"):
+            raise RuntimeError(f"No universal Python wheel was found for SCons {version}.")
+
+        archive_path = package_dir / f"scons-{version}.whl"
+        try:
+            self.update("install_scons_downloading", 25)
+            self._download(wheel["url"], archive_path)
+            self.update("install_scons_extracting", 75)
+            with zipfile.ZipFile(archive_path) as archive:
+                self._safe_zip_extract(archive, package_dir)
+        finally:
+            archive_path.unlink(missing_ok=True)
 
         self.update("install_scons_verifying", 88)
         managed_scons = package_dir / "SCons" / "__init__.py"
         if not managed_scons.is_file():
-            raise RuntimeError(f"Managed SCons package is missing from {package_dir}; an unrelated global SCons installation is not sufficient.")
+            raise RuntimeError(f"SCons {version} was downloaded, but its package files were not extracted correctly.")
+
         verify_code = "import sys; sys.path.insert(0, %r); import SCons; print(SCons.__version__)" % str(package_dir)
+        env = os.environ.copy()
+        for variable in ("PYTHONHOME", "PYTHONPATH", "PYTHONEXECUTABLE", "PYTHONUSERBASE"):
+            env.pop(variable, None)
+        env.update({"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
         verify = CommandManager.run(
             CommandManager.python_command("-c", verify_code),
             capture_output=True, timeout=30, env=env

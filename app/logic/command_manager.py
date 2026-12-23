@@ -5,12 +5,12 @@ from typing import Any
 IS_WINDOWS = os.name == "nt"
 
 class CommandManager:
-    """Owns external process creation and prevents child console windows."""
+    """Launch commands in one hidden console inherited by their descendants."""
     @staticmethod
     def _options(options: dict[str, Any]) -> dict[str, Any]:
         options = dict(options)
         if IS_WINDOWS:
-            options["creationflags"] = options.get("creationflags", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            options["creationflags"] = options.get("creationflags", 0) | getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
             startupinfo = options.get("startupinfo") or subprocess.STARTUPINFO()
             startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
             startupinfo.wShowWindow = subprocess.SW_HIDE

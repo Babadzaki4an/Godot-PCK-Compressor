@@ -39,6 +39,6 @@ def test_windows_commands_hide_console(monkeypatch):
     import subprocess
     monkeypatch.setattr("app.logic.command_manager.IS_WINDOWS", True)
     options = CommandManager._options({})
-    assert options["creationflags"] & subprocess.CREATE_NO_WINDOW
+    assert options["creationflags"] & subprocess.CREATE_NEW_CONSOLE
     assert options["startupinfo"].dwFlags & subprocess.STARTF_USESHOWWINDOW
     assert options["startupinfo"].wShowWindow == subprocess.SW_HIDE

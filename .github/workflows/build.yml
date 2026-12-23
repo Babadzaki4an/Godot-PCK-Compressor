@@ -41,8 +41,6 @@ jobs:
             --workpath build/pyinstaller `
             --hidden-import webview.platforms.winforms `
             --hidden-import optparse `
-            --collect-all pip `
-            --collect-all pip._vendor.distlib `
             --hidden-import uvicorn.logging `
             --hidden-import uvicorn.loops.auto `
             --hidden-import uvicorn.protocols.http.auto `
