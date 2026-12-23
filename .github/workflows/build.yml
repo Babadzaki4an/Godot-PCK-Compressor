@@ -32,16 +32,6 @@ jobs:
         run: |
           python -m pytest -q
 
-      - name: Build command worker
-        run: |
-          pyinstaller --noconfirm --clean --onefile --console `
-            --name "GodotPCKCompressor-Worker" `
-            --distpath output `
-            --workpath build/worker `
-            --collect-all pip `
-            --collect-all ensurepip `
-            command_worker.py
-
       - name: Build executable
         run: |
           pyinstaller --noconfirm --clean --onefile --windowed `
@@ -50,7 +40,6 @@ jobs:
             --distpath output `
             --workpath build/pyinstaller `
             --hidden-import webview.platforms.winforms `
-            --add-binary "output/GodotPCKCompressor-Worker.exe;." `
             --hidden-import uvicorn.logging `
             --hidden-import uvicorn.loops.auto `
             --hidden-import uvicorn.protocols.http.auto `
@@ -65,8 +54,6 @@ jobs:
       - name: Package
         run: |
           $exe = Get-Item "output/$env:APP_NAME.exe"
-          $worker = Get-Item "output/GodotPCKCompressor-Worker.exe"
-          if ($worker.Length -lt 1MB) { throw "Command worker build looks broken." }
           if ($exe.Length -lt 1MB) {
             throw "Build looks broken, exe size is $($exe.Length) bytes"
           }

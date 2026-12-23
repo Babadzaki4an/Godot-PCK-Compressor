@@ -1,7 +1,6 @@
 """Centralized launcher for external commands and their process trees."""
 from __future__ import annotations
 import os, subprocess, sys, weakref
-from pathlib import Path
 from typing import Any
 IS_WINDOWS = os.name == "nt"
 
@@ -100,11 +99,7 @@ class CommandManager:
 
     @staticmethod
     def python_command(*arguments: str) -> list[str]:
-        """Use a separate console-only Python worker in frozen Windows builds."""
-        if getattr(sys, "frozen", False) and IS_WINDOWS:
-            bundle_dir = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
-            worker = bundle_dir / "GodotPCKCompressor-Worker.exe"
-            if worker.is_file():
-                return [str(worker), *map(str, arguments)]
-            raise RuntimeError("The bundled command worker is missing. Rebuild the application package.")
+        """Run Python commands through this executable's headless entry point."""
+        if getattr(sys, "frozen", False):
+            return [sys.executable, "--command-worker", *map(str, arguments)]
         return [sys.executable, *map(str, arguments)]
