@@ -17,7 +17,7 @@ from app.utils.process_output import decode_process_output
 
 
 def _configure_scons_windows_spawn(platform_module=None):
-    """Route every SCons Windows command entry point through CommandManager."""
+    """Route SCons Windows shell commands through the hidden command launcher."""
     if os.name != "nt":
         return False
 
@@ -27,7 +27,7 @@ def _configure_scons_windows_spawn(platform_module=None):
     if not hasattr(platform_module, "_command_manager_originals"):
         platform_module._command_manager_originals = {
             name: getattr(platform_module, name)
-            for name in ("spawnve", "spawn", "piped_spawn")
+            for name in ("spawnve", "spawn")
             if hasattr(platform_module, name)
         }
 
@@ -36,30 +36,26 @@ def _configure_scons_windows_spawn(platform_module=None):
     def hidden_spawnve(mode, file, args, env):
         if mode != os.P_WAIT:
             return originals["spawnve"](mode, file, args, env)
-        return CommandManager.run(args, executable=file, env=env).returncode
+
+        # SCons passes a shell command line here (usually cmd.exe /C ...),
+        # not the compiler executable as the CreateProcess application name.
+        child_env = dict(env or {})
+        for key, value in os.environ.items():
+            if key == "GIT_CONFIG_COUNT" or key.startswith(("GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_")):
+                child_env[key] = value
+        return CommandManager.run(args, executable=file, env=child_env).returncode
 
     def hidden_spawn(sh, escape, cmd, args, env):
-        return CommandManager.run(args, executable=cmd, env=env).returncode
-
-    def hidden_piped_spawn(sh, escape, cmd, args, env, stdout, stderr):
-        return CommandManager.run(
-            args, executable=cmd, env=env, stdout=stdout, stderr=stderr
-        ).returncode
+        if not sh:
+            return 127
+        shell_args = [sh, "/C", escape(" ".join(args))]
+        return hidden_spawnve(os.P_WAIT, sh, shell_args, env)
 
     platform_module.spawnve = hidden_spawnve
-    if "spawn" in originals:
-        platform_module.spawn = hidden_spawn
-    if "piped_spawn" in originals:
-        platform_module.piped_spawn = hidden_piped_spawn
+    platform_module.spawn = hidden_spawn
+    # Keep SCons' piped_spawn implementation: it resolves spawnve from this
+    # module at call time, so it automatically uses the centralized launcher.
     return True
-
-
-def _allow_git_repository_ownership(env, repository):
-    """Trust the build source for Git commands without changing global config."""
-    count = int(env.get("GIT_CONFIG_COUNT", "0") or 0)
-    env[f"GIT_CONFIG_KEY_{count}"] = "safe.directory"
-    env[f"GIT_CONFIG_VALUE_{count}"] = str(repository.resolve()).replace("\\\\", "/")
-    env["GIT_CONFIG_COUNT"] = str(count + 1)
 
 
 class BuildJob:
