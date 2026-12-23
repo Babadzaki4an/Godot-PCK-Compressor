@@ -47,13 +47,17 @@ def test_windows_commands_hide_console(monkeypatch):
         lambda: SimpleNamespace(dwFlags=0, wShowWindow=1),
         raising=False,
     )
+    options = CommandManager._options({})
+    assert options["creationflags"] & 0x08000000
+
     command = [sys.executable, "--command-worker", "-m", "pip"]
-    prepared, options = CommandManager._prepare_command(command, {})
+    prepared, worker_options = CommandManager._prepare_command(command, {})
     assert prepared == subprocess.list2cmdline(command)
-    assert options["shell"] is True
-    assert options["creationflags"] & 0x10
-    assert options["startupinfo"].dwFlags & 0x01
-    assert options["startupinfo"].wShowWindow == 0
+    assert worker_options["shell"] is True
+    assert worker_options["creationflags"] & 0x10
+    assert not worker_options["creationflags"] & 0x08000000
+    assert worker_options["startupinfo"].dwFlags & 0x01
+    assert worker_options["startupinfo"].wShowWindow == 0
 
 def test_scons_stdlib_dependencies_are_bundled():
     from pathlib import Path

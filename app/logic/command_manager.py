@@ -10,7 +10,7 @@ class CommandManager:
     def _options(options: dict[str, Any]) -> dict[str, Any]:
         options = dict(options)
         if IS_WINDOWS:
-            options["creationflags"] = options.get("creationflags", 0) | getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+            options["creationflags"] = options.get("creationflags", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
             startupinfo = options.get("startupinfo") or subprocess.STARTUPINFO()
             startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
             startupinfo.wShowWindow = subprocess.SW_HIDE
@@ -89,10 +89,12 @@ class CommandManager:
     def _prepare_command(cls, command, options):
         options = dict(options)
         if IS_WINDOWS and isinstance(command, (list, tuple)) and len(command) > 1 and command[1] == "--command-worker":
-            # Use a hidden console host for the GUI-subsystem executable. Its
-            # descendants then inherit that console instead of opening windows.
+            # Create exactly one hidden console for the frozen Python worker.
+            # Console descendants inherit it; unrelated commands use NO_WINDOW.
             command = subprocess.list2cmdline(command)
             options["shell"] = True
+            options["creationflags"] = options.get("creationflags", 0) & ~getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            options["creationflags"] |= getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
         return command, cls._options(options)
 
     @classmethod
