@@ -9,8 +9,10 @@ def _attach_worker_streams():
     if os.name != "nt":
         return
     import ctypes
-    import io
     import msvcrt
+
+    ctypes.windll.kernel32.GetStdHandle.restype = ctypes.c_void_p
+    ctypes.windll.kernel32.GetStdHandle.argtypes = [ctypes.c_ulong]
 
     for stream_name, handle_id in (("stdin", -10), ("stdout", -11), ("stderr", -12)):
         handle = ctypes.windll.kernel32.GetStdHandle(handle_id)
