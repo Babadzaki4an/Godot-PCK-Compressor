@@ -52,12 +52,10 @@ def test_windows_commands_hide_console(monkeypatch):
 
     command = [sys.executable, "--command-worker", "-m", "pip"]
     prepared, worker_options = CommandManager._prepare_command(command, {})
-    assert prepared == subprocess.list2cmdline(command)
-    assert worker_options["shell"] is True
-    assert worker_options["creationflags"] & 0x10
-    assert not worker_options["creationflags"] & 0x08000000
-    assert worker_options["startupinfo"].dwFlags & 0x01
-    assert worker_options["startupinfo"].wShowWindow == 0
+    assert prepared == command
+    assert "shell" not in worker_options
+    assert worker_options["creationflags"] & 0x08000000
+    assert not worker_options["creationflags"] & 0x10
 
 def test_scons_stdlib_dependencies_are_bundled():
     from pathlib import Path
