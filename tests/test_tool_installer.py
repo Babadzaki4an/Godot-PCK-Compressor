@@ -6,7 +6,7 @@ from app.logic.tool_installer import InstallJob
 def test_git_keeps_stdout_and_stderr_separate(monkeypatch, tmp_path):
     captured = {}
     process = SimpleNamespace(
-        communicate=lambda timeout: (b" M tracked-file.txt\\n", b"git warning\\n"),
+        communicate=lambda timeout: (b" M tracked-file.txt\n", b"git warning\n"),
         returncode=0,
         poll=lambda: 0,
         wait=lambda: 0,
