@@ -177,10 +177,14 @@ class InstallJob:
     def _git_fetch_with_progress(self, tag: str):
         command = ["git", "-C", str(self.destination), "fetch", "--depth", "1",
                    "--progress", "origin", "tag", tag]
+        git_env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+        count = int(git_env.get("GIT_CONFIG_COUNT", "0") or 0)
+        git_env[f"GIT_CONFIG_KEY_{count}"] = "safe.directory"
+        git_env[f"GIT_CONFIG_VALUE_{count}"] = self.destination.resolve().as_posix()
+        git_env["GIT_CONFIG_COUNT"] = str(count + 1)
         process = CommandManager.start(
             command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
-            bufsize=0
+            env=git_env, bufsize=0
         )
         output = bytearray()
         last_percent = -1
