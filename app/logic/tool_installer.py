@@ -498,6 +498,15 @@ class InstallJob:
             self.status = "error"
             self.error = f"{type(exc).__name__}: {exc}"
             self.message = "Installation failed"
+        finally:
+            with self.process_lock:
+                process = self.process
+                self.process = None
+            if process:
+                if process.poll() is None:
+                    CommandManager.terminate_tree(process)
+                    process.wait()
+                CommandManager.close_process_job(process)
 
 
 class ToolInstaller:
