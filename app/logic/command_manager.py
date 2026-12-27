@@ -95,7 +95,7 @@ class CommandManager:
     def run(cls, command, **options):
         command, options = cls._prepare_command(command, options)
         env = options.get("env")
-        if getattr(sys, "frozen", False) and os.environ.get("GODOT_PCK_COMMAND_WORKER") != "1":
+        if getattr(sys, "frozen", False):
             env = dict(os.environ if env is None else env)
             env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
             options["env"] = env
