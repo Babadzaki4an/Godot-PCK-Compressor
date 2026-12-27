@@ -219,15 +219,11 @@ class InstallJob:
             self._git("-C", str(self.destination), "checkout", "--detach", self.version, timeout=120)
         else:
             self.update("install_godot_clone", 2)
-            result = CommandManager.run(
-                ["git", "clone", "--depth", "1", "--branch", self.version,
-                 "https://github.com/godotengine/godot.git", str(self.destination)],
-                capture_output=True, timeout=1800,
-                env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+            self._git(
+                "clone", "--depth", "1", "--branch", self.version,
+                "https://github.com/godotengine/godot.git", str(self.destination),
+                timeout=1800,
             )
-            output = decode_process_output((result.stdout or b"") + (result.stderr or b""))
-            if result.returncode:
-                raise RuntimeError(output[-3500:] or f"git clone failed with exit code {result.returncode}")
         self._git("-C", str(self.destination), "rev-parse", "--verify", "HEAD", timeout=20)
         describe, _ = self._git("-C", str(self.destination), "describe", "--tags", "--exact-match", timeout=20)
         if not (self.destination / ".git").exists() or not (self.destination / "SConstruct").is_file() or describe != self.version:
