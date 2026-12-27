@@ -36,9 +36,7 @@ def test_scons_windows_spawn_uses_command_manager(monkeypatch):
         "cmd.exe", lambda value: value, "emcc",
         ["emcc", "-c", "file.cpp"], environment
     ) == 23
-    assert calls[-1][0] == " ".join([
-        "cmd.exe", "/C", '"emcc" -c "file.cpp"'
-    ])
+    assert calls[-1][0] == "cmd.exe /C emcc -c file.cpp"
     assert calls[-1][1]["executable"] == "cmd.exe"
 
     assert platform.spawnve(1, "other.exe", ["other.exe"], {}) == 99
