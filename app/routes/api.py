@@ -132,7 +132,7 @@ class ApiRouter(BaseRouter):
 
 
         @self.post("/check-build-tools")
-        async def check_build_tools(payload: dict = Body(default={})):
+        def check_build_tools(payload: dict = Body(default={})):
             source_value = str(payload.get("source_path") or "").strip()
             emsdk_value = str(payload.get("emsdk_path") or "").strip()
             source = Path(source_value).expanduser() if source_value else None
@@ -337,7 +337,7 @@ class ApiRouter(BaseRouter):
         async def install_scons():
             try:
                 result = CommandManager.run(
-                    CommandManager.python_command("-m", "pip", "install", "SCons>=4.4,<5"),
+                    CommandManager.python_command("-m", "pip", "install", "SCons==4.11.1"),
                     capture_output=True, text=False, timeout=600,
                     env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
                 )
@@ -386,7 +386,7 @@ class ApiRouter(BaseRouter):
                     versions.extend(
                         release.get("tag_name", "")
                         for release in releases
-                        if re.fullmatch(r"4\\.\\d+(?:\\.\\d+)?-stable", release.get("tag_name", ""))
+                        if re.fullmatch(r"4\.\d+(?:\.\d+)?-stable", release.get("tag_name", ""))
                         and not release.get("draft", False)
                         and not release.get("prerelease", False)
                     )
@@ -394,7 +394,7 @@ class ApiRouter(BaseRouter):
                         break
 
                 def version_key(tag):
-                    numbers = re.fullmatch(r"4\\.(\\d+)(?:\\.(\\d+))?-stable", tag)
+                    numbers = re.fullmatch(r"4\.(\d+)(?:\.(\d+))?-stable", tag)
                     return (4, int(numbers.group(1)), int(numbers.group(2) or 0))
 
                 versions = sorted(set(versions), key=version_key, reverse=True)
@@ -470,7 +470,7 @@ class ApiRouter(BaseRouter):
                 )
                 branch_name = _decode_process_output(current.stdout).strip()
                 match = re.search(
-                    r"(?:^|[/_-])(\\d+\\.\\d+(?:\\.\\d+)?)(?:[-_](stable|rc[0-9]*|beta[0-9]*|dev[0-9]*))?$",
+                    r"(?:^|[/_-])(\d+\.\d+(?:\.\d+)?)(?:[-_](stable|rc[0-9]*|beta[0-9]*|dev[0-9]*))?$",
                     branch_name, re.IGNORECASE
                 )
                 if match:
