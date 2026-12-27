@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import uuid
 import zipfile
 from collections import deque
@@ -178,18 +179,24 @@ class BuildJob:
         if self.stop_requested.is_set():
             raise InterruptedError("Build stopped by user.")
 
-    def _run_command_cancellable(self, command, **options):
+    def _run_command_cancellable(self, command, timeout=None, **options):
         self._check_stop()
         process = CommandManager.start(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **options)
         self.process = process
+        deadline = time.monotonic() + timeout if timeout is not None else None
         try:
             while True:
                 if self.stop_requested.is_set():
                     CommandManager.terminate_tree(process)
                     output, _ = process.communicate()
                     raise InterruptedError("Build command cancelled.")
+                remaining = deadline - time.monotonic() if deadline is not None else 0.25
+                if deadline is not None and remaining <= 0:
+                    CommandManager.terminate_tree(process)
+                    output, _ = process.communicate()
+                    raise subprocess.TimeoutExpired(command, timeout, output=output)
                 try:
-                    output, _ = process.communicate(timeout=0.25)
+                    output, _ = process.communicate(timeout=min(0.25, remaining) if deadline is not None else 0.25)
                     break
                 except subprocess.TimeoutExpired:
                     continue
@@ -284,7 +291,7 @@ class BuildJob:
             ) % str(scons_package_dir)
             scons_check = self._run_command_cancellable(
                 CommandManager.python_command("-c", scons_probe_code),
-                cwd=self.source, env=build_env,
+                cwd=self.source, env=build_env, timeout=30,
             )
             scons_output = self._decode_output(scons_check.stdout + scons_check.stderr).strip()
             if scons_check.returncode or "no module named scons" in scons_output.lower():
@@ -302,11 +309,11 @@ class BuildJob:
             if os.name == "nt":
                 emcc_check = self._run_command_cancellable(
                     ["cmd.exe", "/d", "/s", "/c", "emcc --version"], cwd=self.source,
-                    env=env,
+                    env=env, timeout=30,
                 )
             else:
                 emcc_check = self._run_command_cancellable(
-                    ["emcc", "--version"], cwd=self.source, env=env,
+                    ["emcc", "--version"], cwd=self.source, env=env, timeout=30,
                 )
             emcc_output = self._decode_output((emcc_check.stdout or b"") + (emcc_check.stderr or b"")).strip()
             if emcc_check.returncode:
