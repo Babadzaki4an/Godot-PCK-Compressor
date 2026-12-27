@@ -140,6 +140,7 @@ def test_real_scons_action_uses_spawn_interceptor_and_forwards_output(tmp_path):
 
 
 def test_cancellable_command_timeout_terminates_process_tree(monkeypatch):
+    from app.logic import engine_builder
     from app.logic.engine_builder import BuildJob
     from app.logic.command_manager import CommandManager
 
@@ -157,6 +158,8 @@ def test_cancellable_command_timeout_terminates_process_tree(monkeypatch):
 
     process = FakeProcess()
     terminated = []
+    clock = iter((0.0, 1.0))
+    monkeypatch.setattr(engine_builder.time, "monotonic", lambda: next(clock))
     monkeypatch.setattr(CommandManager, "start", lambda *args, **kwargs: process)
     monkeypatch.setattr(CommandManager, "terminate_tree", lambda child: terminated.append(child))
     monkeypatch.setattr(CommandManager, "close_process_job", lambda child: None)
@@ -169,4 +172,4 @@ def test_cancellable_command_timeout_terminates_process_tree(monkeypatch):
         job._run_command_cancellable(["fake-command"], timeout=0.01)
 
     assert terminated == [process]
-    assert process.communicate_calls == 2
+    assert process.communicate_calls == 1
