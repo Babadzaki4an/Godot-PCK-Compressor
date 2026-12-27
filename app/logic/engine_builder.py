@@ -165,6 +165,31 @@ class BuildJob:
     def _decode_output(data: bytes) -> str:
         return decode_process_output(data)
 
+    def _check_stop(self):
+        if self.stop_requested.is_set():
+            raise InterruptedError("Build stopped by user.")
+
+    def _run_command_cancellable(self, command, **options):
+        self._check_stop()
+        process = CommandManager.start(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **options)
+        self.process = process
+        try:
+            while True:
+                if self.stop_requested.is_set():
+                    CommandManager.terminate_tree(process)
+                    output, _ = process.communicate()
+                    raise InterruptedError("Build command cancelled.")
+                try:
+                    output, _ = process.communicate(timeout=0.25)
+                    break
+                except subprocess.TimeoutExpired:
+                    continue
+            self._check_stop()
+            return subprocess.CompletedProcess(command, process.returncode, output, b"")
+        finally:
+            self.process = None
+            CommandManager.close_process_job(process)
+
     def _load_emsdk_environment(self):
         env = activate_emsdk(self.emsdk, self.source, self.stop_requested, timeout=60)
         if self.wasm_opt:
@@ -193,9 +218,8 @@ class BuildJob:
                     *self.wasm_opt_flags, "-o", str(output_wasm),
                 ]
                 self.append_log("$ " + subprocess.list2cmdline(command))
-                result = CommandManager.run(
+                result = self._run_command_cancellable(
                     command, cwd=self.source, env=self._load_emsdk_environment(),
-                    capture_output=True, timeout=None,
                 )
                 if result.returncode != 0:
                     details = self._decode_output(result.stderr or result.stdout or b"").strip()
@@ -248,9 +272,9 @@ class BuildJob:
                 "import sys; sys.path.insert(0, %r); "
                 "import SCons; from SCons.Script import main; print(SCons.__version__)"
             ) % str(scons_package_dir)
-            scons_check = CommandManager.run(
+            scons_check = self._run_command_cancellable(
                 CommandManager.python_command("-c", scons_probe_code),
-                cwd=self.source, env=build_env, capture_output=True, timeout=30
+                cwd=self.source, env=build_env,
             )
             scons_output = self._decode_output(scons_check.stdout + scons_check.stderr).strip()
             if scons_check.returncode or "no module named scons" in scons_output.lower():
@@ -263,14 +287,13 @@ class BuildJob:
                 self.append_log(scons_output)
 
             if os.name == "nt":
-                emcc_check = CommandManager.run(
+                emcc_check = self._run_command_cancellable(
                     ["cmd.exe", "/d", "/s", "/c", "emcc --version"], cwd=self.source,
-                    env=env, capture_output=True, timeout=30
+                    env=env,
                 )
             else:
-                emcc_check = CommandManager.run(
+                emcc_check = self._run_command_cancellable(
                     ["emcc", "--version"], cwd=self.source, env=env,
-                    capture_output=True, timeout=30
                 )
             emcc_output = self._decode_output((emcc_check.stdout or b"") + (emcc_check.stderr or b"")).strip()
             if emcc_check.returncode:
