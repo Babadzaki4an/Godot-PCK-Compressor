@@ -390,7 +390,7 @@ class ApiRouter(BaseRouter):
             try:
                 root = CommandManager.run(
                     ["git", "-C", str(source), "rev-parse", "--show-toplevel"],
-                    capture_output=True, text=False, timeout=15
+                    capture_output=True, text=False, timeout=15, env=_git_environment(source)
                 )
                 root_stdout = _decode_process_output(root.stdout).strip()
                 git_root = Path(root_stdout) if root.returncode == 0 and root_stdout else source
