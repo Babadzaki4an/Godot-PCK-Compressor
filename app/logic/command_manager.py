@@ -123,7 +123,7 @@ class CommandManager:
         """Run Python commands through this executable's headless entry point."""
         if getattr(sys, "frozen", False):
             if os.environ.get("GODOT_PCK_COMMAND_WORKER") == "1":
-                return [sys.executable, *map(str, arguments)]
+                return [sys.executable, "--command-worker", *map(str, arguments)]
             worker_name = "Godot-PCK-Worker.exe" if IS_WINDOWS else "Godot-PCK-Worker"
             worker_path = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(sys.executable)), worker_name)
             return [worker_path, "--command-worker", *map(str, arguments)]
