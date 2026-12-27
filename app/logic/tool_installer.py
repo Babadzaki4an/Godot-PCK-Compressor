@@ -184,7 +184,10 @@ class InstallJob:
         )
         output = bytearray()
         last_percent = -1
+        with self.process_lock:
+            self.process = process
         while True:
+            self.check_cancelled()
             chunk = process.stdout.read(4096)
             if not chunk:
                 break
@@ -195,6 +198,11 @@ class InstallJob:
                     last_percent = percent
                     self.update(f"install_godot_fetch|{percent}", 10 + int(percent * 0.76))
         return_code = process.wait(timeout=1800)
+        with self.process_lock:
+            if self.process is process:
+                self.process = None
+        CommandManager.close_process_job(process)
+        self.check_cancelled()
         decoded = decode_process_output(output).strip()
         if return_code:
             raise RuntimeError(decoded[-3500:] or f"git fetch failed with exit code {return_code}")
