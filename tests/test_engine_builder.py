@@ -74,3 +74,36 @@ def test_git_safe_directory_is_scoped_to_build_environment(tmp_path):
     assert env["GIT_CONFIG_COUNT"] == "2"
     assert env["GIT_CONFIG_KEY_1"] == "safe.directory"
     assert env["GIT_CONFIG_VALUE_1"] == tmp_path.resolve().as_posix()
+
+
+def test_scons_spawn_forwards_output_and_preserves_quoted_paths(monkeypatch, capsys):
+    from app.logic import engine_builder
+
+    monkeypatch.setattr("app.logic.engine_builder.os.name", "nt")
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        return SimpleNamespace(returncode=0, stdout=b"compiler output\n")
+
+    monkeypatch.setattr(engine_builder.CommandManager, "run", fake_run)
+    platform = SimpleNamespace(spawnve=lambda *args: 99)
+    _configure_scons_windows_spawn(platform)
+    args = ["cmd.exe", "/C", '"C:\\Program Files\\emsdk\\upstream\\bin\\emcc.bat" -c "file with spaces.cpp"']
+    assert platform.spawnve(os.P_WAIT, "cmd.exe", args, {}) == 0
+    assert calls == [" ".join(args)]
+    assert "compiler output" in capsys.readouterr().out
+
+
+def test_scons_spawn_oserror_returns_127_and_prints_newline(monkeypatch, capsys):
+    from app.logic import engine_builder
+
+    monkeypatch.setattr("app.logic.engine_builder.os.name", "nt")
+    def fail_run(*args, **kwargs):
+        raise OSError("missing compiler")
+
+    monkeypatch.setattr(engine_builder.CommandManager, "run", fail_run)
+    platform = SimpleNamespace(spawnve=lambda *args: 99)
+    _configure_scons_windows_spawn(platform)
+    assert platform.spawnve(os.P_WAIT, "missing.exe", ["missing.exe"], {}) == 127
+    assert capsys.readouterr().out.endswith("missing compiler\n")
