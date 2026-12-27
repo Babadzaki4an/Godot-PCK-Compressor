@@ -45,6 +45,7 @@ def _attach_worker_streams() -> None:
 def _run_command_worker() -> None:
     """Execute a Python -c or -m command without starting the GUI."""
     _attach_worker_streams()
+    os.environ["GODOT_PCK_COMMAND_WORKER"] = "1"
     args = sys.argv[2:]
     if not args:
         raise SystemExit("Missing Python worker command")
