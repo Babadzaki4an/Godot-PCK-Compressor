@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+import threading
 from types import SimpleNamespace
 
 from app.logic.engine_builder import _configure_scons_windows_spawn
@@ -136,3 +137,36 @@ def test_real_scons_action_uses_spawn_interceptor_and_forwards_output(tmp_path):
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "123" in result.stdout
+
+
+def test_cancellable_command_timeout_terminates_process_tree(monkeypatch):
+    from app.logic.engine_builder import BuildJob
+    from app.logic.command_manager import CommandManager
+
+    class FakeProcess:
+        returncode = -1
+
+        def __init__(self):
+            self.communicate_calls = 0
+
+        def communicate(self, timeout=None):
+            self.communicate_calls += 1
+            if timeout is not None:
+                raise subprocess.TimeoutExpired("fake-command", timeout)
+            return b"stopped", None
+
+    process = FakeProcess()
+    terminated = []
+    monkeypatch.setattr(CommandManager, "start", lambda *args, **kwargs: process)
+    monkeypatch.setattr(CommandManager, "terminate_tree", lambda child: terminated.append(child))
+    monkeypatch.setattr(CommandManager, "close_process_job", lambda child: None)
+    job = object.__new__(BuildJob)
+    job.stop_requested = threading.Event()
+    job.process = None
+
+    import pytest
+    with pytest.raises(subprocess.TimeoutExpired):
+        job._run_command_cancellable(["fake-command"], timeout=0.01)
+
+    assert terminated == [process]
+    assert process.communicate_calls == 2
