@@ -112,6 +112,7 @@ def test_real_scons_action_uses_spawn_interceptor_and_forwards_output(tmp_path):
     if os.name != "nt":
         import pytest
         pytest.skip("The SCons win32 spawn interceptor is Windows-only")
+    from pathlib import Path
     from app.logic.command_manager import CommandManager
 
     action = '"' + sys.executable + '" -c "print(123)"'
@@ -119,7 +120,9 @@ def test_real_scons_action_uses_spawn_interceptor_and_forwards_output(tmp_path):
         "from SCons.Script import Command\nCommand('interceptor-artifact.txt', [], " + repr(action) + ")\n",
         encoding="utf-8",
     )
+    repo_root = str(Path(__file__).resolve().parents[1])
     bootstrap = (
+        "import sys; sys.path.insert(0, " + repr(repo_root) + "); "
         "import SCons.Platform.win32 as win32; "
         "from app.logic.engine_builder import _configure_scons_windows_spawn; "
         "_configure_scons_windows_spawn(win32); "
