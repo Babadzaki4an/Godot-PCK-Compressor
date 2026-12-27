@@ -318,6 +318,9 @@ class BuildJob:
                 destination = self.source / "custom.py"
                 shutil.copy2(self.custom_script, destination)
                 self.append_log(f"Copied custom.py: {self.custom_script} -> {destination}")
+            elif (self.source / "custom.py").is_file():
+                self.append_log("WARNING: custom.py exists in the Godot source folder, but no custom script was selected. The existing file will be kept.")
+
 
             scons_entry = (
                 "import sys; sys.path.insert(0, %r); "
