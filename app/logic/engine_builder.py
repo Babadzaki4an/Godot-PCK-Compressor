@@ -59,7 +59,7 @@ def _configure_scons_windows_spawn(platform_module=None):
             return result.returncode
         except OSError as exc:
             message = f"Unable to launch SCons command {file!r}: {exc}"
-            sys.stdout.write(message + "\\n")
+            sys.stdout.write(message + "\n")
             sys.stdout.flush()
             return 127
 
