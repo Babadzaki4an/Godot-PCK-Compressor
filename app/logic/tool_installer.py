@@ -20,6 +20,8 @@ from app.utils.process_output import decode_process_output
 
 
 EMSDK_ZIP_URL = "https://codeload.github.com/emscripten-core/emsdk/zip/refs/heads/main"
+EMSCRIPTEN_VERSION = "7.0.5"
+SCONS_VERSION = "4.11.1"
 GITHUB_HEADERS = {"User-Agent": "Godot-PCK-Compressor", "Accept": "application/vnd.github+json"}
 
 
@@ -218,74 +220,62 @@ class InstallJob:
     def _install_scons(self):
         package_dir = get_scons_packages_dir()
         package_dir.mkdir(parents=True, exist_ok=True)
-
         self.update("install_scons_lookup", 5)
         request = urllib.request.Request(
-            "https://pypi.org/pypi/SCons/json",
+            f"https://pypi.org/pypi/SCons/{SCONS_VERSION}/json",
             headers={"User-Agent": "Godot-PCK-Compressor"},
         )
         with urllib.request.urlopen(request, timeout=30) as response:
             metadata = json.load(response)
-
-        version = metadata.get("info", {}).get("version", "")
-        release_files = metadata.get("urls", [])
-        if not version.startswith("4."):
-            releases = metadata.get("releases", {})
-            compatible_versions = sorted(
-                (value for value in releases if value.startswith("4.") and
-                 all(part.isdigit() for part in value.split("."))),
-                key=lambda value: tuple(int(part) for part in value.split(".")),
-            )
-            if not compatible_versions:
-                raise RuntimeError("PyPI does not currently provide a compatible SCons 4.x release.")
-            version = compatible_versions[-1]
-            release_files = releases.get(version, [])
-
-        wheel = next(
-            (item for item in release_files
-             if item.get("filename", "").lower().endswith("-py3-none-any.whl")),
-            None,
-        )
+        wheel = next((item for item in metadata.get("urls", [])
+                      if item.get("filename", "").lower().endswith("-py3-none-any.whl")), None)
         if not wheel or not wheel.get("url"):
-            raise RuntimeError(f"No universal Python wheel was found for SCons {version}.")
+            raise RuntimeError(f"No universal Python wheel was found for SCons {SCONS_VERSION}.")
 
-        shutil.rmtree(package_dir / "SCons", ignore_errors=True)
-        for metadata_dir in package_dir.glob("scons-*.dist-info"):
-            shutil.rmtree(metadata_dir, ignore_errors=True)
-
-        archive_path = package_dir / f"scons-{version}.whl"
+        staging = Path(tempfile.mkdtemp(prefix="scons-staging-", dir=str(package_dir.parent)))
         try:
+            archive_path = staging / f"scons-{SCONS_VERSION}.whl"
             self.update("install_scons_downloading", 25)
             self._download(wheel["url"], archive_path)
             self.update("install_scons_extracting", 75)
             with zipfile.ZipFile(archive_path) as archive:
-                self._safe_zip_extract(archive, package_dir)
+                self._safe_zip_extract(archive, staging)
+            if not (staging / "SCons" / "__init__.py").is_file():
+                raise RuntimeError("The staged SCons wheel is incomplete.")
+            self.update("install_scons_verifying", 88)
+            verify_code = "import sys; sys.path.insert(0, %r); import SCons; print(SCons.__version__)" % str(staging)
+            env = os.environ.copy()
+            for variable in ("PYTHONHOME", "PYTHONPATH", "PYTHONEXECUTABLE", "PYTHONUSERBASE"):
+                env.pop(variable, None)
+            env.update({"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+            verify = CommandManager.run(CommandManager.python_command("-c", verify_code), capture_output=True, timeout=30, env=env)
+            verified = decode_process_output((verify.stdout or b"") + (verify.stderr or b"")).strip()
+            if verify.returncode or SCONS_VERSION not in verified:
+                raise RuntimeError("Staged SCons verification failed: " + verified[-2500:])
+
+            backup = Path(tempfile.mkdtemp(prefix="scons-backup-", dir=str(package_dir.parent)))
+            try:
+                old_items = [package_dir / "SCons", *package_dir.glob("scons-*.dist-info")]
+                for item in old_items:
+                    if item.exists():
+                        shutil.move(str(item), str(backup / item.name))
+                new_items = [staging / "SCons", *staging.glob("scons-*.dist-info")]
+                for item in new_items:
+                    if item.exists():
+                        shutil.move(str(item), str(package_dir / item.name))
+            except Exception:
+                for item in [package_dir / "SCons", *package_dir.glob("scons-*.dist-info")]:
+                    if item.exists():
+                        shutil.rmtree(item, ignore_errors=True) if item.is_dir() else item.unlink(missing_ok=True)
+                for item in backup.iterdir():
+                    shutil.move(str(item), str(package_dir / item.name))
+                raise
+            finally:
+                shutil.rmtree(backup, ignore_errors=True)
         finally:
-            archive_path.unlink(missing_ok=True)
-
-        self.update("install_scons_verifying", 88)
-        managed_scons = package_dir / "SCons" / "__init__.py"
-        if not managed_scons.is_file():
-            raise RuntimeError(f"SCons {version} was downloaded, but its package files were not extracted correctly.")
-
-        verify_code = "import sys; sys.path.insert(0, %r); import SCons; print(SCons.__version__)" % str(package_dir)
-        env = os.environ.copy()
-        for variable in ("PYTHONHOME", "PYTHONPATH", "PYTHONEXECUTABLE", "PYTHONUSERBASE"):
-            env.pop(variable, None)
-        env.update({"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
-        verify = CommandManager.run(
-            CommandManager.python_command("-c", verify_code),
-            capture_output=True, timeout=30, env=env
-        )
-        verified = decode_process_output((verify.stdout or b"") + (verify.stderr or b"")).strip()
-        if verify.returncode:
-            raise RuntimeError(
-                "SCons files were downloaded, but this app's Python interpreter cannot import them. "
-                f"Interpreter: {sys.executable}; package directory: {package_dir}. {verified[-2500:]}"
-            )
+            shutil.rmtree(staging, ignore_errors=True)
         self.result_path = str(package_dir)
         self.update("install_scons_done", 100)
-
     def _install_emsdk(self, work: Path):
         self.destination.mkdir(parents=True, exist_ok=True)
         script = self.destination / ("emsdk.bat" if os.name == "nt" else "emsdk")
@@ -323,8 +313,8 @@ class InstallJob:
         else:
             commands = [
                 ["bash", str(script), "update"],
-                ["bash", str(script), "install", "latest"],
-                ["bash", str(script), "activate", "latest"],
+                ["bash", str(script), "install", EMSCRIPTEN_VERSION],
+                ["bash", str(script), "activate", EMSCRIPTEN_VERSION],
             ]
         step_names = ("update", "install", "activate")
         step_ranges = ((48, 58), (60, 88), (90, 96))
