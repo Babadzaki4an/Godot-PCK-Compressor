@@ -12,6 +12,7 @@ from collections import deque
 from pathlib import Path
 
 from app.logic.command_manager import CommandManager
+from app.logic.emsdk_environment import activate_emsdk, merge_path
 from app.logic.tool_installer import add_scons_packages_to_env, get_scons_packages_dir
 from app.utils.process_output import decode_process_output
 
@@ -165,79 +166,9 @@ class BuildJob:
         return decode_process_output(data)
 
     def _load_emsdk_environment(self):
-        if os.name == "nt":
-            env_candidates = (
-                self.emsdk / "emsdk_env.bat",
-                self.emsdk / "emscripten" / "emsdk_env.bat",
-            )
-            env_script = next((candidate for candidate in env_candidates if candidate.is_file()), None)
-            if env_script is None:
-                searched = " or ".join(str(candidate) for candidate in env_candidates)
-                raise RuntimeError(f"emsdk_env.bat not found. Checked: {searched}")
-            # Run activation from a temporary batch wrapper. Passing a compound
-            # command directly to cmd.exe /c is fragile when paths contain spaces.
-            wrapper_path = None
-            try:
-                fd, wrapper_name = tempfile.mkstemp(
-                    prefix="godot_emsdk_", suffix=".bat", dir=str(self.source)
-                )
-                wrapper_path = Path(wrapper_name)
-                with os.fdopen(fd, "w", encoding="utf-8", newline="") as wrapper:
-                    wrapper.write("@echo off\r\n")
-                    wrapper.write("chcp 1251 >nul\r\n")
-                    wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\r\n')
-                    wrapper.write('set "EMSDK_EXIT_CODE=%ERRORLEVEL%"\r\n')
-                    wrapper.write('if not "%EMSDK_EXIT_CODE%"=="0" exit /b %EMSDK_EXIT_CODE%\r\n')
-                    wrapper.write("set\r\n")
-
-                # Match the working build launcher in main: let Windows cmd.exe
-                # execute a command string through the shell instead of passing a
-                # quoted BAT path as an argv token (which cmd treats as a command name).
-                wrapper_env = os.environ.copy()
-                wrapper_env["GODOT_EMSDK_ENV_SCRIPT"] = str(env_script)
-                wrapper_env["VSLANG"] = "1033"
-                wrapper_env["PYTHONUTF8"] = "1"
-                result = CommandManager.run(
-                    f'call "{wrapper_path}"', cwd=self.source, env=wrapper_env,
-                    shell=True, capture_output=True, timeout=60
-                )
-            finally:
-                if wrapper_path and wrapper_path.exists():
-                    wrapper_path.unlink()
-
-            if result.returncode:
-                error = decode_process_output(result.stderr).strip()
-                raise RuntimeError(error or "Failed to activate Emscripten")
-            # shell=True uses the same cmd.exe invocation style as the working
-            # launcher in main; decode its console output using Windows code pages.
-            set_output = self._decode_output(result.stdout or b"")
-            env = {}
-            for line in set_output.splitlines():
-                if "=" in line:
-                    key, value = line.split("=", 1)
-                    if key:
-                        env[key] = value
-        else:
-            env_script = self.emsdk / "emsdk_env.sh"
-            if not env_script.is_file():
-                raise RuntimeError(f"emsdk_env.sh not found: {env_script}")
-            result = CommandManager.run(
-                ["bash", "-c", 'source "$1" >/dev/null 2>&1 && env -0', "_", str(env_script)],
-                cwd=self.source, capture_output=True, timeout=60
-            )
-            if result.returncode:
-                raise RuntimeError("Failed to activate Emscripten environment")
-            env = {}
-            for item in result.stdout.split(b"\0"):
-                if b"=" in item:
-                    key, value = item.split(b"=", 1)
-                    env[os.fsdecode(key)] = os.fsdecode(value)
-
-        # Keep Python/SCons output deterministic even when Windows uses a legacy OEM code page.
-        env["PYTHONIOENCODING"] = "utf-8"
-        env["PYTHONUTF8"] = "1"
+        env = activate_emsdk(self.emsdk, self.source, self.stop_requested, timeout=60)
         if self.wasm_opt:
-            env["PATH"] = str(self.wasm_opt.parent) + os.pathsep + env.get("PATH", "")
+            merge_path(env, self.wasm_opt.parent)
         return env
 
     def _optimize_archive(self, archive: Path):
