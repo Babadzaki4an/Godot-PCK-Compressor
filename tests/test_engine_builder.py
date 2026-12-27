@@ -25,17 +25,20 @@ def test_scons_windows_spawn_uses_command_manager(monkeypatch):
     command = ["cmd.exe", "/C", '"emcc" -c "file.cpp"']
     environment = {"PATH": "x"}
     assert platform.spawnve(os.P_WAIT, "cmd.exe", command, environment) == 23
-    assert calls[-1][0] == command
+    assert calls[-1][0] == " ".join(command)
     assert calls[-1][1]["executable"] == "cmd.exe"
     assert calls[-1][1]["env"]["PATH"] == "x"
+    assert calls[-1][1]["stdin"] == subprocess.DEVNULL
+    assert calls[-1][1]["stdout"] == subprocess.PIPE
+    assert calls[-1][1]["stderr"] == subprocess.STDOUT
 
     assert platform.spawn(
         "cmd.exe", lambda value: value, "emcc",
         ["emcc", "-c", "file.cpp"], environment
     ) == 23
-    assert calls[-1][0] == [
+    assert calls[-1][0] == " ".join([
         "cmd.exe", "/C", '"emcc" -c "file.cpp"'
-    ]
+    ])
     assert calls[-1][1]["executable"] == "cmd.exe"
 
     assert platform.spawnve(1, "other.exe", ["other.exe"], {}) == 99
@@ -70,4 +73,4 @@ def test_git_safe_directory_is_scoped_to_build_environment(tmp_path):
     _allow_git_repository_ownership(env, tmp_path)
     assert env["GIT_CONFIG_COUNT"] == "2"
     assert env["GIT_CONFIG_KEY_1"] == "safe.directory"
-    assert env["GIT_CONFIG_VALUE_1"] == str(tmp_path.resolve()).replace("\\\\", "/")
+    assert env["GIT_CONFIG_VALUE_1"] == tmp_path.resolve().as_posix()
