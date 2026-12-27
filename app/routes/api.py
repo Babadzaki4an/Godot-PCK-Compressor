@@ -24,6 +24,13 @@ def _emcc_version_command() -> list[str]:
     return ["cmd.exe", "/d", "/s", "/c", "emcc --version"] if os.name == "nt" else ["emcc", "--version"]
 
 
+def _run_emcc_version_probe(emsdk: Path, env: dict[str, str]):
+    return CommandManager.run(
+        _emcc_version_command(), cwd=str(emsdk), env=env,
+        capture_output=True, text=False, timeout=30,
+    )
+
+
 def _emscripten_version(output: str):
     match = re.search(r"\bemcc .*?\b(\d+\.\d+\.\d+)\b", output, re.IGNORECASE)
     return tuple(int(part) for part in match.group(1).split(".")) if match else None
@@ -261,7 +268,7 @@ class ApiRouter(BaseRouter):
                     if wasm_opt_value:
                         wasm_selected = Path(wasm_opt_value).expanduser()
                         merge_path(emsdk_env, wasm_selected.parent if wasm_selected.is_file() else wasm_selected)
-                    probe = CommandManager.run(_emcc_version_command(), cwd=str(emsdk), env=emsdk_env, capture_output=True, text=False, timeout=30)
+                    probe = _run_emcc_version_probe(emsdk, emsdk_env)
                     raw_output = (probe.stdout or b"") + (probe.stderr or b"")
                     stdout = _decode_process_output(raw_output).strip()
                     if probe.returncode == 0:
