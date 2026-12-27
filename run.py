@@ -42,6 +42,18 @@ def _attach_worker_streams() -> None:
         attach("stderr", "w")
 
 
+def _verify_bundled_worker() -> None:
+    """Smoke-test the console worker embedded in the frozen GUI executable."""
+    from app.logic.command_manager import CommandManager
+    result = CommandManager.run(
+        CommandManager.python_command("-c", "print('bundled-worker-ok')"),
+        capture_output=True, text=False, timeout=30,
+    )
+    output = (result.stdout or b"").decode("utf-8", errors="replace")
+    if result.returncode != 0 or "bundled-worker-ok" not in output:
+        raise SystemExit("Bundled command worker verification failed: " + output[-2000:])
+
+
 def _run_command_worker() -> None:
     """Execute a Python -c or -m command without starting the GUI."""
     _attach_worker_streams()
@@ -68,6 +80,8 @@ def _run_command_worker() -> None:
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "--command-worker":
     _run_command_worker()
+elif __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "--verify-bundled-worker":
+    _verify_bundled_worker()
 elif __name__ == "__main__":
     import threading
     import uvicorn
