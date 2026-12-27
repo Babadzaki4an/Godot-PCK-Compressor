@@ -333,8 +333,8 @@ class InstallJob:
             # the quote characters as part of the command name.
             commands = [
                 f'call "{script}" update',
-                f'call "{script}" install latest',
-                f'call "{script}" activate latest',
+                f'call "{script}" install {EMSCRIPTEN_VERSION}',
+                f'call "{script}" activate {EMSCRIPTEN_VERSION}',
             ]
         else:
             commands = [
