@@ -71,6 +71,11 @@ def test_scons_stdlib_dependencies_are_bundled():
     workflow = Path(".github/workflows/build.yml").read_text(encoding="utf-8")
     assert "--hidden-import cmd" in workflow
     assert "--hidden-import optparse" in workflow
+    worker_step = workflow.split("Build console worker", 1)[1].split("Build executable", 1)[0]
+    executable_step = workflow.split("Build executable", 1)[1].split("Verify bundled worker", 1)[0]
+    assert "--add-binary" not in worker_step
+    assert "--add-binary" in executable_step
+    assert "--verify-bundled-worker" in workflow
 
 
 def test_frozen_worker_processes_reset_pyinstaller_environment(monkeypatch):
