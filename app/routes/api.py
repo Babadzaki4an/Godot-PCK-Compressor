@@ -302,36 +302,6 @@ class ApiRouter(BaseRouter):
                 result["wasm_opt"]["error"] = "wasm-opt executable was not found at the selected path."
             return {"ok": True, "tools": result, "python_executable": sys.executable}
 
-        @self.post("/install-scons")
-        async def install_scons():
-            try:
-                result = CommandManager.run(
-                    CommandManager.python_command("-m", "pip", "install", "SCons==4.11.1"),
-                    capture_output=True, text=False, timeout=600,
-                    env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
-                )
-                stdout = decode_process_output(result.stdout)
-                stderr = decode_process_output(result.stderr)
-                if result.returncode != 0:
-                    raise HTTPException(status_code=500, detail=(stderr or stdout)[-3000:])
-                verify = CommandManager.run(
-                    CommandManager.python_command("-m", "SCons", "--version"),
-                    capture_output=True, text=False, timeout=30,
-                    env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
-                )
-                verify_output = decode_process_output((verify.stdout or b"") + (verify.stderr or b"")).strip()
-                if verify.returncode != 0:
-                    raise HTTPException(
-                        status_code=500,
-                        detail="SCons installation completed but the build entry point still fails: " + verify_output[-2000:]
-                    )
-                return {
-                    "ok": True, "python_executable": sys.executable,
-                    "output": stdout[-2000:], "verified": verify_output
-                }
-            except subprocess.TimeoutExpired:
-                raise HTTPException(status_code=504, detail="SCons installation timed out.")
-
         @self.get("/godot-versions")
         async def godot_versions():
             import json
