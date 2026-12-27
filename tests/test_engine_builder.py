@@ -13,7 +13,7 @@ def test_scons_windows_spawn_uses_command_manager(monkeypatch):
 
     def fake_run(command, **kwargs):
         calls.append((command, kwargs))
-        return SimpleNamespace(returncode=23)
+        return SimpleNamespace(returncode=23, stdout=b"")
 
     monkeypatch.setattr(engine_builder.CommandManager, "run", fake_run)
     original_calls = []
@@ -56,7 +56,7 @@ def test_git_config_environment_is_forwarded_to_scons_commands(monkeypatch):
 
     def fake_run(command, **kwargs):
         captured.update(kwargs)
-        return SimpleNamespace(returncode=0)
+        return SimpleNamespace(returncode=0, stdout=b"")
 
     monkeypatch.setattr(engine_builder.CommandManager, "run", fake_run)
     platform = SimpleNamespace(spawnve=lambda *args: 99)
