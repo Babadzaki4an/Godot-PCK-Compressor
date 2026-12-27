@@ -50,7 +50,6 @@ jobs:
             --add-data "app/static;app/static" `
             --add-data "app/locales;app/locales" `
             --add-data "app/resources/files;app/resources/files" `
-            --add-binary "build/worker/Godot-PCK-Worker.exe;." `
             run.py
 
       - name: Build executable
@@ -72,9 +71,10 @@ jobs:
             --add-data "app/static;app/static" `
             --add-data "app/locales;app/locales" `
             --add-data "app/resources/files;app/resources/files" `
+            --add-binary "build/worker/Godot-PCK-Worker.exe;." `
             run.py
 
-      - name: Package
+      - name: Verify bundled worker
         run: |
           $exe = Get-Item "output/$env:APP_NAME.exe"
           if ($exe.Length -lt 1MB) {
