@@ -116,7 +116,7 @@ def test_real_scons_action_uses_spawn_interceptor_and_forwards_output(tmp_path):
 
     action = '"' + sys.executable + '" -c "print(123)"'
     (tmp_path / "SConstruct").write_text(
-        "from SCons.Script import Command\\nCommand('interceptor-artifact.txt', [], " + repr(action) + ")\\n",
+        "from SCons.Script import Command\nCommand('interceptor-artifact.txt', [], " + repr(action) + ")\n",
         encoding="utf-8",
     )
     bootstrap = (
