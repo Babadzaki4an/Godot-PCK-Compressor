@@ -27,9 +27,17 @@ def test_start_launches_process():
 
 def test_python_command_uses_headless_mode_when_frozen(monkeypatch):
     monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", "/bundle", raising=False)
+    monkeypatch.delenv("GODOT_PCK_COMMAND_WORKER", raising=False)
+    monkeypatch.setattr("app.logic.command_manager.IS_WINDOWS", False)
+    assert CommandManager.python_command("-m", "pip") == [
+        "/bundle/Godot-PCK-Worker", "--command-worker", "-m", "pip"
+    ]
+    monkeypatch.setenv("GODOT_PCK_COMMAND_WORKER", "1")
     assert CommandManager.python_command("-m", "pip") == [
         sys.executable, "--command-worker", "-m", "pip"
     ]
+    monkeypatch.delenv("GODOT_PCK_COMMAND_WORKER", raising=False)
     monkeypatch.setattr(sys, "frozen", False, raising=False)
     assert CommandManager.python_command("-c", "pass") == [
         sys.executable, "-c", "pass"
