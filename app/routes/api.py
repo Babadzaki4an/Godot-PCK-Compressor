@@ -10,6 +10,7 @@ import sys
 import subprocess
 
 from app.logic.command_manager import CommandManager
+from app.logic.emsdk_environment import activate_emsdk, merge_path
 import re
 import ast
 from pathlib import Path
@@ -28,6 +29,26 @@ def _decode_process_output(data: bytes) -> str:
     return decode_process_output(data)
 
 
+def godot_version_label(source: Path | None) -> str:
+    if source:
+        file = source / "version.py"
+        if file.is_file():
+            try:
+                tree = ast.parse(file.read_text(encoding="utf-8", errors="replace"))
+                fields = {}
+                for node in tree.body:
+                    if isinstance(node, ast.Assign):
+                        for target in node.targets:
+                            if isinstance(target, ast.Name) and target.id in ("major", "minor", "patch"):
+                                try:
+                                    fields[target.id] = int(ast.literal_eval(node.value))
+                                except (ValueError, TypeError):
+                                    pass
+                if "major" in fields and "minor" in fields:
+                    return ".".join(str(fields.get(key, 0)) for key in ("major", "minor", "patch"))
+            except (OSError, SyntaxError):
+                pass
+    return "the selected version"
 
 class ApiRouter(BaseRouter):
     def __init__(self, prefix: str = "/api"):
@@ -222,107 +243,27 @@ class ApiRouter(BaseRouter):
                     result["godot"]["error"] = "Git source check failed: " + str(exc)
             elif source and source.is_dir():
                 result["godot"]["error"] = "Godot sources must be cloned from Git and contain .git and SConstruct."
-            env_name = "emsdk_env.bat" if os.name == "nt" else "emsdk_env.sh"
-            env_script = None
             if emsdk and emsdk.is_dir():
-                # Accept the SDK root or a common nested emscripten directory.
-                env_candidates = [emsdk / env_name, emsdk / "emscripten" / env_name]
-                env_script = next((candidate for candidate in env_candidates if candidate.is_file()), None)
-            emsdk_layout_error = ""
-            if env_script is not None:
-                sdk_root = env_script.parent.parent if env_script.parent.name.lower() == "emscripten" else emsdk
-                emcc_script = sdk_root / "upstream" / "emscripten" / "emcc.py"
-                clang_binary = sdk_root / "upstream" / "bin" / ("clang.exe" if os.name == "nt" else "clang")
-                if env_script.stat().st_size == 0 or not emcc_script.is_file() or not clang_binary.is_file():
-                    emsdk_layout_error = "The selected folder contains an emsdk launcher but not an installed Emscripten toolchain."
-                    env_script = None
-            if env_script is not None:
-                if os.name == "nt":
-                    # Force UTF-8 for cmd output; suppress localized activation chatter.
-                    import tempfile
-                    import uuid
-                    wrapper_path = Path(tempfile.gettempdir()) / f"godot_emsdk_check_{uuid.uuid4().hex}.bat"
-                    try:
-                        with wrapper_path.open("w", encoding="ascii", newline="") as wrapper:
-                            wrapper.write("@echo off\r\n")
-                            wrapper.write('call "%GODOT_EMSDK_ENV_SCRIPT%" >nul 2>&1\r\n')
-                            wrapper.write('set "EMSDK_ACTIVATION_ERROR=%ERRORLEVEL%"\r\n')
-                            wrapper.write('if not "%EMSDK_ACTIVATION_ERROR%"=="0" (echo EMSDK_ACTIVATION_FAILED=%EMSDK_ACTIVATION_ERROR% & exit /b 21)\r\n')
-                            wrapper.write("where emcc\r\n")
-                            wrapper.write("if errorlevel 1 (echo EMCC_NOT_FOUND & exit /b 22)\r\n")
-                            wrapper.write("emcc --version\r\n")
-                            wrapper.write('set "EMCC_EXIT_CODE=%ERRORLEVEL%"\r\n')
-                            wrapper.write('exit /b %EMCC_EXIT_CODE%\r\n')
-                        command = f'cmd.exe /d /s /c ""{wrapper_path}""'
-                        check_env = {
-                            **os.environ,
-                            "GODOT_EMSDK_ENV_SCRIPT": str(env_script),
-                            "VSLANG": "1033",
-                            "PYTHONIOENCODING": "utf-8",
-                            "PYTHONUTF8": "1",
-                        }
-                        probe = CommandManager.run(
-                            command, cwd=str(emsdk), capture_output=True,
-                            text=False, timeout=60, env=check_env
-                        )
-                    finally:
-                        try:
-                            wrapper_path.unlink(missing_ok=True)
-                        except OSError:
-                            pass
-                else:
-                    command_line = f'. "{env_script}" >/dev/null 2>&1 && command -v emcc >/dev/null && emcc --version'
-                    command = ["/bin/sh", "-c", command_line]
                 try:
-                    if os.name != "nt":
-                        probe = CommandManager.run(command, cwd=str(emsdk), capture_output=True, text=False, timeout=60,
-                                               env={**os.environ, "PYTHONIOENCODING": "cp1251"})
+                    emsdk_env = activate_emsdk(emsdk, emsdk, timeout=60)
+                    probe = CommandManager.run(["emcc", "--version"], cwd=str(emsdk), env=emsdk_env, capture_output=True, text=False, timeout=30)
                     raw_output = (probe.stdout or b"") + (probe.stderr or b"")
                     stdout = _decode_process_output(raw_output).strip()
                     if probe.returncode == 0:
-                        version_line = next(
-                            (line.strip() for line in stdout.splitlines() if line.strip().startswith("emcc ")),
-                            ""
-                        )
+                        version_line = next((line.strip() for line in stdout.splitlines() if line.strip().startswith("emcc ")), "")
                         detected = _emscripten_version(stdout)
                         if detected is None:
-                            result["emsdk"].update(ok=False, version=version_line[:160],
-                                                   error="Could not determine the Emscripten version.")
+                            result["emsdk"].update(ok=False, version=version_line[:160], error="Could not determine the Emscripten version.")
                         elif detected < EMSCRIPTEN_MIN_VERSION:
-                            result["emsdk"].update(
-                                ok=False, version=version_line[:160],
-                                error="Godot 4.11.1 requires Emscripten 6.0.1 or newer. Detected: "
-                                      + ".".join(map(str, detected)) + "."
-                            )
+                            result["emsdk"].update(ok=False, version=version_line[:160], error="Godot " + godot_version_label(source) + " requires Emscripten 6.0.1 or newer. Detected: " + ".".join(map(str, detected)) + ".")
                         else:
                             result["emsdk"].update(ok=True, version=version_line[:160] if version_line else "Emscripten ready")
                     else:
-                        if probe.returncode == 21 or "EMSDK_ACTIVATION_FAILED" in stdout:
-                            reason = "emsdk_env.bat could not activate the SDK."
-                        elif probe.returncode == 22 or "EMCC_NOT_FOUND" in stdout:
-                            reason = "emcc was not found after SDK activation."
-                        else:
-                            reason = f"Emscripten check failed (exit code {probe.returncode})."
-                        if stdout:
-                            reason += " Output: " + stdout[-1200:]
-                        elif raw_output:
-                            reason += " Output bytes (hex): " + raw_output[:96].hex(" ")
-                        result["emsdk"]["ok"] = False
-                        result["emsdk"]["error"] = reason
-                except subprocess.TimeoutExpired:
-                    result["emsdk"]["ok"] = False
-                    result["emsdk"]["error"] = "Emscripten environment check timed out."
-                except Exception as exc:
-                    result["emsdk"]["ok"] = False
-                    result["emsdk"]["error"] = f"Emscripten check failed: {type(exc).__name__}."
+                        result["emsdk"]["error"] = stdout[-1200:] or f"Emscripten check failed (exit code {probe.returncode})."
+                except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
+                    result["emsdk"]["error"] = "Emscripten activation/check failed: " + str(exc)
             else:
-                result["emsdk"]["ok"] = False
-                result["emsdk"]["error"] = emsdk_layout_error or (
-                    "emsdk_env.bat was not found in the selected folder."
-                    if os.name == "nt"
-                    else "emsdk_env.sh was not found in the selected folder."
-                )
-
+                result["emsdk"]["error"] = "emsdk folder does not exist."
             wasm_candidates = []
             if wasm_opt_value:
                 selected = Path(wasm_opt_value).expanduser()
