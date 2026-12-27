@@ -14,12 +14,16 @@ from app.utils.process_output import decode_process_output
 
 def merge_path(env: dict[str, str], *prepend: str | Path) -> dict[str, str]:
     """Prepend paths while respecting Windows' case-insensitive PATH key."""
-    key = next((name for name in env if name.casefold() == "path"), "PATH") if os.name == "nt" else "PATH"
-    current = env.get(key, "")
+    matching = [name for name in env if name.casefold() == "path"]
+    key = matching[0] if os.name == "nt" and matching else "PATH"
+    current_values = [env.get(name, "") for name in matching] if os.name == "nt" else [env.get(key, "")]
+    current = next((value for value in current_values if value), "")
     additions = [str(item) for item in prepend if item]
+    for duplicate in matching:
+        if duplicate != key:
+            env.pop(duplicate, None)
     env[key] = os.pathsep.join([*additions, *([current] if current else [])])
     return env
-
 
 def _communicate_cancellable(process, stop_event: threading.Event | None, timeout: int):
     started = time.monotonic()
