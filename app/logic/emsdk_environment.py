@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import subprocess
 import tempfile
+import time
 import threading
 from pathlib import Path
 
@@ -21,6 +22,7 @@ def merge_path(env: dict[str, str], *prepend: str | Path) -> dict[str, str]:
 
 
 def _communicate_cancellable(process, stop_event: threading.Event | None, timeout: int):
+    started = time.monotonic()
     while True:
         try:
             output, _ = process.communicate(timeout=0.25)
@@ -30,6 +32,10 @@ def _communicate_cancellable(process, stop_event: threading.Event | None, timeou
                 CommandManager.terminate_tree(process)
                 process.communicate()
                 raise InterruptedError("Emscripten activation cancelled.")
+            if time.monotonic() - started >= timeout:
+                CommandManager.terminate_tree(process)
+                process.communicate()
+                raise subprocess.TimeoutExpired(process.args, timeout)
             if process.poll() is not None:
                 output, _ = process.communicate()
                 return output or b""
