@@ -1,5 +1,6 @@
 import os
 import subprocess
+import sys
 from types import SimpleNamespace
 
 from app.logic.engine_builder import _configure_scons_windows_spawn
@@ -105,3 +106,29 @@ def test_scons_spawn_oserror_returns_127_and_prints_newline(monkeypatch, capsys)
     _configure_scons_windows_spawn(platform)
     assert platform.spawnve(os.P_WAIT, "missing.exe", ["missing.exe"], {}) == 127
     assert capsys.readouterr().out.endswith("missing compiler\n")
+
+
+def test_real_scons_action_uses_spawn_interceptor_and_forwards_output(tmp_path):
+    if os.name != "nt":
+        import pytest
+        pytest.skip("The SCons win32 spawn interceptor is Windows-only")
+    from app.logic.command_manager import CommandManager
+
+    action = '"' + sys.executable + '" -c "print(\\\'interceptor-visible-output\\\'); open(\\\'interceptor-artifact.txt\\\', \\\'w\\\').write(\\\'ok\\\')"'
+    (tmp_path / "SConstruct").write_text(
+        "from SCons.Script import Command\\nCommand('interceptor-artifact.txt', [], " + repr(action) + ")\\n",
+        encoding="utf-8",
+    )
+    bootstrap = (
+        "import SCons.Platform.win32 as win32; "
+        "from app.logic.engine_builder import _configure_scons_windows_spawn; "
+        "_configure_scons_windows_spawn(win32); "
+        "from SCons.Script import main; main()"
+    )
+    result = CommandManager.run(
+        [sys.executable, "-c", bootstrap], cwd=str(tmp_path),
+        capture_output=True, text=True, timeout=60,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "interceptor-visible-output" in result.stdout
+    assert (tmp_path / "interceptor-artifact.txt").read_text(encoding="utf-8") == "ok"
