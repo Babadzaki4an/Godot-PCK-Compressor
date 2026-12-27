@@ -147,15 +147,33 @@ class InstallJob:
         archive.extractall(destination)
 
     def _git(self, *args: str, timeout: int = 1800):
-        result = CommandManager.run(
-            ["git", *args], capture_output=True, text=False, timeout=timeout,
-            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-        )
-        output = decode_process_output((result.stdout or b"") + (result.stderr or b"")).strip()
-        if result.returncode:
-            raise RuntimeError(output[-3500:] or f"git {' '.join(args)} failed with exit code {result.returncode}")
-        return decode_process_output(result.stdout).strip(), output
-
+        self.check_cancelled()
+        env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+        if self.destination.exists():
+            count = int(env.get("GIT_CONFIG_COUNT", "0") or 0)
+            env[f"GIT_CONFIG_KEY_{count}"] = "safe.directory"
+            env[f"GIT_CONFIG_VALUE_{count}"] = self.destination.resolve().as_posix()
+            env["GIT_CONFIG_COUNT"] = str(count + 1)
+        process = CommandManager.start(["git", *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, bufsize=0)
+        with self.process_lock:
+            self.process = process
+        try:
+            output, _ = process.communicate(timeout=timeout)
+            self.check_cancelled()
+            decoded = decode_process_output(output or b"").strip()
+            if process.returncode:
+                raise RuntimeError(decoded[-3500:] or f"git {args} failed with exit code {process.returncode}")
+            return decoded, decoded
+        except Exception:
+            if process.poll() is None:
+                CommandManager.terminate_tree(process)
+                process.wait()
+            raise
+        finally:
+            with self.process_lock:
+                if self.process is process:
+                    self.process = None
+            CommandManager.close_process_job(process)
     def _git_fetch_with_progress(self, tag: str):
         command = ["git", "-C", str(self.destination), "fetch", "--depth", "1",
                    "--progress", "origin", "tag", tag]
