@@ -225,15 +225,14 @@ class ApiRouter(BaseRouter):
             if not result["python"]["ok"]:
                 result["python"]["error"] = "Python 3.10 or newer is required."
 
-            if source and source.is_dir():
-                try:
-                    git_version_probe = CommandManager.run(["git", "--version"], capture_output=True, text=False, timeout=10, env=_git_environment(source))
-                    if git_version_probe.returncode == 0:
-                        result["git"].update(ok=True, version=_decode_process_output(git_version_probe.stdout).strip(), path="git")
-                    else:
-                        result["git"]["error"] = _decode_process_output(git_version_probe.stderr).strip() or "Git is unavailable."
-                except (OSError, subprocess.SubprocessError) as exc:
-                    result["git"]["error"] = "Git is unavailable: " + str(exc)
+            try:
+                git_version_probe = CommandManager.run(["git", "--version"], capture_output=True, text=False, timeout=10)
+                if git_version_probe.returncode == 0:
+                    result["git"].update(ok=True, version=_decode_process_output(git_version_probe.stdout).strip(), path="git")
+                else:
+                    result["git"]["error"] = _decode_process_output(git_version_probe.stderr).strip() or "Git is unavailable."
+            except (OSError, subprocess.SubprocessError) as exc:
+                result["git"]["error"] = "Git is unavailable: " + str(exc)
 
             if source and source.is_dir() and (source / ".git").exists() and (source / "SConstruct").is_file():
                 try:
