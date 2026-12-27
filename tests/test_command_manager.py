@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 
@@ -31,7 +32,7 @@ def test_python_command_uses_headless_mode_when_frozen(monkeypatch):
     monkeypatch.delenv("GODOT_PCK_COMMAND_WORKER", raising=False)
     monkeypatch.setattr("app.logic.command_manager.IS_WINDOWS", False)
     assert CommandManager.python_command("-m", "pip") == [
-        "/bundle/Godot-PCK-Worker", "--command-worker", "-m", "pip"
+        os.path.join("/bundle", "Godot-PCK-Worker"), "--command-worker", "-m", "pip"
     ]
     monkeypatch.setenv("GODOT_PCK_COMMAND_WORKER", "1")
     assert CommandManager.python_command("-m", "pip") == [
