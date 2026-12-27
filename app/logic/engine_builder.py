@@ -43,7 +43,25 @@ def _configure_scons_windows_spawn(platform_module=None):
         for key, value in os.environ.items():
             if key == "GIT_CONFIG_COUNT" or key.startswith(("GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_")):
                 child_env[key] = value
-        return CommandManager.run(args, executable=file, env=child_env).returncode
+        try:
+            result = CommandManager.run(
+                " ".join(args),
+                executable=file,
+                env=child_env,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+            )
+            output = decode_process_output(result.stdout or b"")
+            if output:
+                sys.stdout.write(output)
+                sys.stdout.flush()
+            return result.returncode
+        except OSError as exc:
+            message = f"Unable to launch SCons command {file!r}: {exc}"
+            sys.stdout.write(message + "\\n")
+            sys.stdout.flush()
+            return 127
 
     def hidden_spawn(sh, escape, cmd, args, env):
         if not sh:
@@ -56,6 +74,14 @@ def _configure_scons_windows_spawn(platform_module=None):
     # Keep SCons' piped_spawn implementation: it resolves spawnve from this
     # module at call time, so it automatically uses the centralized launcher.
     return True
+
+
+def _allow_git_repository_ownership(env: dict[str, str], repository: Path) -> None:
+    """Trust this checkout for Git operations without changing global config."""
+    count = int(env.get("GIT_CONFIG_COUNT", "0") or 0)
+    env[f"GIT_CONFIG_KEY_{count}"] = "safe.directory"
+    env[f"GIT_CONFIG_VALUE_{count}"] = repository.resolve().as_posix()
+    env["GIT_CONFIG_COUNT"] = str(count + 1)
 
 
 class BuildJob:
