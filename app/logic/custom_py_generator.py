@@ -1,4 +1,6 @@
 # app/logic/custom_py_generator.py
+import ast
+import keyword
 from pathlib import Path
 from app.models import CustomPyCreate
 
@@ -85,16 +87,18 @@ class CustomPyGenerator:
             return custom_py
 
         try:
-           with open(file_path, "r") as f:
-                for line in f.readlines():
-                    if "=" in line:
-                        parts = line.split("=")
-                        
-                        if len(parts) == 2:
-                            parts = [p.strip().strip('"') for p in parts]
-                            custom_py.params[parts[0]] = parts[1]
-               
-        except Exception as e:
-            print(e)
+            source = file_path.read_text(encoding="utf-8")
+            tree = ast.parse(source, filename=str(file_path))
+            for node in tree.body:
+                if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                    name = node.targets[0].id
+                    if not name.isidentifier() or keyword.iskeyword(name):
+                        continue
+                    try:
+                        custom_py.params[name] = ast.literal_eval(node.value)
+                    except (ValueError, TypeError):
+                        continue
+        except (OSError, SyntaxError, UnicodeError) as exc:
+            print(f"Could not read custom.py: {exc}")
 
         return custom_py
