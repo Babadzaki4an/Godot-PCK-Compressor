@@ -29,6 +29,15 @@ def _decode_process_output(data: bytes) -> str:
     return decode_process_output(data)
 
 
+def _git_environment(repository: Path) -> dict[str, str]:
+    env = os.environ.copy()
+    count = int(env.get("GIT_CONFIG_COUNT", "0") or 0)
+    env[f"GIT_CONFIG_KEY_{count}"] = "safe.directory"
+    env[f"GIT_CONFIG_VALUE_{count}"] = repository.resolve().as_posix()
+    env["GIT_CONFIG_COUNT"] = str(count + 1)
+    return env
+
+
 def godot_version_label(source: Path | None) -> str:
     if source:
         file = source / "version.py"
@@ -218,7 +227,7 @@ class ApiRouter(BaseRouter):
 
             if source and source.is_dir():
                 try:
-                    git_version_probe = CommandManager.run(["git", "--version"], capture_output=True, text=False, timeout=10)
+                    git_version_probe = CommandManager.run(["git", "--version"], capture_output=True, text=False, timeout=10, env=_git_environment(source))
                     if git_version_probe.returncode == 0:
                         result["git"].update(ok=True, version=_decode_process_output(git_version_probe.stdout).strip(), path="git")
                     else:
@@ -228,9 +237,9 @@ class ApiRouter(BaseRouter):
 
             if source and source.is_dir() and (source / ".git").exists() and (source / "SConstruct").is_file():
                 try:
-                    git_probe = CommandManager.run(["git", "-C", str(source), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=False, timeout=15)
-                    git_version = CommandManager.run(["git", "-C", str(source), "describe", "--tags", "--always"], capture_output=True, text=False, timeout=15)
-                    git_remote = CommandManager.run(["git", "-C", str(source), "remote", "get-url", "origin"], capture_output=True, text=False, timeout=15)
+                    git_probe = CommandManager.run(["git", "-C", str(source), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=False, timeout=15, env=_git_environment(source))
+                    git_version = CommandManager.run(["git", "-C", str(source), "describe", "--tags", "--always"], capture_output=True, text=False, timeout=15, env=_git_environment(source))
+                    git_remote = CommandManager.run(["git", "-C", str(source), "remote", "get-url", "origin"], capture_output=True, text=False, timeout=15, env=_git_environment(source))
                     remote_value = _decode_process_output(git_remote.stdout).strip().lower().removesuffix(".git").rstrip("/") if git_remote.returncode == 0 else ""
                     official_remote = remote_value in ("https://github.com/godotengine/godot", "git@github.com:godotengine/godot")
                     if git_probe.returncode == 0 and git_version.returncode == 0 and official_remote:
@@ -246,6 +255,9 @@ class ApiRouter(BaseRouter):
             if emsdk and emsdk.is_dir():
                 try:
                     emsdk_env = activate_emsdk(emsdk, emsdk, timeout=60)
+                    if wasm_opt_value:
+                        wasm_selected = Path(wasm_opt_value).expanduser()
+                        merge_path(emsdk_env, wasm_selected.parent if wasm_selected.is_file() else wasm_selected)
                     probe = CommandManager.run(["emcc", "--version"], cwd=str(emsdk), env=emsdk_env, capture_output=True, text=False, timeout=30)
                     raw_output = (probe.stdout or b"") + (probe.stderr or b"")
                     stdout = _decode_process_output(raw_output).strip()
