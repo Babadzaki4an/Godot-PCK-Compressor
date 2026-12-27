@@ -115,7 +115,7 @@ def test_real_scons_action_uses_spawn_interceptor_and_forwards_output(tmp_path):
     from pathlib import Path
     from app.logic.command_manager import CommandManager
 
-    action = '"' + sys.executable + '" -c "print(123)"'
+    action = '"' + sys.executable + '" -c "print(40+83)"'
     (tmp_path / "SConstruct").write_text(
         "from SCons.Script import Command\nCommand('interceptor-artifact.txt', [], " + repr(action) + ")\n",
         encoding="utf-8",
@@ -128,8 +128,10 @@ def test_real_scons_action_uses_spawn_interceptor_and_forwards_output(tmp_path):
         "_configure_scons_windows_spawn(win32); "
         "from SCons.Script import main; main()"
     )
+    child_env = os.environ.copy()
+    child_env["PYTHONPATH"] = repo_root + os.pathsep + child_env.get("PYTHONPATH", "")
     result = CommandManager.run(
-        [sys.executable, "-c", bootstrap], cwd=str(tmp_path),
+        [sys.executable, "-c", bootstrap], cwd=str(tmp_path), env=child_env,
         capture_output=True, text=True, timeout=60,
     )
     assert result.returncode == 0, result.stdout + result.stderr
