@@ -1,11 +1,11 @@
-from pathlib import Path
 from types import SimpleNamespace
 
 
 def test_windows_emcc_probe_uses_cmd_and_activated_environment(monkeypatch, tmp_path):
     from app.routes import api
 
-    monkeypatch.setattr(api.os, "name", "nt")
+    from types import SimpleNamespace
+    monkeypatch.setattr(api, "os", SimpleNamespace(name="nt"))
     captured = {}
 
     def fake_run(command, **kwargs):
@@ -15,7 +15,7 @@ def test_windows_emcc_probe_uses_cmd_and_activated_environment(monkeypatch, tmp_
 
     monkeypatch.setattr(api.CommandManager, "run", fake_run)
     activated_env = {"PATH": "C:/emsdk/upstream/bin", "EMSDK": "C:/emsdk"}
-    result = api._run_emcc_version_probe(Path(tmp_path), activated_env)
+    result = api._run_emcc_version_probe(tmp_path, activated_env)
 
     assert result.returncode == 0
     assert captured["command"] == ["cmd.exe", "/d", "/s", "/c", "emcc --version"]
