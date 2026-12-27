@@ -154,16 +154,18 @@ class InstallJob:
             env[f"GIT_CONFIG_KEY_{count}"] = "safe.directory"
             env[f"GIT_CONFIG_VALUE_{count}"] = self.destination.resolve().as_posix()
             env["GIT_CONFIG_COUNT"] = str(count + 1)
-        process = CommandManager.start(["git", *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, bufsize=0)
+        process = CommandManager.start(["git", *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, bufsize=0)
         with self.process_lock:
             self.process = process
         try:
-            output, _ = process.communicate(timeout=timeout)
+            stdout, stderr = process.communicate(timeout=timeout)
             self.check_cancelled()
-            decoded = decode_process_output(output or b"").strip()
+            decoded_stdout = decode_process_output(stdout or b"").strip()
+            decoded_stderr = decode_process_output(stderr or b"").strip()
             if process.returncode:
-                raise RuntimeError(decoded[-3500:] or f"git {args} failed with exit code {process.returncode}")
-            return decoded, decoded
+                details = decoded_stderr or decoded_stdout
+                raise RuntimeError(details[-3500:] or f"git {args} failed with exit code {process.returncode}")
+            return decoded_stdout, decoded_stderr
         except Exception:
             if process.poll() is None:
                 CommandManager.terminate_tree(process)
