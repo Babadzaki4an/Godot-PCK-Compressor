@@ -75,13 +75,19 @@ jobs:
             run.py
 
       - name: Verify bundled worker
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "output/$env:APP_NAME.exe").Path
+          $probe = Start-Process -FilePath $exe -ArgumentList "--verify-bundled-worker" -Wait -PassThru
+          if ($probe.ExitCode -ne 0) {
+            throw "Main executable failed to launch its bundled console worker (exit $($probe.ExitCode))."
+          }
+
+      - name: Package
         run: |
           $exe = Get-Item "output/$env:APP_NAME.exe"
-          if ($exe.Length -lt 1MB) {
-            throw "Build looks broken, exe size is $($exe.Length) bytes"
-          }
-          Compress-Archive -Path $exe.FullName, README.md, LICENSE `
-            -DestinationPath "output/$env:APP_NAME.zip" -Force
+          if ($exe.Length -lt 1MB) { throw "Build looks broken, exe size is $($exe.Length) bytes" }
+          Compress-Archive -Path $exe.FullName, README.md, LICENSE -DestinationPath "output/$env:APP_NAME.zip" -Force
           Get-ChildItem output | Select-Object Name, Length
 
       - name: Upload artifact
