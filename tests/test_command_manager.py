@@ -71,3 +71,20 @@ def test_scons_stdlib_dependencies_are_bundled():
     workflow = Path(".github/workflows/build.yml").read_text(encoding="utf-8")
     assert "--hidden-import cmd" in workflow
     assert "--hidden-import optparse" in workflow
+
+
+def test_frozen_worker_processes_reset_pyinstaller_environment(monkeypatch):
+    from types import SimpleNamespace
+    from app.logic import command_manager
+
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setenv("GODOT_PCK_COMMAND_WORKER", "1")
+    captured = {}
+
+    def fake_run(command, **options):
+        captured.update(options)
+        return SimpleNamespace(returncode=0, stdout=b"", stderr=b"")
+
+    monkeypatch.setattr(command_manager.subprocess, "run", fake_run)
+    CommandManager.run([sys.executable, "--command-worker", "-c", "pass"])
+    assert captured["env"]["PYINSTALLER_RESET_ENVIRONMENT"] == "1"
