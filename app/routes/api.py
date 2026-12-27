@@ -141,6 +141,7 @@ class ApiRouter(BaseRouter):
             result = {
                 "python": {"ok": sys.version_info >= (3, 10), "version": sys.version.split()[0], "path": sys.executable},
                 "scons": {"ok": False, "version": "", "path": sys.executable},
+                "git": {"ok": False, "version": "", "path": ""},
                 "godot": {"ok": False, "version": "", "path": str(source) if source else ""},
                 "emsdk": {"ok": False, "version": "", "path": str(emsdk) if emsdk else ""},
                 "wasm_opt": {"ok": False, "version": "", "path": ""},
@@ -175,7 +176,10 @@ class ApiRouter(BaseRouter):
                 )
                 version_lines = [line.strip() for line in probe_output.splitlines() if line.strip()]
                 if probe.returncode == 0 and not missing_scons and version_lines:
-                    result["scons"].update(ok=True, version=f"SCons {version_lines[0]}")
+                    detected_scons = tuple(int(part) for part in re.findall(r"\d+", version_lines[0])[:3])
+                    result["scons"].update(ok=detected_scons >= (4, 4, 0), version=f"SCons {version_lines[0]}")
+                    if detected_scons < (4, 4, 0):
+                        result["scons"]["error"] = "SCons 4.4 or newer is required."
                 else:
                     result["scons"]["ok"] = False
                     result["scons"]["error"] = (
@@ -191,21 +195,33 @@ class ApiRouter(BaseRouter):
             if not result["python"]["ok"]:
                 result["python"]["error"] = "Python 3.10 or newer is required."
 
+            if source and source.is_dir():
+                try:
+                    git_version_probe = CommandManager.run(["git", "--version"], capture_output=True, text=False, timeout=10)
+                    if git_version_probe.returncode == 0:
+                        result["git"].update(ok=True, version=_decode_process_output(git_version_probe.stdout).strip(), path="git")
+                    else:
+                        result["git"]["error"] = _decode_process_output(git_version_probe.stderr).strip() or "Git is unavailable."
+                except (OSError, subprocess.SubprocessError) as exc:
+                    result["git"]["error"] = "Git is unavailable: " + str(exc)
+
             if source and source.is_dir() and (source / ".git").exists() and (source / "SConstruct").is_file():
-                git_probe = CommandManager.run(["git", "-C", str(source), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=False, timeout=15)
-                git_version = CommandManager.run(["git", "-C", str(source), "describe", "--tags", "--always"], capture_output=True, text=False, timeout=15)
-                git_remote = CommandManager.run(["git", "-C", str(source), "remote", "get-url", "origin"], capture_output=True, text=False, timeout=15)
-                remote_value = _decode_process_output(git_remote.stdout).strip().lower().removesuffix(".git").rstrip("/") if git_remote.returncode == 0 else ""
-                official_remote = remote_value in ("https://github.com/godotengine/godot", "git@github.com:godotengine/godot")
-                if git_probe.returncode == 0 and git_version.returncode == 0 and official_remote:
-                    branch_name = _decode_process_output(git_probe.stdout).strip()
-                    tag_name = _decode_process_output(git_version.stdout).strip()
-                    result["godot"].update(ok=True, version=f"{tag_name} ({branch_name})")
-                else:
-                    result["godot"]["error"] = "Folder must be a Git clone of the official godotengine/godot repository and contain SConstruct."
+                try:
+                    git_probe = CommandManager.run(["git", "-C", str(source), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=False, timeout=15)
+                    git_version = CommandManager.run(["git", "-C", str(source), "describe", "--tags", "--always"], capture_output=True, text=False, timeout=15)
+                    git_remote = CommandManager.run(["git", "-C", str(source), "remote", "get-url", "origin"], capture_output=True, text=False, timeout=15)
+                    remote_value = _decode_process_output(git_remote.stdout).strip().lower().removesuffix(".git").rstrip("/") if git_remote.returncode == 0 else ""
+                    official_remote = remote_value in ("https://github.com/godotengine/godot", "git@github.com:godotengine/godot")
+                    if git_probe.returncode == 0 and git_version.returncode == 0 and official_remote:
+                        branch_name = _decode_process_output(git_probe.stdout).strip()
+                        tag_name = _decode_process_output(git_version.stdout).strip()
+                        result["godot"].update(ok=True, version=tag_name + " (" + branch_name + ")")
+                    else:
+                        result["godot"]["error"] = "Folder must be a Git clone of the official godotengine/godot repository and contain SConstruct."
+                except (OSError, subprocess.SubprocessError) as exc:
+                    result["godot"]["error"] = "Git source check failed: " + str(exc)
             elif source and source.is_dir():
                 result["godot"]["error"] = "Godot sources must be cloned from Git and contain .git and SConstruct."
-
             env_name = "emsdk_env.bat" if os.name == "nt" else "emsdk_env.sh"
             env_script = None
             if emsdk and emsdk.is_dir():
