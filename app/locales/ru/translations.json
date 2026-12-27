@@ -280,7 +280,7 @@
     "build_status_success": "Завершено",
     "build_status_error": "Ошибка",
     "build_status_stopped": "Остановлено",
-    "build_requirements_hint": "Требуются исходники Godot с SConstruct, Emscripten SDK 6.0.12+, Python 3.10+ и SCons 4.4+.",
+    "build_requirements_hint": "Требуются исходники Godot с SConstruct, Emscripten SDK 6.0.1+, Python 3.10+ и SCons 4.4+.",
     "build_paths_required": "Сначала укажите папки исходников Godot и emsdk в настройках.",
     "build_invalid_source": "Неверная папка исходников Godot (не найден SConstruct).",
     "build_invalid_emsdk": "Папка Emscripten SDK не существует.",
