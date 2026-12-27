@@ -244,6 +244,7 @@ class BuildJob:
 
             env = self._load_emsdk_environment()
 
+            detected_engine_version = "the selected Godot version"
             version_file = self.source / "version.py"
             if version_file.is_file():
                 version_source = version_file.read_text(encoding="utf-8")
@@ -305,7 +306,7 @@ class BuildJob:
             emcc_version = tuple(int(part) for part in version_match.group(1).split("."))
             if emcc_version < (6, 0, 1):
                 raise RuntimeError(
-                    "Godot 4.11.1 requires Emscripten 6.0.1 or newer. "
+                    f"Godot {detected_engine_version} requires Emscripten 6.0.1 or newer. "
                     "Detected: " + version_match.group(1) + ". Update the Emscripten SDK from Settings."
                 )
             self.append_log("Emscripten " + version_match.group(1))
