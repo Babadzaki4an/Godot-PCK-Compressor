@@ -42,9 +42,17 @@ def _configure_scons_windows_spawn(platform_module=None):
         # SCons passes a shell command line here (usually cmd.exe /C ...),
         # not the compiler executable as the CreateProcess application name.
         child_env = dict(env or {})
-        for key, value in os.environ.items():
-            if key == "GIT_CONFIG_COUNT" or key.startswith(("GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_")):
-                child_env[key] = value
+        parent_count = int(os.environ.get("GIT_CONFIG_COUNT", "0") or 0)
+        child_count = int(child_env.get("GIT_CONFIG_COUNT", "0") or 0)
+        for index in range(parent_count):
+            key = os.environ.get(f"GIT_CONFIG_KEY_{index}")
+            value = os.environ.get(f"GIT_CONFIG_VALUE_{index}")
+            if key is not None and value is not None:
+                child_env[f"GIT_CONFIG_KEY_{child_count}"] = key
+                child_env[f"GIT_CONFIG_VALUE_{child_count}"] = value
+                child_count += 1
+        if child_count:
+            child_env["GIT_CONFIG_COUNT"] = str(child_count)
         try:
             result = CommandManager.run(
                 " ".join(args),
