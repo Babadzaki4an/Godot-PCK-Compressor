@@ -284,6 +284,9 @@ class BuildJob:
                     "SCons is not installed in the Python environment used by this app. "
                     "Install SCons from the application's Tools settings."
                 )
+            scons_version_match = re.search(r"(\\d+)\\.(\\d+)(?:\\.(\\d+))?", scons_output)
+            if not scons_version_match or tuple(int(part or 0) for part in scons_version_match.groups()) < (4, 4, 0):
+                raise RuntimeError("SCons 4.4 or newer is required. Detected: " + (scons_output[:120] or "unknown"))
             if scons_output:
                 self.append_log(scons_output)
 
