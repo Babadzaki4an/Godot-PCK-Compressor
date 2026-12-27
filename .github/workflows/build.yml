@@ -32,6 +32,27 @@ jobs:
         run: |
           python -m pytest -q
 
+      - name: Build console worker
+        run: |
+          pyinstaller --noconfirm --clean --onefile --console `
+            --name "Godot-PCK-Worker" `
+            --distpath build/worker `
+            --workpath build/pyinstaller-worker `
+            --hidden-import webview.platforms.winforms `
+            --hidden-import optparse `
+            --hidden-import cmd `
+            --hidden-import uvicorn.logging `
+            --hidden-import uvicorn.loops.auto `
+            --hidden-import uvicorn.protocols.http.auto `
+            --hidden-import uvicorn.protocols.websockets.auto `
+            --hidden-import uvicorn.lifespan.on `
+            --add-data "app/templates;app/templates" `
+            --add-data "app/static;app/static" `
+            --add-data "app/locales;app/locales" `
+            --add-data "app/resources/files;app/resources/files" `
+            --add-binary "build/worker/Godot-PCK-Worker.exe;." `
+            run.py
+
       - name: Build executable
         run: |
           pyinstaller --noconfirm --clean --onefile --windowed `
