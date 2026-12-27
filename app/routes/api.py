@@ -373,7 +373,7 @@ class ApiRouter(BaseRouter):
                 else:
                     shown = CommandManager.run(
                         ["git", "-C", str(git_root), "show", "HEAD:version.py"],
-                        capture_output=True, text=False, timeout=15
+                        capture_output=True, text=False, timeout=15, env=_git_environment(source)
                     )
                     if shown.returncode == 0:
                         version_text = _decode_process_output(shown.stdout)
@@ -404,7 +404,7 @@ class ApiRouter(BaseRouter):
 
                 current = CommandManager.run(
                     ["git", "-C", str(git_root), "branch", "--show-current"],
-                    capture_output=True, text=False, timeout=15
+                    capture_output=True, text=False, timeout=15, env=_git_environment(source)
                 )
                 branch_name = _decode_process_output(current.stdout).strip()
                 match = re.search(
@@ -417,7 +417,7 @@ class ApiRouter(BaseRouter):
 
                 exact = CommandManager.run(
                     ["git", "-C", str(git_root), "describe", "--tags", "--exact-match", "HEAD"],
-                    capture_output=True, text=False, timeout=15
+                    capture_output=True, text=False, timeout=15, env=_git_environment(source)
                 )
                 exact_tag = _decode_process_output(exact.stdout).strip()
                 if exact.returncode == 0 and exact_tag:
@@ -425,7 +425,7 @@ class ApiRouter(BaseRouter):
 
                 commit = CommandManager.run(
                     ["git", "-C", str(git_root), "rev-parse", "--short", "HEAD"],
-                    capture_output=True, text=False, timeout=15
+                    capture_output=True, text=False, timeout=15, env=_git_environment(source)
                 )
                 commit_id = _decode_process_output(commit.stdout).strip()
                 return {"ok": False, "tag": "", "description": "Version not found · " + (commit_id or "not a Git checkout")}
