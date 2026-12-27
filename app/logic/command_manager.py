@@ -94,11 +94,20 @@ class CommandManager:
     @classmethod
     def run(cls, command, **options):
         command, options = cls._prepare_command(command, options)
+        env = options.get("env")
+        if getattr(sys, "frozen", False) and "--command-worker" not in sys.argv:
+            env = dict(os.environ if env is None else env)
+            env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+            options["env"] = env
         return subprocess.run(command, **options)
 
     @classmethod
     def start(cls, command, **options):
         command, options = cls._prepare_command(command, options)
+        if getattr(sys, "frozen", False) and "--command-worker" not in sys.argv:
+            env = dict(os.environ if options.get("env") is None else options["env"])
+            env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+            options["env"] = env
         process = subprocess.Popen(command, **options)
         cls._attach_process_job(process)
         return process
@@ -113,5 +122,9 @@ class CommandManager:
     def python_command(*arguments: str) -> list[str]:
         """Run Python commands through this executable's headless entry point."""
         if getattr(sys, "frozen", False):
-            return [sys.executable, "--command-worker", *map(str, arguments)]
+            if "--command-worker" in sys.argv:
+                return [sys.executable, *map(str, arguments)]
+            worker_name = "Godot-PCK-Worker.exe" if IS_WINDOWS else "Godot-PCK-Worker"
+            worker_path = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(sys.executable)), worker_name)
+            return [worker_path, "--command-worker", *map(str, arguments)]
         return [sys.executable, *map(str, arguments)]
