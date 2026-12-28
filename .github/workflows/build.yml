@@ -69,11 +69,18 @@ jobs:
           $probe = [System.Diagnostics.Process]::Start($startInfo)
           if (-not $probe.WaitForExit(90000)) {
             $probe.Kill($true)
+            if (Test-Path "output/worker-verification.trace") {
+              Get-Content "output/worker-verification.trace"
+            }
             throw "Main executable did not finish bundled-worker verification within 90 seconds."
           }
           if ($probe.ExitCode -ne 0) {
+            if (Test-Path "output/worker-verification.trace") {
+              Get-Content "output/worker-verification.trace"
+            }
             throw "Main executable failed to launch its bundled console worker (exit $($probe.ExitCode))."
           }
+          Remove-Item "output/worker-verification.trace" -ErrorAction SilentlyContinue
 
       - name: Package
         run: |
