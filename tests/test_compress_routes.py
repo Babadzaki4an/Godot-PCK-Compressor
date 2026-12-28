@@ -53,7 +53,7 @@ def test_compression_runs_in_worker_pool_and_rejects_parallel_same_folder(monkey
         assert function == FakeCompressor.compress
         entered.set()
         await release.wait()
-        return True, "wasm ok", "pck ok"
+        return function(*args, **kwargs)
 
     router = CompressRouter(prefix="/compress")
     monkeypatch.setattr(router, "_select_compressor", lambda kind: FakeCompressor)
