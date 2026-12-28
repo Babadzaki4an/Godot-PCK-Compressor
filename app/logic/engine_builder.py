@@ -87,6 +87,23 @@ def _configure_scons_windows_spawn(platform_module=None):
     return True
 
 
+class _SConsProgressStdout:
+    """Expose the SCons progress display as a TTY while preserving pipe output."""
+
+    def __init__(self, stream):
+        self._stream = stream
+
+    def isatty(self):
+        return True
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
+
+
+def _enable_scons_progress_output():
+    sys.stdout = _SConsProgressStdout(sys.stdout)
+
+
 def _allow_git_repository_ownership(env: dict[str, str], repository: Path) -> None:
     """Trust this checkout for Git operations without changing global config."""
     count = int(env.get("GIT_CONFIG_COUNT", "0") or 0)
@@ -133,8 +150,11 @@ class BuildJob:
         self.thread.start()
 
     def append_log(self, line: str):
+        clean_line = line.rstrip("\r\n")
+        if not clean_line.strip():
+            return
         with self.lock:
-            self.logs.append(line.rstrip("\r\n"))
+            self.logs.append(clean_line)
             self.log_offset += 1
 
     def snapshot(self, offset: int = 0):
@@ -282,6 +302,7 @@ class BuildJob:
                 build_env.pop(variable, None)
             build_env["PYTHONIOENCODING"] = "utf-8"
             build_env["PYTHONUTF8"] = "1"
+            build_env["NO_COLOR"] = "1"
             add_scons_packages_to_env(build_env)
 
             scons_package_dir = get_scons_packages_dir()
@@ -345,8 +366,8 @@ class BuildJob:
             scons_entry = (
                 "import sys; sys.path.insert(0, %r); "
                 "from SCons.Script import main; "
-                "from app.logic.engine_builder import _configure_scons_windows_spawn; "
-                "_configure_scons_windows_spawn(); main()"
+                "from app.logic.engine_builder import _configure_scons_windows_spawn, _enable_scons_progress_output; "
+                "_configure_scons_windows_spawn(); _enable_scons_progress_output(); main()"
             ) % str(scons_package_dir)
             args = [
                 *CommandManager.python_command("-c", scons_entry),
@@ -387,9 +408,13 @@ class BuildJob:
                     del pending[:end + 1]
                     if separator == b"\r" and pending[:1] == b"\n":
                         del pending[:1]
-                    self.append_log(decode_process_output(record))
+                    decoded_record = decode_process_output(record)
+                    if decoded_record.strip():
+                        self.append_log(decoded_record)
             if pending:
-                self.append_log(decode_process_output(bytes(pending)))
+                decoded_pending = decode_process_output(bytes(pending))
+                if decoded_pending.strip():
+                    self.append_log(decoded_pending)
             self.return_code = self.process.wait()
             if self.stop_requested.is_set():
                 self.status = "stopped"
