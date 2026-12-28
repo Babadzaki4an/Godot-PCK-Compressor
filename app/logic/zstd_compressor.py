@@ -9,6 +9,11 @@ from app.resources import ResourceManager
 
 
 class ZstdCompressor(Compressor):
+    COMPRESSION_FORMAT = "zstd"
+
+    @classmethod
+    def _decoder_names(cls):
+        return [ResourceManager.get_zstd_decoder_name()]
     """Сжатие файлов Godot алгоритмом ZStandard."""
 
     # Магические байты ZStandard (стандартный magic number):
@@ -18,8 +23,12 @@ class ZstdCompressor(Compressor):
     CHUNK_SIZE = 1024 * 1024  # 1 МБ — размер чанка для потоковой обработки
 
     @classmethod
+    def _js_patch_changes(cls):
+        return ResourceManager.get_zstd_js_changes()
+
+    @classmethod
     def _change_js(cls, folder: str, filename: str) -> bool:
-        changes = ResourceManager.get_zstd_js_changes()
+        changes = cls._js_patch_changes()
         js_file = os.path.join(folder, f"{filename}.js")
         return cls._do_change_js(js_file, changes)
 

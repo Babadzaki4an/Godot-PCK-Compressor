@@ -7,9 +7,18 @@ from .compressor import Compressor
 from app.resources import ResourceManager
 
 class GzipCompressor(Compressor):
+    COMPRESSION_FORMAT = "gzip"
+
+    @classmethod
+    def _decoder_names(cls):
+        return [ResourceManager.get_pako_name()]
+    @classmethod
+    def _js_patch_changes(cls):
+        return ResourceManager.get_gzip_js_changes()
+
     @classmethod
     def _change_js(cls, folder: str, filename: str) -> bool:
-        changes = ResourceManager.get_gzip_js_changes()
+        changes = cls._js_patch_changes()
         js_file = os.path.join(folder, f"{filename}.js")
 
         return cls._do_change_js(js_file, changes)

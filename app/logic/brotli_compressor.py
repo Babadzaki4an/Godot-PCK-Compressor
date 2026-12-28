@@ -6,14 +6,23 @@ from .compressor import Compressor
 from app.resources import ResourceManager
 
 class BrotliCompressor(Compressor):
+    COMPRESSION_FORMAT = "brotli"
+
+    @classmethod
+    def _decoder_names(cls):
+        return [ResourceManager.get_brotli_decoder_name()]
     """Сжатие файлов Godot алгоритмом Brotli."""
 
     CHUNK_SIZE = 1024 * 1024  # 1 МБ — размер чанка для потоковой обработки
     CHECK_BYTES = 4 * 1024 * 1024  # сколько первых байт анализируем при проверке "уже сжат"
 
     @classmethod
+    def _js_patch_changes(cls):
+        return ResourceManager.get_brotli_js_changes()
+
+    @classmethod
     def _change_js(cls, folder: str, filename: str) -> bool:
-        changes = ResourceManager.get_brotli_js_changes()
+        changes = cls._js_patch_changes()
         js_file = os.path.join(folder, f"{filename}.js")
         return cls._do_change_js(js_file, changes)
 

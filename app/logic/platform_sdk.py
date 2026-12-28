@@ -1,15 +1,41 @@
+import re
 from pathlib import Path
 
 from app.resources import ResourceManager, PlatformSDKData
 
 
-class PlatformSdkInjector():
-    """Вставляет скрипт и инициализацию SDK платформы в HTML билда."""
+class PlatformSdkInjector:
+    """Replace only SDK snippets previously inserted by this application."""
 
-    @staticmethod
-    def inject_sdk(platform: str, folder: str, filename: str) -> bool:
-        # Платформа "None"/пустая — ничего не вставляем, считаем успехом
+    START_MARKER = "<!-- auto-pck-sdk:start -->"
+    END_MARKER = "<!-- auto-pck-sdk:end -->"
+
+    @classmethod
+    def _remove_owned_blocks(cls, html: str) -> str:
+        html = re.sub(
+            re.escape(cls.START_MARKER) + r".*?" + re.escape(cls.END_MARKER) + r"\s*",
+            "",
+            html,
+            flags=re.DOTALL,
+        )
+        for name in ResourceManager.get_plarform_names():
+            data: PlatformSDKData | None = ResourceManager.get_platform_sdk_data(name)
+            if not data:
+                continue
+            legacy_marker = f"<!-- added by auto-pck {name} -->"
+            legacy_block = legacy_marker + data.sdk_script + data.sdk_init
+            html = html.replace(legacy_block, "")
+        return html
+
+    @classmethod
+    def inject_sdk(cls, platform: str, folder: str, filename: str) -> bool:
+        path = Path(folder) / f"{filename}.html"
+        html = path.read_text(encoding="utf-8")
+        cleaned = cls._remove_owned_blocks(html)
+
         if not platform or platform.lower() in ("none", "нет"):
+            if cleaned != html:
+                path.write_text(cleaned, encoding="utf-8")
             return True
 
         platform_data: PlatformSDKData | None = ResourceManager.get_platform_sdk_data(platform)
@@ -17,23 +43,11 @@ class PlatformSdkInjector():
             return False
 
         inject_string = f"{platform_data.sdk_script}{platform_data.sdk_init}"
-        marker = f"<!-- added by auto-pck {platform} -->"
-
-        path = Path(folder) / f"{filename}.html"
-        with open(path, "r", encoding="utf-8") as f:
-            html = f.read()
-
-        # SDK уже вставлен — не дублируем
-        if platform_data.sdk_script in html and platform_data.sdk_init in html:
-            return True
-
-        snippet = f"{marker}{inject_string}"
-        if "</head>" in html:
-            html = html.replace("</head>", f"{snippet}\n</head>", 1)
+        block = f"{cls.START_MARKER}<!-- added by auto-pck {platform} -->{inject_string}{cls.END_MARKER}"
+        if "</head>" in cleaned:
+            cleaned = cleaned.replace("</head>", f"{block}\n</head>", 1)
         else:
-            html += snippet
+            cleaned += block
 
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(html)
-
-        return inject_string in html
+        path.write_text(cleaned, encoding="utf-8")
+        return inject_string in cleaned

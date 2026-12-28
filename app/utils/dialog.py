@@ -1,9 +1,10 @@
 # app/utils/dialog.py
 import os
 import platform
-import subprocess
 from typing import Optional, List, Tuple
 import webview
+
+from app.logic.command_manager import CommandManager
 
 
 class DialogHelper:
@@ -124,12 +125,12 @@ class DialogHelper:
             system = platform.system()
             if system == "Windows":
                 if os.path.isdir(abs_path):
-                    os.startfile(abs_path)
+                    CommandManager.open_path(abs_path)
                 else:
-                    subprocess.run(["explorer", "/select,", abs_path], check=True)
+                    CommandManager.run(["explorer", "/select,", abs_path], check=True)
             elif system == "Darwin":
                 if os.path.isdir(abs_path):
-                    subprocess.run(["open", abs_path], check=True)
+                    CommandManager.run(["open", abs_path], check=True)
                 else:
                     script = f'''
                     tell application "Finder"
@@ -137,14 +138,14 @@ class DialogHelper:
                         activate
                     end tell
                     '''
-                    subprocess.run(["osascript", "-e", script], check=True)
+                    CommandManager.run(["osascript", "-e", script], check=True)
             elif system == "Linux":
                 if os.path.isdir(abs_path):
-                    subprocess.run(["xdg-open", abs_path], check=True)
+                    CommandManager.run(["xdg-open", abs_path], check=True)
                 else:
                     parent_dir = os.path.dirname(abs_path)
                     if os.path.exists(parent_dir):
-                        subprocess.run(["xdg-open", parent_dir], check=True)
+                        CommandManager.run(["xdg-open", parent_dir], check=True)
                     else:
                         return False
             else:

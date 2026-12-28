@@ -1,6 +1,7 @@
 """Download and install the build tools used by the Godot WebAssembly builder."""
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -14,10 +15,13 @@ import uuid
 import zipfile
 from pathlib import Path
 
+from app.logic.command_manager import CommandManager
 from app.utils.process_output import decode_process_output
 
 
 EMSDK_ZIP_URL = "https://codeload.github.com/emscripten-core/emsdk/zip/refs/heads/main"
+EMSCRIPTEN_VERSION = "7.0.5"
+SCONS_VERSION = "4.11.1"
 GITHUB_HEADERS = {"User-Agent": "Godot-PCK-Compressor", "Accept": "application/vnd.github+json"}
 
 
@@ -69,7 +73,7 @@ class InstallJob:
             process = self.process
         if process and process.poll() is None:
             try:
-                process.terminate()
+                CommandManager.terminate_tree(process)
             except OSError:
                 pass
         self.update("install_cancel_requested")
@@ -143,26 +147,53 @@ class InstallJob:
         archive.extractall(destination)
 
     def _git(self, *args: str, timeout: int = 1800):
-        result = subprocess.run(
-            ["git", *args], capture_output=True, text=False, timeout=timeout,
-            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-        )
-        output = decode_process_output((result.stdout or b"") + (result.stderr or b"")).strip()
-        if result.returncode:
-            raise RuntimeError(output[-3500:] or f"git {' '.join(args)} failed with exit code {result.returncode}")
-        return decode_process_output(result.stdout).strip(), output
-
+        self.check_cancelled()
+        env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+        if self.destination.exists():
+            count = int(env.get("GIT_CONFIG_COUNT", "0") or 0)
+            env[f"GIT_CONFIG_KEY_{count}"] = "safe.directory"
+            env[f"GIT_CONFIG_VALUE_{count}"] = self.destination.resolve().as_posix()
+            env["GIT_CONFIG_COUNT"] = str(count + 1)
+        process = CommandManager.start(["git", *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, bufsize=0)
+        with self.process_lock:
+            self.process = process
+        try:
+            stdout, stderr = process.communicate(timeout=timeout)
+            self.check_cancelled()
+            decoded_stdout = decode_process_output(stdout or b"").strip()
+            decoded_stderr = decode_process_output(stderr or b"").strip()
+            if process.returncode:
+                details = decoded_stderr or decoded_stdout
+                raise RuntimeError(details[-3500:] or f"git {args} failed with exit code {process.returncode}")
+            return decoded_stdout, decoded_stderr
+        except Exception:
+            if process.poll() is None:
+                CommandManager.terminate_tree(process)
+                process.wait()
+            raise
+        finally:
+            with self.process_lock:
+                if self.process is process:
+                    self.process = None
+            CommandManager.close_process_job(process)
     def _git_fetch_with_progress(self, tag: str):
         command = ["git", "-C", str(self.destination), "fetch", "--depth", "1",
                    "--progress", "origin", "tag", tag]
-        process = subprocess.Popen(
+        git_env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+        count = int(git_env.get("GIT_CONFIG_COUNT", "0") or 0)
+        git_env[f"GIT_CONFIG_KEY_{count}"] = "safe.directory"
+        git_env[f"GIT_CONFIG_VALUE_{count}"] = self.destination.resolve().as_posix()
+        git_env["GIT_CONFIG_COUNT"] = str(count + 1)
+        process = CommandManager.start(
             command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
-            bufsize=0
+            env=git_env, bufsize=0
         )
         output = bytearray()
         last_percent = -1
+        with self.process_lock:
+            self.process = process
         while True:
+            self.check_cancelled()
             chunk = process.stdout.read(4096)
             if not chunk:
                 break
@@ -173,6 +204,11 @@ class InstallJob:
                     last_percent = percent
                     self.update(f"install_godot_fetch|{percent}", 10 + int(percent * 0.76))
         return_code = process.wait(timeout=1800)
+        with self.process_lock:
+            if self.process is process:
+                self.process = None
+        CommandManager.close_process_job(process)
+        self.check_cancelled()
         decoded = decode_process_output(output).strip()
         if return_code:
             raise RuntimeError(decoded[-3500:] or f"git fetch failed with exit code {return_code}")
@@ -197,15 +233,11 @@ class InstallJob:
             self._git("-C", str(self.destination), "checkout", "--detach", self.version, timeout=120)
         else:
             self.update("install_godot_clone", 2)
-            result = subprocess.run(
-                ["git", "clone", "--depth", "1", "--branch", self.version,
-                 "https://github.com/godotengine/godot.git", str(self.destination)],
-                capture_output=True, timeout=1800,
-                env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+            self._git(
+                "clone", "--depth", "1", "--branch", self.version,
+                "https://github.com/godotengine/godot.git", str(self.destination),
+                timeout=1800,
             )
-            output = decode_process_output((result.stdout or b"") + (result.stderr or b""))
-            if result.returncode:
-                raise RuntimeError(output[-3500:] or f"git clone failed with exit code {result.returncode}")
         self._git("-C", str(self.destination), "rev-parse", "--verify", "HEAD", timeout=20)
         describe, _ = self._git("-C", str(self.destination), "describe", "--tags", "--exact-match", timeout=20)
         if not (self.destination / ".git").exists() or not (self.destination / "SConstruct").is_file() or describe != self.version:
@@ -214,54 +246,64 @@ class InstallJob:
         self.update("install_godot_done", 100)
 
     def _install_scons(self):
-        env = os.environ.copy()
-        for variable in ("PYTHONHOME", "PYTHONPATH", "PYTHONEXECUTABLE", "PYTHONUSERBASE"):
-            env.pop(variable, None)
-        env.update({"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
         package_dir = get_scons_packages_dir()
         package_dir.mkdir(parents=True, exist_ok=True)
-        add_scons_packages_to_env(env)
-
-        self.update("install_scons_check_pip", 5)
-        pip_check = subprocess.run([sys.executable, "-m", "pip", "--version"],
-                                   capture_output=True, timeout=30, env=env)
-        if pip_check.returncode:
-            self.update("install_scons_bootstrap_pip", 12)
-            bootstrap = subprocess.run([sys.executable, "-m", "ensurepip", "--upgrade"],
-                                       capture_output=True, timeout=180, env=env)
-            bootstrap_output = decode_process_output((bootstrap.stdout or b"") + (bootstrap.stderr or b""))
-            if bootstrap.returncode:
-                raise RuntimeError("pip is unavailable for the app Python interpreter: " + bootstrap_output[-2500:])
-
-        self.update("install_scons_downloading", 25)
-        command = [
-            sys.executable, "-m", "pip", "install", "--target", str(package_dir),
-            "--upgrade", "--ignore-installed", "--disable-pip-version-check",
-            "--no-input", "--no-warn-script-location", "SCons>=4.4,<5"
-        ]
-        result = subprocess.run(command, capture_output=True, timeout=900, env=env)
-        output = decode_process_output((result.stdout or b"") + (result.stderr or b""))
-        if result.returncode:
-            raise RuntimeError("pip could not install SCons into the app package directory: " + (output[-3500:] or f"exit code {result.returncode}"))
-
-        self.update("install_scons_verifying", 88)
-        managed_scons = package_dir / "SCons" / "__init__.py"
-        if not managed_scons.is_file():
-            raise RuntimeError(f"Managed SCons package is missing from {package_dir}; an unrelated global SCons installation is not sufficient.")
-        verify_code = "import sys; sys.path.insert(0, %r); import SCons; print(SCons.__version__)" % str(package_dir)
-        verify = subprocess.run(
-            [sys.executable, "-c", verify_code],
-            capture_output=True, timeout=30, env=env
+        self.update("install_scons_lookup", 5)
+        request = urllib.request.Request(
+            f"https://pypi.org/pypi/SCons/{SCONS_VERSION}/json",
+            headers={"User-Agent": "Godot-PCK-Compressor"},
         )
-        verified = decode_process_output((verify.stdout or b"") + (verify.stderr or b"")).strip()
-        if verify.returncode:
-            raise RuntimeError(
-                "SCons files were downloaded, but this app's Python interpreter cannot import them. "
-                f"Interpreter: {sys.executable}; package directory: {package_dir}. {verified[-2500:]}"
-            )
+        with urllib.request.urlopen(request, timeout=30) as response:
+            metadata = json.load(response)
+        wheel = next((item for item in metadata.get("urls", [])
+                      if item.get("filename", "").lower().endswith("-py3-none-any.whl")), None)
+        if not wheel or not wheel.get("url"):
+            raise RuntimeError(f"No universal Python wheel was found for SCons {SCONS_VERSION}.")
+
+        staging = Path(tempfile.mkdtemp(prefix="scons-staging-", dir=str(package_dir.parent)))
+        try:
+            archive_path = staging / f"scons-{SCONS_VERSION}.whl"
+            self.update("install_scons_downloading", 25)
+            self._download(wheel["url"], archive_path)
+            self.update("install_scons_extracting", 75)
+            with zipfile.ZipFile(archive_path) as archive:
+                self._safe_zip_extract(archive, staging)
+            if not (staging / "SCons" / "__init__.py").is_file():
+                raise RuntimeError("The staged SCons wheel is incomplete.")
+            self.update("install_scons_verifying", 88)
+            verify_code = "import sys; sys.path.insert(0, %r); import SCons; print(SCons.__version__)" % str(staging)
+            env = os.environ.copy()
+            for variable in ("PYTHONHOME", "PYTHONPATH", "PYTHONEXECUTABLE", "PYTHONUSERBASE"):
+                env.pop(variable, None)
+            env.update({"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+            verify = CommandManager.run(CommandManager.python_command("-c", verify_code), capture_output=True, timeout=30, env=env)
+            verified = decode_process_output((verify.stdout or b"") + (verify.stderr or b"")).strip()
+            if verify.returncode or SCONS_VERSION not in verified:
+                raise RuntimeError("Staged SCons verification failed: " + verified[-2500:])
+
+            backup = Path(tempfile.mkdtemp(prefix="scons-backup-", dir=str(package_dir.parent)))
+            try:
+                old_items = [package_dir / "SCons", *package_dir.glob("scons-*.dist-info")]
+                for item in old_items:
+                    if item.exists():
+                        shutil.move(str(item), str(backup / item.name))
+                new_items = [staging / "SCons", *staging.glob("scons-*.dist-info")]
+                for item in new_items:
+                    if item.exists():
+                        shutil.move(str(item), str(package_dir / item.name))
+            except Exception:
+                for item in [package_dir / "SCons", *package_dir.glob("scons-*.dist-info")]:
+                    if item.exists():
+                        shutil.rmtree(item, ignore_errors=True) if item.is_dir() else item.unlink(missing_ok=True)
+                for item in backup.iterdir():
+                    shutil.move(str(item), str(package_dir / item.name))
+                raise
+            finally:
+                shutil.rmtree(backup, ignore_errors=True)
+        finally:
+            shutil.rmtree(staging, ignore_errors=True)
         self.result_path = str(package_dir)
         self.update("install_scons_done", 100)
-
     def _install_emsdk(self, work: Path):
         self.destination.mkdir(parents=True, exist_ok=True)
         script = self.destination / ("emsdk.bat" if os.name == "nt" else "emsdk")
@@ -293,14 +335,14 @@ class InstallJob:
             # the quote characters as part of the command name.
             commands = [
                 f'call "{script}" update',
-                f'call "{script}" install latest',
-                f'call "{script}" activate latest',
+                f'call "{script}" install {EMSCRIPTEN_VERSION}',
+                f'call "{script}" activate {EMSCRIPTEN_VERSION}',
             ]
         else:
             commands = [
                 ["bash", str(script), "update"],
-                ["bash", str(script), "install", "latest"],
-                ["bash", str(script), "activate", "latest"],
+                ["bash", str(script), "install", EMSCRIPTEN_VERSION],
+                ["bash", str(script), "activate", EMSCRIPTEN_VERSION],
             ]
         step_names = ("update", "install", "activate")
         step_ranges = ((48, 58), (60, 88), (90, 96))
@@ -308,7 +350,7 @@ class InstallJob:
             step = step_names[index]
             start_progress, end_progress = step_ranges[index]
             self.update(f"install_emsdk_step|{step}|", start_progress)
-            process = subprocess.Popen(
+            process = CommandManager.start(
                 command, cwd=self.destination, shell=(os.name == "nt"),
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1",
@@ -363,9 +405,11 @@ class InstallJob:
                         self.update(f"install_emsdk_step|{step}|{last_line}")
                 return_code = process.wait(timeout=30)
             except Exception:
-                process.kill()
+                CommandManager.terminate_tree(process)
                 process.wait()
                 raise
+            finally:
+                CommandManager.close_process_job(process)
             with self.process_lock:
                 self.process = None
             self.check_cancelled()
@@ -460,6 +504,15 @@ class InstallJob:
             self.status = "error"
             self.error = f"{type(exc).__name__}: {exc}"
             self.message = "Installation failed"
+        finally:
+            with self.process_lock:
+                process = self.process
+                self.process = None
+            if process:
+                if process.poll() is None:
+                    CommandManager.terminate_tree(process)
+                    process.wait()
+                CommandManager.close_process_job(process)
 
 
 class ToolInstaller:

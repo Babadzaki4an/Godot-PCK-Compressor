@@ -233,7 +233,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) throw new Error('HTTP ' + response.status);
             const data = await response.json();
             const tools = data.tools || {};
-            const labels = { python: 'Python', scons: 'SCons', godot: 'Godot', emsdk: 'Emscripten', wasm_opt: 'wasm-opt' };
+            const labels = { python: 'Python', git: 'Git', scons: 'SCons', godot: 'Godot', emsdk: 'Emscripten', wasm_opt: 'wasm-opt' };
             Object.entries(tools).forEach(([key, item]) => {
                 const row = statusRoot.querySelector('[data-tool="' + key + '"]');
                 if (!row) return;
