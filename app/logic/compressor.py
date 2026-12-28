@@ -1,4 +1,3 @@
-import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -192,7 +191,7 @@ class Compressor:
                     decoder.process(chunk)
                 if saw_data and decoder.is_finished():
                     return "brotli"
-        except (ImportError, OSError, brotli.error if "brotli" in locals() else Exception):
+        except Exception:
             pass
         return None
 
