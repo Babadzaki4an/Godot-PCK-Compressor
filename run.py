@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import runpy
 import sys
+import time
 from pathlib import Path
 
 
@@ -59,30 +60,86 @@ def _verify_bundled_worker() -> None:
 
 def _run_command_worker() -> None:
     """Execute a Python -c or -m command without starting the GUI."""
-    _attach_worker_streams()
+    helper = None
+    if os.name == "nt":
+        try:
+            import ctypes
+            import subprocess
+            from app.logic.command_manager import CommandManager
+
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.GetStdHandle.argtypes = [ctypes.c_ulong]
+            kernel32.GetStdHandle.restype = ctypes.c_void_p
+            kernel32.GetConsoleWindow.restype = ctypes.c_void_p
+            if not kernel32.GetConsoleWindow():
+                std_ids = {"stdin": -10, "stdout": -11, "stderr": -12}
+                saved_handles = {
+                    name: kernel32.GetStdHandle(ctypes.c_ulong(value).value)
+                    for name, value in std_ids.items()
+                }
+                helper = CommandManager.start(
+                    "cmd.exe /d /q /k",
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    console=True,
+                )
+                kernel32.AttachConsole.argtypes = [ctypes.c_ulong]
+                kernel32.AttachConsole.restype = ctypes.c_int
+                deadline = time.monotonic() + 2.0
+                attached = False
+                while time.monotonic() < deadline:
+                    if kernel32.AttachConsole(helper.pid):
+                        attached = True
+                        break
+                    time.sleep(0.05)
+                if attached:
+                    kernel32.SetStdHandle.argtypes = [ctypes.c_ulong, ctypes.c_void_p]
+                    kernel32.SetStdHandle.restype = ctypes.c_int
+                    for name, value in std_ids.items():
+                        kernel32.SetStdHandle(
+                            ctypes.c_ulong(value).value, saved_handles[name]
+                        )
+                    _attach_worker_streams(saved_handles)
+        except Exception:
+            # Console setup is best-effort; command execution must still proceed.
+            pass
+
     os.environ["GODOT_PCK_COMMAND_WORKER"] = "1"
     try:
-        marker_index = sys.argv.index("--command-worker", 1)
-    except ValueError:
-        marker_index = 0
-    args = sys.argv[marker_index + 1:]
-    if not args:
-        raise SystemExit("Missing Python worker command")
-    if args[0] == "-c":
-        if len(args) < 2:
-            raise SystemExit("Missing Python command")
-        code, script_args = args[1], args[2:]
-        sys.argv = ["-c", *script_args]
-        namespace = {"__name__": "__main__", "__file__": "<string>"}
-        exec(compile(code, "<string>", "exec"), namespace)
-    elif args[0] == "-m":
-        if len(args) < 2:
-            raise SystemExit("Missing module name")
-        module, module_args = args[1], args[2:]
-        sys.argv = [module, *module_args]
-        runpy.run_module(module, run_name="__main__", alter_sys=True)
-    else:
-        raise SystemExit("Unsupported worker command: " + args[0])
+        try:
+            marker_index = sys.argv.index("--command-worker", 1)
+        except ValueError:
+            marker_index = 0
+        args = sys.argv[marker_index + 1:]
+        if not args:
+            raise SystemExit("Missing Python worker command")
+        if args[0] == "-c":
+            if len(args) < 2:
+                raise SystemExit("Missing Python command")
+            code, script_args = args[1], args[2:]
+            sys.argv = ["-c", *script_args]
+            namespace = {"__name__": "__main__", "__file__": "<string>"}
+            exec(compile(code, "<string>", "exec"), namespace)
+        elif args[0] == "-m":
+            if len(args) < 2:
+                raise SystemExit("Missing module name")
+            module, module_args = args[1], args[2:]
+            sys.argv = [module, *module_args]
+            runpy.run_module(module, run_name="__main__", alter_sys=True)
+        else:
+            raise SystemExit("Unsupported worker command: " + args[0])
+    finally:
+        if helper is not None and helper.stdin is not None:
+            try:
+                helper.stdin.write(b"exit\\r\\n")
+                helper.stdin.flush()
+            except (OSError, ValueError):
+                pass
+            try:
+                helper.stdin.close()
+            except OSError:
+                pass
 
 
 if __name__ == "__main__" and (
