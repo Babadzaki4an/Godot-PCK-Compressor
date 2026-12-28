@@ -37,7 +37,7 @@ jobs:
 
       - name: Build executable
         run: |
-          pyinstaller --noconfirm --clean --onefile --console --hide-console hide-early `
+          pyinstaller --noconfirm --clean --onefile --windowed `
             --name "$env:APP_NAME" `
             --icon app/static/icons/favicon.ico `
             --distpath output `

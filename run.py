@@ -82,7 +82,6 @@ def _run_command_worker() -> None:
                     stdin=subprocess.PIPE,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
-                    console=True,
                 )
                 kernel32.AttachConsole.argtypes = [ctypes.c_ulong]
                 kernel32.AttachConsole.restype = ctypes.c_int
@@ -100,11 +99,11 @@ def _run_command_worker() -> None:
                         kernel32.SetStdHandle(
                             ctypes.c_ulong(value).value, saved_handles[name]
                         )
-                    _attach_worker_streams(saved_handles)
         except Exception:
             # Console setup is best-effort; command execution must still proceed.
             pass
 
+    _attach_worker_streams()
     os.environ["GODOT_PCK_COMMAND_WORKER"] = "1"
     try:
         try:
