@@ -87,8 +87,18 @@ class CommandManager:
 
     @classmethod
     def _prepare_command(cls, command, options):
-        # Keep the frozen worker on redirected standard handles and without
-        # a console. run.py also suppresses consoles for its own descendants.
+        # Mark self-relaunches explicitly as workers; the argv switch remains
+        # present, but the environment marker also survives bootloader argv handling.
+        if (
+            getattr(sys, "frozen", False)
+            and isinstance(command, (list, tuple))
+            and len(command) > 1
+            and os.path.normcase(str(command[0])) == os.path.normcase(sys.executable)
+            and command[1] == "--command-worker"
+        ):
+            env = dict(os.environ if options.get("env") is None else options["env"])
+            env["GODOT_PCK_COMMAND_WORKER"] = "1"
+            options["env"] = env
         return command, cls._options(options)
 
     @classmethod
