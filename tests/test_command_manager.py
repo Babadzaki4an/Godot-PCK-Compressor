@@ -83,10 +83,51 @@ def test_frozen_worker_does_not_reset_pyinstaller_environment(monkeypatch):
     monkeypatch.setenv("GODOT_PCK_COMMAND_WORKER", "1")
     captured = {}
 
-    def fake_run(command, **options):
-        captured.update(options)
-        return SimpleNamespace(returncode=0, stdout=b"", stderr=b"")
+    class FakeProcess:
+        returncode = 0
 
-    monkeypatch.setattr(command_manager.subprocess, "run", fake_run)
+        def __init__(self, command, **options):
+            captured.update(options)
+
+        def communicate(self, input=None, timeout=None):
+            return b"", b""
+
+    monkeypatch.setattr(command_manager.subprocess, "Popen", FakeProcess)
+    monkeypatch.setattr(CommandManager, "_attach_process_job", lambda process: None)
+    monkeypatch.setattr(CommandManager, "close_process_job", lambda process: None)
     CommandManager.run([sys.executable, "--command-worker", "-c", "pass"])
     assert "PYINSTALLER_RESET_ENVIRONMENT" not in captured.get("env", {})
+
+def test_run_timeout_terminates_process_tree(monkeypatch):
+    from app.logic.command_manager import CommandManager
+
+    class FakeProcess:
+        returncode = -1
+
+        def __init__(self, command, **options):
+            self.communicate_calls = 0
+
+        def communicate(self, input=None, timeout=None):
+            self.communicate_calls += 1
+            if timeout is not None:
+                raise subprocess.TimeoutExpired("fake", timeout)
+            return b"terminated", b""
+
+    process_holder = []
+    terminated = []
+    def create_process(command, **options):
+        process = FakeProcess(command, **options)
+        process_holder.append(process)
+        return process
+
+    monkeypatch.setattr(subprocess, "Popen", create_process)
+    monkeypatch.setattr(CommandManager, "_attach_process_job", lambda process: None)
+    monkeypatch.setattr(CommandManager, "terminate_tree", lambda process: terminated.append(process))
+    monkeypatch.setattr(CommandManager, "close_process_job", lambda process: None)
+
+    import pytest
+    with pytest.raises(subprocess.TimeoutExpired):
+        CommandManager.run(["fake"], timeout=0.01)
+
+    assert terminated == process_holder
+    assert process_holder[0].communicate_calls == 2
