@@ -124,8 +124,7 @@ class Compressor:
             return False
         changes = cls._js_patch_changes()
         return bool(changes) and all(
-            not find_spans_ignoring_whitespace(content, change.change)
-            and len(find_spans_ignoring_whitespace(content, change.to)) == 1
+            len(find_spans_ignoring_whitespace(content, change.to)) == 1
             for change in changes
         )
 
@@ -242,6 +241,8 @@ class Compressor:
 
         changed = False
         for change in changes:
+            if len(find_spans_ignoring_whitespace(content, change.to)) == 1:
+                continue
             old_matches = find_spans_ignoring_whitespace(content, change.change)
             if len(old_matches) == 1:
                 start, end = old_matches[0]
