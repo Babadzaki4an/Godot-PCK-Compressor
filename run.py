@@ -58,6 +58,7 @@ def _verify_bundled_worker() -> None:
     """Smoke-test the console worker embedded in the frozen GUI executable."""
     _trace_worker_state("verify: entered")
     os.environ.pop("GODOT_PCK_VERIFY_BUNDLED_WORKER", None)
+    Path(sys.executable).with_name("verify-worker.flag").unlink(missing_ok=True)
     from app.logic.command_manager import CommandManager
     _trace_worker_state("verify: launching command worker")
     result = CommandManager.run(
@@ -152,6 +153,7 @@ if __name__ == "__main__" and (
 elif __name__ == "__main__" and (
     (len(sys.argv) > 1 and sys.argv[1] == "--verify-bundled-worker")
     or os.environ.get("GODOT_PCK_VERIFY_BUNDLED_WORKER") == "1"
+    or (getattr(sys, "frozen", False) and Path(sys.executable).with_name("verify-worker.flag").is_file())
 ):
     _verify_bundled_worker()
 elif __name__ == "__main__":
