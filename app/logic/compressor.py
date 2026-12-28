@@ -1,26 +1,108 @@
 import os
 import shutil
+import tempfile
+from pathlib import Path
 
 from app.utils.string_operations import find_spans_ignoring_whitespace
 from app.resources import ChangeResource
 
 
 class Compressor:
+    COMPRESSION_FORMAT = None
 
     @classmethod
-    def compress(cls, folder: str, filename: str, pck_compress_level: int, wasm_compress_level: int, create_backups: bool) -> tuple[bool, str, str]:
-        """1 - success, 2 - wasm message, 3 - pck message"""
-        if create_backups and not cls._create_backup(folder, filename, [".pck", ".wasm", ".js"]):
-            return False, "", ""
-        is_js_processed = cls._change_js(folder, filename)
-        is_pck_compressed, pck_msg = cls._compress_file(folder, filename, ".pck", pck_compress_level)
-        is_wasm_compressed, wasm_msg = cls._compress_file(folder, filename, ".wasm", wasm_compress_level)
-        is_aditional_processed = cls._additional(folder, filename)
-        print([is_js_processed, is_pck_compressed, is_wasm_compressed, is_aditional_processed])
-        return all([is_js_processed, is_pck_compressed, is_wasm_compressed, is_aditional_processed]), wasm_msg, pck_msg
+    def compress(cls, folder: str, filename: str, pck_compress_level: int,
+                 wasm_compress_level: int, create_backups: bool) -> tuple[bool, str, str]:
+        """Prepare every output in a staging directory and commit as one transaction."""
+        root = Path(folder).resolve()
+        required = [root / f"{filename}{suffix}" for suffix in (".js", ".pck", ".wasm", ".html")]
+        missing = [path.name for path in required if not path.is_file()]
+        if missing:
+            message = "Required build files are missing: " + ", ".join(missing)
+            return False, message, message
+
+        with tempfile.TemporaryDirectory(prefix=".autopck-stage-", dir=root) as temp:
+            stage = Path(temp)
+            for source in required:
+                shutil.copy2(source, stage / source.name)
+
+            staged_pck = stage / f"{filename}.pck"
+            staged_wasm = stage / f"{filename}.wasm"
+            for path, label in ((staged_pck, ".pck"), (staged_wasm, ".wasm")):
+                detected = cls._detect_compression_format(path)
+                if detected and detected != cls.COMPRESSION_FORMAT:
+                    message = (
+                        f"{label} is already compressed with {detected}; "
+                        f"it cannot be recompressed as {cls.COMPRESSION_FORMAT}."
+                    )
+                    return False, message, message
+
+            if not cls._change_js(str(stage), filename):
+                message = "JavaScript patch validation failed; no build files were changed."
+                return False, message, message
+
+            pck_ok, pck_message = cls._compress_file(str(stage), filename, ".pck", pck_compress_level)
+            if not pck_ok:
+                return False, pck_message, pck_message
+            wasm_ok, wasm_message = cls._compress_file(str(stage), filename, ".wasm", wasm_compress_level)
+            if not wasm_ok:
+                return False, wasm_message, pck_message
+            if not cls._additional(str(stage), filename):
+                message = "HTML/decoder validation failed; no build files were changed."
+                return False, message, pck_message
+
+            staged_outputs = [
+                stage / f"{filename}.js",
+                stage / f"{filename}.pck",
+                stage / f"{filename}.wasm",
+                stage / f"{filename}.html",
+            ]
+            decoder_names = cls._decoder_names()
+            staged_outputs.extend(stage / name for name in decoder_names if (stage / name).is_file())
+
+            if create_backups:
+                for suffix in (".pck", ".wasm", ".js"):
+                    original = root / f"{filename}{suffix}"
+                    if cls._detect_compression_format(original) is None:
+                        shutil.copy2(original, stage / f"{filename}{suffix}.backup")
+                        staged_outputs.append(stage / f"{filename}{suffix}.backup")
+
+            try:
+                cls._commit_outputs(root, stage, staged_outputs)
+            except OSError as exc:
+                message = f"Could not commit compressed build; original files were restored: {exc}"
+                return False, message, pck_message
+
+        return True, wasm_message, pck_message
 
     @classmethod
-    def _additional(cls, folder: str, filename: str,) -> bool:
+    def _decoder_names(cls) -> list[str]:
+        return []
+
+    @classmethod
+    def _commit_outputs(cls, root: Path, stage: Path, outputs: list[Path]) -> None:
+        rollback = stage / ".rollback"
+        rollback.mkdir()
+        committed: list[tuple[Path, Path | None]] = []
+        try:
+            for staged in outputs:
+                destination = root / staged.name
+                previous = None
+                if destination.exists():
+                    previous = rollback / staged.name
+                    shutil.copy2(destination, previous)
+                committed.append((destination, previous))
+                os.replace(staged, destination)
+        except OSError:
+            for destination, previous in reversed(committed):
+                if previous is None:
+                    destination.unlink(missing_ok=True)
+                else:
+                    os.replace(previous, destination)
+            raise
+
+    @classmethod
+    def _additional(cls, folder: str, filename: str) -> bool:
         return True
 
     @classmethod
@@ -35,9 +117,9 @@ class Compressor:
     def _create_backup(cls, folder: str, filename: str, extentions: list[str]) -> bool:
         for extention in extentions:
             extention = cls._check_extention(extention)
-            full_path = f"{folder}/{filename}{extention}"
-            backup_path = full_path + ".backup"
-            if os.path.exists(backup_path):
+            full_path = Path(folder) / f"{filename}{extention}"
+            backup_path = Path(str(full_path) + ".backup")
+            if not full_path.is_file() or cls._detect_compression_format(full_path):
                 continue
             shutil.copy2(full_path, backup_path)
         return True
@@ -77,10 +159,8 @@ class Compressor:
                 changed = True
             elif len(old_matches) > 1:
                 return False
-            else:
-                # A missing source is accepted only when the target exists once.
-                if len(find_spans_ignoring_whitespace(content, change.to)) != 1:
-                    return False
+            elif len(find_spans_ignoring_whitespace(content, change.to)) != 1:
+                return False
 
         if not changed:
             return True
@@ -93,6 +173,29 @@ class Compressor:
         return True
 
     @classmethod
+    def _detect_compression_format(cls, filepath: Path) -> str | None:
+        if not filepath.is_file():
+            return None
+        with filepath.open("rb") as stream:
+            header = stream.read(4)
+            if header.startswith(b"\\x1f\\x8b"):
+                return "gzip"
+            if header == b"\\x28\\xb5\\x2f\\xfd":
+                return "zstd"
+        try:
+            import brotli
+            decoder = brotli.Decompressor()
+            with filepath.open("rb") as stream:
+                saw_data = False
+                while chunk := stream.read(1024 * 1024):
+                    saw_data = True
+                    decoder.process(chunk)
+                if saw_data and decoder.is_finished():
+                    return "brotli"
+        except (ImportError, OSError, brotli.error if "brotli" in locals() else Exception):
+            pass
+        return None
+
+    @classmethod
     def _is_compressed(cls, filepath: str) -> bool:
-        """Проверка на сжатие"""
         return False
