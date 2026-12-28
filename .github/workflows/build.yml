@@ -66,6 +66,7 @@ jobs:
           $startInfo.CreateNoWindow = $true
           $startInfo.ArgumentList.Add("--verify-bundled-worker")
           $startInfo.Environment["GODOT_PCK_VERIFY_BUNDLED_WORKER"] = "1"
+          $startInfo.Environment["GODOT_PCK_VERIFY_BUNDLED_WORKER_TRACE"] = "1"
           $probe = [System.Diagnostics.Process]::Start($startInfo)
           if (-not $probe.WaitForExit(90000)) {
             $probe.Kill($true)
