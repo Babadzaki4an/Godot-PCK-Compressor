@@ -173,3 +173,15 @@ def test_cancellable_command_timeout_terminates_process_tree(monkeypatch):
 
     assert terminated == [process]
     assert process.communicate_calls >= 1
+
+def test_scons_progress_stdout_reports_tty_and_forwards_output():
+    import io
+    from app.logic.engine_builder import _SConsProgressStdout
+
+    original = io.StringIO()
+    stream = _SConsProgressStdout(original)
+
+    assert stream.isatty() is True
+    stream.write("Compiling source.cpp")
+    stream.flush()
+    assert original.getvalue() == "Compiling source.cpp"
