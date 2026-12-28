@@ -1,3 +1,4 @@
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -199,9 +200,9 @@ class Compressor:
             return None
         with filepath.open("rb") as stream:
             header = stream.read(4)
-            if header.startswith(b"\\x1f\\x8b"):
+            if header.startswith(b"\x1f\x8b"):
                 return "gzip"
-            if header == b"\\x28\\xb5\\x2f\\xfd":
+            if header == b"\x28\xb5\x2f\xfd":
                 return "zstd"
         try:
             import brotli
