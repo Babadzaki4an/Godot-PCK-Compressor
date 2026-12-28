@@ -6,6 +6,11 @@ from .compressor import Compressor
 from app.resources import ResourceManager
 
 class BrotliCompressor(Compressor):
+    COMPRESSION_FORMAT = "brotli"
+
+    @classmethod
+    def _decoder_names(cls):
+        return [ResourceManager.get_brotli_decoder_name()]
     """Сжатие файлов Godot алгоритмом Brotli."""
 
     CHUNK_SIZE = 1024 * 1024  # 1 МБ — размер чанка для потоковой обработки
