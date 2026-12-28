@@ -244,6 +244,14 @@ document.addEventListener('DOMContentLoaded', () => {
     let compiledFileCount = 0;
     let notifiedFinishedJobId = null;
 
+    const progressLabel = () => {
+        const percent = reportedProgress !== null
+            ? `${reportedProgress}%`
+            : (compiledFileCount ? `${compiledFileCount} files` : '');
+        const line = currentBuildActivity.slice(0, 80);
+        return [percent, line].filter(Boolean).join(' · ') || t('build_status_running');
+    };
+
     const readConsoleProgress = (line) => {
         const trimmedLine = line.trim();
         if (!trimmedLine || trimmedLine.startsWith('$ ')) return;
@@ -259,9 +267,7 @@ document.addEventListener('DOMContentLoaded', () => {
             buildProgress.classList.remove('is-complete', 'is-error');
         }
         if (buildProgressText) {
-            buildProgressText.textContent = compiledFileCount
-                ? `${currentBuildActivity.slice(0, 52)} · ${compiledFileCount} files`
-                : (currentBuildActivity || t('build_status_running'));
+            buildProgressText.textContent = progressLabel();
             buildProgressText.title = trimmedLine;
         }
     };
@@ -326,9 +332,13 @@ document.addEventListener('DOMContentLoaded', () => {
             error: 'build_status_error',
             stopped: 'build_status_stopped',
         };
-        buildProgressText.textContent = state === 'running' && currentBuildActivity
-            ? (compiledFileCount ? `${currentBuildActivity.slice(0, 52)} · ${compiledFileCount} files` : currentBuildActivity)
-            : t(labels[state] || labels.idle);
+        if (state === 'success') {
+            buildProgressText.textContent = '100%';
+        } else if (state === 'running') {
+            buildProgressText.textContent = progressLabel();
+        } else {
+            buildProgressText.textContent = t(labels[state] || labels.idle);
+        }
         if (state === 'running' && currentBuildActivity) buildProgressText.title = currentBuildActivity;
         else if (state !== 'running') buildProgressText.removeAttribute('title');
     };
