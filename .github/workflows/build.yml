@@ -60,6 +60,8 @@ jobs:
         shell: pwsh
         run: |
           $exe = (Resolve-Path "output/$env:APP_NAME.exe").Path
+          $marker = Join-Path (Split-Path $exe) "verify-worker.flag"
+          Set-Content -Path $marker -Value "1"
           $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
           $startInfo.FileName = $exe
           $startInfo.UseShellExecute = $false
@@ -70,11 +72,13 @@ jobs:
           $probe = [System.Diagnostics.Process]::Start($startInfo)
           if (-not $probe.WaitForExit(90000)) {
             $probe.Kill($true)
+            Remove-Item $marker -ErrorAction SilentlyContinue
             if (Test-Path "output/worker-verification.trace") {
               Get-Content "output/worker-verification.trace"
             }
             throw "Main executable did not finish bundled-worker verification within 90 seconds."
           }
+          Remove-Item $marker -ErrorAction SilentlyContinue
           if ($probe.ExitCode -ne 0) {
             if (Test-Path "output/worker-verification.trace") {
               Get-Content "output/worker-verification.trace"
