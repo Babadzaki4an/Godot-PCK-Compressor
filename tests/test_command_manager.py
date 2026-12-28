@@ -29,6 +29,9 @@ def test_start_launches_process():
 def test_python_command_uses_headless_mode_when_frozen(monkeypatch):
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.delenv("GODOT_PCK_COMMAND_WORKER", raising=False)
+    assert CommandManager.python_command("-m", "pip") == [
+        sys.executable, "--command-worker", "-m", "pip"
+    ]
     monkeypatch.setenv("GODOT_PCK_COMMAND_WORKER", "1")
     assert CommandManager.python_command("-m", "pip") == [
         sys.executable, "--command-worker", "-m", "pip"
