@@ -1,4 +1,5 @@
 # Compression routes run blocking file operations in Starlette's worker pool.
+import os
 import threading
 from pathlib import Path
 
@@ -18,7 +19,7 @@ class CompressRouter(BaseRouter):
 
     @classmethod
     def _folder_lock(cls, folder: str) -> threading.Lock:
-        key = str(Path(folder).expanduser().resolve())
+        key = os.path.normcase(str(Path(folder).expanduser().resolve()))
         with cls._folder_locks_guard:
             return cls._folder_locks.setdefault(key, threading.Lock())
 
