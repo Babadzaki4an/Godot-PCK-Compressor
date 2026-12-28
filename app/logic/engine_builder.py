@@ -137,6 +137,7 @@ class BuildJob:
         self.command = []
         self.logs = deque(maxlen=5000)
         self.log_offset = 0
+        self.progress = None
         self.process = None
         self.stop_requested = threading.Event()
         self.lock = threading.Lock()
@@ -151,6 +152,10 @@ class BuildJob:
 
     def append_log(self, line: str):
         clean_line = line.rstrip("\r\n")
+        progress_match = re.match(r"^\[\s*(\d{1,3})%\]\s*(.*)$", clean_line)
+        if progress_match:
+            self.progress = max(0, min(100, int(progress_match.group(1))))
+            clean_line = progress_match.group(2).strip()
         if not clean_line.strip():
             return
         with self.lock:
@@ -164,6 +169,7 @@ class BuildJob:
             return {
                 "ok": True, "id": self.id, "status": self.status,
                 "return_code": self.return_code, "error": self.error,
+                "progress": self.progress,
                 "logs": list(self.logs)[start:], "next_offset": self.log_offset,
                 "output_dir": str(self.output_dir), "command": self.command,
             }
