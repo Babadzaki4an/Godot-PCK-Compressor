@@ -60,7 +60,7 @@ def test_preview_rejects_symlink_escape_when_supported(tmp_path):
         import pytest
         pytest.skip("Directory symlinks are unavailable on this runner")
 
-    router = PreviewRouter()
+    router = PreviewRouter(prefix="/preview")
     start = route_endpoint(router, "/preview/start")
     serve = route_endpoint(router, "/preview/serve/{token}/{file_path:path}")
     redirect = asyncio.run(start(path=str(root / "index.html")))
