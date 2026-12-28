@@ -1,9 +1,6 @@
 name: Build exe
 
 on:
-  push:
-    branches:
-      - work/command-launcher-2026-12-23
   workflow_dispatch:
 
 env:
