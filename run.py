@@ -80,11 +80,16 @@ def _prepare_worker_console():
     window = user32.GetConsoleWindow()
     if window:
         user32.ShowWindow(window, 0)
+    invalid = ctypes.c_void_p(-1).value
     for name, std_id in (("stdin", -10), ("stdout", -11), ("stderr", -12)):
         handle = handles[name]
-        if handle and handle != ctypes.c_void_p(-1).value:
+        if handle and handle != invalid:
             if not kernel32.SetStdHandle(ctypes.c_ulong(std_id).value, handle):
                 raise ctypes.WinError(ctypes.get_last_error())
+        else:
+            # When the parent did not redirect a stream, retain the hidden
+            # console handle created by AllocConsole as a usable fallback.
+            handles[name] = kernel32.GetStdHandle(ctypes.c_ulong(std_id).value)
     return handles
 
 
