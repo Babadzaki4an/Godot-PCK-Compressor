@@ -7,8 +7,8 @@ import sys
 from pathlib import Path
 
 
-def _attach_worker_streams() -> None:
-    """Reconnect standard streams to handles inherited from the parent process."""
+def _attach_worker_streams(handles=None) -> None:
+    """Reconnect Python streams to the parent's redirected standard handles."""
     if os.name != "nt":
         return
     import ctypes
@@ -17,11 +17,12 @@ def _attach_worker_streams() -> None:
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.GetStdHandle.argtypes = [ctypes.c_ulong]
     kernel32.GetStdHandle.restype = ctypes.c_void_p
-    handles = {
-        "stdin": kernel32.GetStdHandle(ctypes.c_ulong(-10).value),
-        "stdout": kernel32.GetStdHandle(ctypes.c_ulong(-11).value),
-        "stderr": kernel32.GetStdHandle(ctypes.c_ulong(-12).value),
-    }
+    if handles is None:
+        handles = {
+            "stdin": kernel32.GetStdHandle(ctypes.c_ulong(-10).value),
+            "stdout": kernel32.GetStdHandle(ctypes.c_ulong(-11).value),
+            "stderr": kernel32.GetStdHandle(ctypes.c_ulong(-12).value),
+        }
     invalid = ctypes.c_void_p(-1).value
 
     def attach(name: str, mode: str) -> None:
@@ -54,9 +55,43 @@ def _verify_bundled_worker() -> None:
         raise SystemExit("Bundled command worker verification failed: " + output[-2000:])
 
 
+def _prepare_worker_console():
+    """Allocate and immediately hide a console while preserving parent pipes."""
+    if os.name != "nt":
+        return None
+    import ctypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.GetStdHandle.argtypes = [ctypes.c_ulong]
+    kernel32.GetStdHandle.restype = ctypes.c_void_p
+    kernel32.SetStdHandle.argtypes = [ctypes.c_ulong, ctypes.c_void_p]
+    handles = {
+        "stdin": kernel32.GetStdHandle(ctypes.c_ulong(-10).value),
+        "stdout": kernel32.GetStdHandle(ctypes.c_ulong(-11).value),
+        "stderr": kernel32.GetStdHandle(ctypes.c_ulong(-12).value),
+    }
+    if not kernel32.AllocConsole():
+        error = ctypes.get_last_error()
+        # ERROR_ACCESS_DENIED means a console is already attached.
+        if error != 5:
+            raise OSError(error, "AllocConsole failed")
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.GetConsoleWindow.restype = ctypes.c_void_p
+    window = user32.GetConsoleWindow()
+    if window:
+        user32.ShowWindow(window, 0)
+    for name, std_id in (("stdin", -10), ("stdout", -11), ("stderr", -12)):
+        handle = handles[name]
+        if handle and handle != ctypes.c_void_p(-1).value:
+            if not kernel32.SetStdHandle(ctypes.c_ulong(std_id).value, handle):
+                raise ctypes.WinError(ctypes.get_last_error())
+    return handles
+
+
 def _run_command_worker() -> None:
     """Execute a Python -c or -m command without starting the GUI."""
-    _attach_worker_streams()
+    inherited_handles = _prepare_worker_console()
+    _attach_worker_streams(inherited_handles)
     os.environ["GODOT_PCK_COMMAND_WORKER"] = "1"
     args = sys.argv[2:]
     if not args:
