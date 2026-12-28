@@ -93,8 +93,40 @@ class CommandManager:
 
     @classmethod
     def run(cls, command, **options):
+        """Run a command while retaining Job Object ownership of its descendants."""
         command, options = cls._prepare_command(command, options)
-        return subprocess.run(command, **options)
+        timeout = options.pop("timeout", None)
+        check = options.pop("check", False)
+        capture_output = options.pop("capture_output", False)
+        input_data = options.pop("input", None)
+
+        if capture_output:
+            if options.get("stdout") is not None or options.get("stderr") is not None:
+                raise ValueError("stdout and stderr arguments may not be used with capture_output")
+            options["stdout"] = subprocess.PIPE
+            options["stderr"] = subprocess.PIPE
+        if input_data is not None:
+            if options.get("stdin") is not None:
+                raise ValueError("stdin and input arguments may not both be used")
+            options["stdin"] = subprocess.PIPE
+
+        process = subprocess.Popen(command, **options)
+        cls._attach_process_job(process)
+        try:
+            try:
+                stdout, stderr = process.communicate(input=input_data, timeout=timeout)
+            except subprocess.TimeoutExpired:
+                cls.terminate_tree(process)
+                stdout, stderr = process.communicate()
+                raise subprocess.TimeoutExpired(command, timeout, output=stdout, stderr=stderr)
+            result = subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+            if check and result.returncode:
+                raise subprocess.CalledProcessError(
+                    result.returncode, command, output=stdout, stderr=stderr
+                )
+            return result
+        finally:
+            cls.close_process_job(process)
 
     @classmethod
     def start(cls, command, **options):
