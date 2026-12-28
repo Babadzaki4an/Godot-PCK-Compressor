@@ -60,7 +60,11 @@ jobs:
         shell: pwsh
         run: |
           $exe = (Resolve-Path "output/$env:APP_NAME.exe").Path
-          $probe = Start-Process -FilePath $exe -ArgumentList "--verify-bundled-worker" -Wait -PassThru
+          $probe = Start-Process -FilePath $exe -ArgumentList "--verify-bundled-worker" -PassThru
+          if (-not $probe.WaitForExit(90000)) {
+            & taskkill.exe /PID $probe.Id /T /F | Out-Null
+            throw "Main executable did not finish bundled-worker verification within 90 seconds."
+          }
           if ($probe.ExitCode -ne 0) {
             throw "Main executable failed to launch its bundled console worker (exit $($probe.ExitCode))."
           }
