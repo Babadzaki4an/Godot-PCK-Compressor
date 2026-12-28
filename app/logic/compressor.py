@@ -63,9 +63,13 @@ class Compressor:
             if create_backups:
                 for suffix in (".pck", ".wasm", ".js"):
                     original = root / f"{filename}{suffix}"
-                    if cls._detect_compression_format(original) is None:
-                        shutil.copy2(original, stage / f"{filename}{suffix}.backup")
-                        staged_outputs.append(stage / f"{filename}{suffix}.backup")
+                    backup = root / f"{filename}{suffix}.backup"
+                    if cls._detect_compression_format(original) is not None:
+                        continue
+                    if suffix == ".js" and backup.exists() and cls._is_js_patched(original):
+                        continue
+                    shutil.copy2(original, stage / f"{filename}{suffix}.backup")
+                    staged_outputs.append(stage / f"{filename}{suffix}.backup")
 
             try:
                 cls._commit_outputs(root, stage, staged_outputs)
@@ -78,6 +82,23 @@ class Compressor:
     @classmethod
     def _decoder_names(cls) -> list[str]:
         return []
+
+    @classmethod
+    def _js_patch_changes(cls) -> list[ChangeResource]:
+        return []
+
+    @classmethod
+    def _is_js_patched(cls, filepath: Path) -> bool:
+        try:
+            content = filepath.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            return False
+        changes = cls._js_patch_changes()
+        return bool(changes) and all(
+            not find_spans_ignoring_whitespace(content, change.change)
+            and len(find_spans_ignoring_whitespace(content, change.to)) == 1
+            for change in changes
+        )
 
     @classmethod
     def _commit_outputs(cls, root: Path, stage: Path, outputs: list[Path]) -> None:
