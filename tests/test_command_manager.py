@@ -28,12 +28,7 @@ def test_start_launches_process():
 
 def test_python_command_uses_headless_mode_when_frozen(monkeypatch):
     monkeypatch.setattr(sys, "frozen", True, raising=False)
-    monkeypatch.setattr(sys, "_MEIPASS", "/bundle", raising=False)
     monkeypatch.delenv("GODOT_PCK_COMMAND_WORKER", raising=False)
-    monkeypatch.setattr("app.logic.command_manager.IS_WINDOWS", False)
-    assert CommandManager.python_command("-m", "pip") == [
-        os.path.join("/bundle", "Godot-PCK-Worker"), "--command-worker", "-m", "pip"
-    ]
     monkeypatch.setenv("GODOT_PCK_COMMAND_WORKER", "1")
     assert CommandManager.python_command("-m", "pip") == [
         sys.executable, "--command-worker", "-m", "pip"
@@ -66,20 +61,18 @@ def test_windows_commands_hide_console(monkeypatch):
     assert worker_options["creationflags"] & 0x08000000
     assert not worker_options["creationflags"] & 0x10
 
-def test_scons_stdlib_dependencies_are_bundled():
+def test_single_executable_bundles_scons_stdlib_dependencies():
     from pathlib import Path
 
     workflow = Path(".github/workflows/build.yml").read_text(encoding="utf-8")
     assert "--hidden-import cmd" in workflow
     assert "--hidden-import optparse" in workflow
-    worker_step = workflow.split("Build console worker", 1)[1].split("Build executable", 1)[0]
-    executable_step = workflow.split("Build executable", 1)[1].split("Verify bundled worker", 1)[0]
-    assert "--add-binary" not in worker_step
-    assert "--add-binary" in executable_step
+    assert "Build console worker" not in workflow
+    assert "--add-binary" not in workflow
     assert "--verify-bundled-worker" in workflow
 
 
-def test_frozen_worker_processes_reset_pyinstaller_environment(monkeypatch):
+def test_frozen_worker_does_not_reset_pyinstaller_environment(monkeypatch):
     from types import SimpleNamespace
     from app.logic import command_manager
 
@@ -93,4 +86,4 @@ def test_frozen_worker_processes_reset_pyinstaller_environment(monkeypatch):
 
     monkeypatch.setattr(command_manager.subprocess, "run", fake_run)
     CommandManager.run([sys.executable, "--command-worker", "-c", "pass"])
-    assert captured["env"]["PYINSTALLER_RESET_ENVIRONMENT"] == "1"
+    assert "PYINSTALLER_RESET_ENVIRONMENT" not in captured.get("env", {})
