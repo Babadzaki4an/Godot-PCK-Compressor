@@ -45,6 +45,7 @@ def _attach_worker_streams(handles=None) -> None:
 
 def _verify_bundled_worker() -> None:
     """Smoke-test the console worker embedded in the frozen GUI executable."""
+    os.environ.pop("GODOT_PCK_VERIFY_BUNDLED_WORKER", None)
     from app.logic.command_manager import CommandManager
     result = CommandManager.run(
         CommandManager.python_command("-c", "print('bundled-worker-ok')"),
@@ -120,7 +121,10 @@ def _run_command_worker() -> None:
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "--command-worker":
     _run_command_worker()
-elif __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "--verify-bundled-worker":
+elif __name__ == "__main__" and (
+    (len(sys.argv) > 1 and sys.argv[1] == "--verify-bundled-worker")
+    or os.environ.get("GODOT_PCK_VERIFY_BUNDLED_WORKER") == "1"
+):
     _verify_bundled_worker()
 elif __name__ == "__main__":
     import threading
