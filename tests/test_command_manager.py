@@ -131,3 +131,14 @@ def test_run_timeout_terminates_process_tree(monkeypatch):
 
     assert terminated == process_holder
     assert process_holder[0].communicate_calls == 2
+
+def test_frozen_self_relaunch_marks_command_worker(monkeypatch):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.delenv("GODOT_PCK_COMMAND_WORKER", raising=False)
+
+    command = [sys.executable, "--command-worker", "-c", "print('worker')"]
+    prepared, options = CommandManager._prepare_command(command, {})
+
+    assert prepared == command
+    assert options["env"]["GODOT_PCK_COMMAND_WORKER"] == "1"
+    assert "PYINSTALLER_RESET_ENVIRONMENT" not in options["env"]
