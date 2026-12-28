@@ -7,6 +7,17 @@ import sys
 from pathlib import Path
 
 
+def _trace_worker_state(message: str) -> None:
+    if os.environ.get("GODOT_PCK_VERIFY_BUNDLED_WORKER") != "1" and os.environ.get("GODOT_PCK_COMMAND_WORKER") != "1":
+        return
+    try:
+        trace = Path(sys.executable).with_name("worker-verification.trace")
+        with trace.open("a", encoding="utf-8") as stream:
+            stream.write(message + "\\n")
+    except OSError:
+        pass
+
+
 def _attach_worker_streams(handles=None) -> None:
     """Reconnect Python streams to the parent's redirected standard handles."""
     if os.name != "nt":
@@ -45,19 +56,23 @@ def _attach_worker_streams(handles=None) -> None:
 
 def _verify_bundled_worker() -> None:
     """Smoke-test the console worker embedded in the frozen GUI executable."""
+    _trace_worker_state("verify: entered")
     os.environ.pop("GODOT_PCK_VERIFY_BUNDLED_WORKER", None)
     from app.logic.command_manager import CommandManager
+    _trace_worker_state("verify: launching command worker")
     result = CommandManager.run(
         CommandManager.python_command("-c", "print('bundled-worker-ok')"),
         capture_output=True, text=False, timeout=30,
     )
     output = (result.stdout or b"").decode("utf-8", errors="replace")
+    _trace_worker_state(f"verify: worker returned {result.returncode}; output={output!r}")
     if result.returncode != 0 or "bundled-worker-ok" not in output:
         raise SystemExit("Bundled command worker verification failed: " + output[-2000:])
 
 
 def _prepare_worker_console():
     """Allocate and immediately hide a console while preserving parent pipes."""
+    _trace_worker_state("worker: preparing console")
     if os.name != "nt":
         return None
     import ctypes
@@ -96,14 +111,18 @@ def _prepare_worker_console():
 
 def _run_command_worker() -> None:
     """Execute a Python -c or -m command without starting the GUI."""
+    _trace_worker_state(f"worker: entered argv={sys.argv!r}")
     inherited_handles = _prepare_worker_console()
+    _trace_worker_state("worker: console prepared")
     _attach_worker_streams(inherited_handles)
+    _trace_worker_state("worker: streams attached")
     os.environ["GODOT_PCK_COMMAND_WORKER"] = "1"
     try:
         marker_index = sys.argv.index("--command-worker", 1)
     except ValueError:
         marker_index = 0
     args = sys.argv[marker_index + 1:]
+    _trace_worker_state(f"worker: args={args!r}")
     if not args:
         raise SystemExit("Missing Python worker command")
     if args[0] == "-c":
@@ -113,6 +132,7 @@ def _run_command_worker() -> None:
         sys.argv = ["-c", *script_args]
         namespace = {"__name__": "__main__", "__file__": "<string>"}
         exec(compile(code, "<string>", "exec"), namespace)
+        _trace_worker_state("worker: code finished")
     elif args[0] == "-m":
         if len(args) < 2:
             raise SystemExit("Missing module name")
@@ -123,6 +143,7 @@ def _run_command_worker() -> None:
         raise SystemExit("Unsupported worker command: " + args[0])
 
 
+_trace_worker_state(f"entry: argv={sys.argv!r}; verify={os.environ.get('GODOT_PCK_VERIFY_BUNDLED_WORKER')!r}; worker={os.environ.get('GODOT_PCK_COMMAND_WORKER')!r}")
 if __name__ == "__main__" and (
     (len(sys.argv) > 1 and sys.argv[1] == "--command-worker")
     or os.environ.get("GODOT_PCK_COMMAND_WORKER") == "1"
