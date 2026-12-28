@@ -2,6 +2,7 @@
 import os
 import uuid
 import mimetypes
+from pathlib import Path
 from fastapi import Query
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, HTMLResponse
 from .router_base import BaseRouter
@@ -51,21 +52,21 @@ class PreviewRouter(BaseRouter):
     def register_routes(self):
         @self.get("/start")
         async def start(path: str = Query(...)):
-            path = os.path.normpath(path)
-            folder = os.path.dirname(path)
-            name = os.path.basename(path)
-            if not folder or not os.path.isdir(folder):
+            selected = Path(path).expanduser().resolve()
+            folder = selected.parent
+            name = selected.name
+            if not folder.is_dir():
                 return JSONResponse(
                     {"success": False, "error": "api_folder_not_exist"}, status_code=400
                 )
-            if not os.path.isfile(os.path.join(folder, name)):
+            if not selected.is_file():
                 return JSONResponse(
                     {"success": False, "error": "api_path_not_exist"}, status_code=404
                 )
             token = uuid.uuid4().hex
             if len(self._sessions) >= self.MAX_SESSIONS:
                 self._sessions.pop(next(iter(self._sessions)))
-            self._sessions[token] = folder
+            self._sessions[token] = str(folder)
             return RedirectResponse(f"/preview/serve/{token}/{name}")
 
         @self.get("/serve/{token}/{file_path:path}")
@@ -75,16 +76,16 @@ class PreviewRouter(BaseRouter):
                 return JSONResponse(
                     {"success": False, "error": "preview_no_folder"}, status_code=404
                 )
-            full = os.path.normpath(os.path.join(folder, file_path))
-            # Защита от выхода за пределы папки билда
-            if not full.startswith(os.path.normpath(folder)):
+            root = Path(folder).resolve()
+            full = (root / file_path).resolve()
+            if not full.is_relative_to(root):
                 return JSONResponse(
                     {"success": False, "error": "api_path_not_exist"}, status_code=400
                 )
-            if not os.path.isfile(full):
+            if not full.is_file():
                 return JSONResponse(
                     {"success": False, "error": "api_path_not_exist"}, status_code=404
                 )
             if os.path.splitext(full)[1].lower() in ('.html', '.htm'):
-                return self._html_response(full)
-            return FileResponse(full, media_type=self._mime(full))
+                return self._html_response(str(full))
+            return FileResponse(str(full), media_type=self._mime(str(full)))
