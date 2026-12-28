@@ -7,6 +7,11 @@ from .compressor import Compressor
 from app.resources import ResourceManager
 
 class GzipCompressor(Compressor):
+    COMPRESSION_FORMAT = "gzip"
+
+    @classmethod
+    def _decoder_names(cls):
+        return [ResourceManager.get_pako_name()]
     @classmethod
     def _change_js(cls, folder: str, filename: str) -> bool:
         changes = ResourceManager.get_gzip_js_changes()
