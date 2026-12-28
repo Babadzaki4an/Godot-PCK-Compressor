@@ -99,7 +99,11 @@ def _run_command_worker() -> None:
     inherited_handles = _prepare_worker_console()
     _attach_worker_streams(inherited_handles)
     os.environ["GODOT_PCK_COMMAND_WORKER"] = "1"
-    args = sys.argv[2:]
+    try:
+        marker_index = sys.argv.index("--command-worker", 1)
+    except ValueError:
+        marker_index = 0
+    args = sys.argv[marker_index + 1:]
     if not args:
         raise SystemExit("Missing Python worker command")
     if args[0] == "-c":
@@ -119,7 +123,10 @@ def _run_command_worker() -> None:
         raise SystemExit("Unsupported worker command: " + args[0])
 
 
-if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "--command-worker":
+if __name__ == "__main__" and (
+    (len(sys.argv) > 1 and sys.argv[1] == "--command-worker")
+    or os.environ.get("GODOT_PCK_COMMAND_WORKER") == "1"
+):
     _run_command_worker()
 elif __name__ == "__main__" and (
     (len(sys.argv) > 1 and sys.argv[1] == "--verify-bundled-worker")
