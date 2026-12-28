@@ -5,8 +5,10 @@ from app.logic.tool_installer import InstallJob
 
 def test_git_keeps_stdout_and_stderr_separate(monkeypatch, tmp_path):
     captured = {}
+    stdout_data = b" M tracked-file.txt\n"
+    stderr_data = b"git warning\n"
     process = SimpleNamespace(
-        communicate=lambda timeout: (b" M tracked-file.txt\n", b"git warning\n"),
+        communicate=lambda timeout: (stdout_data, stderr_data),
         returncode=0,
         poll=lambda: 0,
         wait=lambda: 0,
@@ -21,8 +23,10 @@ def test_git_keeps_stdout_and_stderr_separate(monkeypatch, tmp_path):
     job = InstallJob("godot", tmp_path)
     stdout, stderr = job._git("-C", str(tmp_path), "status", "--porcelain")
 
-    assert stdout == "M tracked-file.txt"
-    assert stderr == "git warning"
+    assert stdout == stdout_data.decode().strip()
+    assert stderr == stderr_data.decode().strip()
+    assert "\\n" not in stdout
+    assert "\\n" not in stderr
     assert captured["stdout"] is not None
     assert captured["stderr"] is not None
     assert captured["stderr"] != -2
