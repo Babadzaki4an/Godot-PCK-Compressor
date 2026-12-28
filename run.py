@@ -87,26 +87,39 @@ def _prepare_worker_console():
         "stdout": kernel32.GetStdHandle(ctypes.c_ulong(-11).value),
         "stderr": kernel32.GetStdHandle(ctypes.c_ulong(-12).value),
     }
-    if not kernel32.AllocConsole():
-        error = ctypes.get_last_error()
-        # ERROR_ACCESS_DENIED means a console is already attached.
-        if error != 5:
-            raise OSError(error, "AllocConsole failed")
-    user32 = ctypes.WinDLL("user32", use_last_error=True)
-    user32.GetConsoleWindow.restype = ctypes.c_void_p
-    window = user32.GetConsoleWindow()
-    if window:
-        user32.ShowWindow(window, 0)
     invalid = ctypes.c_void_p(-1).value
-    for name, std_id in (("stdin", -10), ("stdout", -11), ("stderr", -12)):
-        handle = handles[name]
-        if handle and handle != invalid:
-            if not kernel32.SetStdHandle(ctypes.c_ulong(std_id).value, handle):
-                raise ctypes.WinError(ctypes.get_last_error())
-        else:
-            # When the parent did not redirect a stream, retain the hidden
-            # console handle created by AllocConsole as a usable fallback.
-            handles[name] = kernel32.GetStdHandle(ctypes.c_ulong(std_id).value)
+
+    def valid(handle):
+        return bool(handle) and handle != invalid
+
+    # A worker launched with redirected stdout/stderr already has usable
+    # parent pipes. Do not allocate a console in that case: the pipe handles
+    # are the intended output channel and no console window can be shown.
+    allocate_console = not (valid(handles["stdout"]) and valid(handles["stderr"]))
+    if allocate_console:
+        if not kernel32.AllocConsole():
+            error = ctypes.get_last_error()
+            # ERROR_ACCESS_DENIED means a console is already attached.
+            if error != 5:
+                raise OSError(error, "AllocConsole failed")
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.GetConsoleWindow.argtypes = []
+        user32.GetConsoleWindow.restype = ctypes.c_void_p
+        user32.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        user32.ShowWindow.restype = ctypes.c_bool
+        window = user32.GetConsoleWindow()
+        if window:
+            user32.ShowWindow(window, 0)
+
+        for name, std_id in (("stdin", -10), ("stdout", -11), ("stderr", -12)):
+            handle = handles[name]
+            if valid(handle):
+                if not kernel32.SetStdHandle(ctypes.c_ulong(std_id).value, handle):
+                    raise ctypes.WinError(ctypes.get_last_error())
+            else:
+                # When the parent did not redirect a stream, retain the hidden
+                # console handle created by AllocConsole as a usable fallback.
+                handles[name] = kernel32.GetStdHandle(ctypes.c_ulong(std_id).value)
     return handles
 
 
