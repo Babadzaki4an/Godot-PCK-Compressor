@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def _trace_worker_state(message: str) -> None:
-    if os.environ.get("GODOT_PCK_VERIFY_BUNDLED_WORKER") != "1" and os.environ.get("GODOT_PCK_COMMAND_WORKER") != "1":
+    if os.environ.get("GODOT_PCK_VERIFY_BUNDLED_WORKER_TRACE") != "1":
         return
     try:
         trace = Path(sys.executable).with_name("worker-verification.trace")
