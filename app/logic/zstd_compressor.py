@@ -9,6 +9,11 @@ from app.resources import ResourceManager
 
 
 class ZstdCompressor(Compressor):
+    COMPRESSION_FORMAT = "zstd"
+
+    @classmethod
+    def _decoder_names(cls):
+        return [ResourceManager.get_zstd_decoder_name()]
     """Сжатие файлов Godot алгоритмом ZStandard."""
 
     # Магические байты ZStandard (стандартный magic number):
