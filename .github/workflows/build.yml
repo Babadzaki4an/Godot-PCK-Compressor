@@ -60,7 +60,9 @@ jobs:
         shell: pwsh
         run: |
           $exe = (Resolve-Path "output/$env:APP_NAME.exe").Path
+          $env:GODOT_PCK_VERIFY_BUNDLED_WORKER = "1"
           $probe = Start-Process -FilePath $exe -ArgumentList "--verify-bundled-worker" -PassThru
+          Remove-Item Env:GODOT_PCK_VERIFY_BUNDLED_WORKER
           if (-not $probe.WaitForExit(90000)) {
             & taskkill.exe /PID $probe.Id /T /F | Out-Null
             throw "Main executable did not finish bundled-worker verification within 90 seconds."
