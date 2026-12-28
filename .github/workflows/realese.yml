@@ -1,0 +1,120 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Ветка для сборки"
+        required: true
+        default: web
+      tag:
+        description: "Тег релиза, например v1.2.0"
+        required: true
+      title:
+        description: "Название релиза"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  APP_NAME: Godot-PCK-Compressor
+
+jobs:
+  release:
+    name: Windows release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.branch }}
+
+      - name: Check tag is free
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          git ls-remote --exit-code --tags origin "refs/tags/$env:TAG" | Out-Null
+          if ($LASTEXITCODE -eq 0) { throw "Tag $env:TAG already exists." }
+          if ($LASTEXITCODE -ne 2) { throw "Cannot check tags." }
+          exit 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller pytest
+
+      - name: Run tests
+        run: |
+          python -m pytest -q
+
+      - name: Build executable
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed `
+            --name "$env:APP_NAME" `
+            --icon app/static/icons/favicon.ico `
+            --distpath output `
+            --workpath build/pyinstaller `
+            --hidden-import webview.platforms.winforms `
+            --hidden-import optparse `
+            --hidden-import cmd `
+            --hidden-import uvicorn.logging `
+            --hidden-import uvicorn.loops.auto `
+            --hidden-import uvicorn.protocols.http.auto `
+            --hidden-import uvicorn.protocols.websockets.auto `
+            --hidden-import uvicorn.lifespan.on `
+            --add-data "app/templates;app/templates" `
+            --add-data "app/static;app/static" `
+            --add-data "app/locales;app/locales" `
+            --add-data "app/resources/files;app/resources/files" `
+            run.py
+
+      - name: Verify bundled worker
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "output/$env:APP_NAME.exe").Path
+          $marker = Join-Path (Split-Path $exe) "verify-worker.flag"
+          Set-Content -Path $marker -Value "1"
+          $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
+          $startInfo.FileName = $exe
+          $startInfo.UseShellExecute = $false
+          $startInfo.CreateNoWindow = $true
+          $startInfo.ArgumentList.Add("--verify-bundled-worker")
+          $startInfo.Environment["GODOT_PCK_VERIFY_BUNDLED_WORKER"] = "1"
+          $probe = [System.Diagnostics.Process]::Start($startInfo)
+          if (-not $probe.WaitForExit(90000)) {
+            $probe.Kill($true)
+            Remove-Item $marker -ErrorAction SilentlyContinue
+            if (Test-Path "output/worker-verification.trace") {
+              Get-Content "output/worker-verification.trace"
+            }
+            throw "Main executable did not finish bundled-worker verification within 90 seconds."
+          }
+          Remove-Item $marker -ErrorAction SilentlyContinue
+          if ($probe.ExitCode -ne 0) {
+            if (Test-Path "output/worker-verification.trace") {
+              Get-Content "output/worker-verification.trace"
+            }
+            throw "Main executable failed to launch its bundled console worker (exit $($probe.ExitCode))."
+          }
+          Remove-Item "output/worker-verification.trace" -ErrorAction SilentlyContinue
+
+      - name: Create release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          $zip = "output/$env:APP_NAME-$($env:TAG -replace '[\\/]', '-').zip"
+          Compress-Archive -Path "output/$env:APP_NAME.exe" -DestinationPath $zip -Force
+          gh release create "$env:TAG" $zip --title "$env:TITLE" --target (git rev-parse HEAD) --generate-notes
