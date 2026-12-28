@@ -48,7 +48,7 @@ def test_html_validation_failure_does_not_change_any_build_file(tmp_path):
 
 
 def test_other_compression_algorithm_is_rejected_before_patching(tmp_path):
-    make_build(tmp_path, pck=b"\\x28\\xb5\\x2f\\xfd" + b"zstd-data")
+    make_build(tmp_path, pck=b"\x28\xb5\x2f\xfd" + b"zstd-data")
     before_js = (tmp_path / "game.js").read_bytes()
 
     result = GzipOnlyCompressor.compress(str(tmp_path), "game", 9, 9, False)
@@ -67,7 +67,7 @@ def test_backups_refresh_for_new_export_but_keep_uncompressed_original(tmp_path)
     assert Compressor._create_backup(str(tmp_path), "game", [".pck"])
     assert backup.read_bytes() == b"first export"
 
-    original.write_bytes(b"\\x1f\\x8b" + b"compressed")
+    original.write_bytes(b"\x1f\x8b" + b"compressed")
     assert Compressor._create_backup(str(tmp_path), "game", [".pck"])
     assert backup.read_bytes() == b"first export"
 
