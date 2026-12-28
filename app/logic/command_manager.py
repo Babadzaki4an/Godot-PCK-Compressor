@@ -62,19 +62,35 @@ class CommandManager:
     def terminate_tree(process: subprocess.Popen) -> None:
         handle = getattr(process, "_command_job_handle", None)
         kernel32 = getattr(process, "_command_job_kernel32", None)
+        if IS_WINDOWS:
+            # PyInstaller's one-file bootloader can create an internal child
+            # process that may not remain in the assigned Job Object. Kill the
+            # full Windows process tree before falling back to the Job Object.
+            try:
+                subprocess.run(
+                    ["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=5,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+            if handle and kernel32:
+                kernel32.TerminateJobObject(handle, 1)
+            elif process.poll() is None:
+                process.terminate()
+            return
         if handle and kernel32:
             kernel32.TerminateJobObject(handle, 1)
             return
         if process.poll() is not None:
             return
-        if IS_WINDOWS:
+        import signal
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except (OSError, ProcessLookupError):
             process.terminate()
-        else:
-            import signal
-            try:
-                os.killpg(process.pid, signal.SIGTERM)
-            except (OSError, ProcessLookupError):
-                process.terminate()
 
     @staticmethod
     def close_process_job(process: subprocess.Popen | None) -> None:
