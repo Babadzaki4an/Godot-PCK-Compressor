@@ -40,15 +40,16 @@ class Compressor:
                 message = "JavaScript patch validation failed; no build files were changed."
                 return False, message, message
 
+            if not cls._additional(str(stage), filename):
+                message = "HTML/decoder validation failed; no build files were changed."
+                return False, message, message
+
             pck_ok, pck_message = cls._compress_file(str(stage), filename, ".pck", pck_compress_level)
             if not pck_ok:
                 return False, pck_message, pck_message
             wasm_ok, wasm_message = cls._compress_file(str(stage), filename, ".wasm", wasm_compress_level)
             if not wasm_ok:
                 return False, wasm_message, pck_message
-            if not cls._additional(str(stage), filename):
-                message = "HTML/decoder validation failed; no build files were changed."
-                return False, message, pck_message
 
             staged_outputs = [
                 stage / f"{filename}.js",
