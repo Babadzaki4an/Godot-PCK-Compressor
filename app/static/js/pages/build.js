@@ -241,6 +241,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let outputDir = '';
     let detectedProgress = null;
     let currentBuildActivity = '';
+    let compiledFileCount = 0;
     let notifiedFinishedJobId = null;
 
     const readConsoleProgress = (line) => {
@@ -250,6 +251,10 @@ document.addEventListener('DOMContentLoaded', () => {
         // SCons/compiler output is task-oriented, not percentage-oriented.
         // Never mistake percentages in compiler diagnostics for build completion.
         currentBuildActivity = trimmedLine.slice(0, 160);
+        if (/\b(?:Compiling|compile|CXX|CC)\b/i.test(trimmedLine)
+            && /\.(?:c|cc|cpp|cxx|m|mm)\b/i.test(trimmedLine)) {
+            compiledFileCount += 1;
+        }
         // Godot/SCons prints progress as "[ 42%]" at the beginning of output lines.
         const percentMatch = trimmedLine.match(/\[\s*(\d{1,3})%\]/);
         if (percentMatch) {
@@ -271,7 +276,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 buildProgressFill.style.width = `${detectedProgress.percent}%`;
                 buildProgressText.textContent = `${detectedProgress.percent}%`;
             } else {
-                buildProgressText.textContent = t('build_status_running');
+                buildProgressText.textContent = compiledFileCount
+                    ? `${currentBuildActivity.slice(0, 52)} · ${compiledFileCount} files`
+                    : (currentBuildActivity || t('build_status_running'));
             }
             buildProgressText.title = trimmedLine;
         }
@@ -337,7 +344,11 @@ document.addEventListener('DOMContentLoaded', () => {
             error: 'build_status_error',
             stopped: 'build_status_stopped',
         };
-        buildProgressText.textContent = state === 'success' ? '100%' : (detectedProgress && state === 'running' ? `${detectedProgress.percent}%` : t(labels[state] || labels.idle));
+        buildProgressText.textContent = state === 'success' ? '100%' : (detectedProgress && state === 'running'
+            ? `${detectedProgress.percent}%`
+            : (state === 'running' && currentBuildActivity
+                ? (compiledFileCount ? `${currentBuildActivity.slice(0, 52)} · ${compiledFileCount} files` : currentBuildActivity)
+                : t(labels[state] || labels.idle)));
         if (state === 'running' && currentBuildActivity) buildProgressText.title = currentBuildActivity;
         else if (state !== 'running') buildProgressText.removeAttribute('title');
     };
@@ -414,6 +425,8 @@ document.addEventListener('DOMContentLoaded', () => {
         logOffset = 0;
         detectedProgress = null;
         currentBuildActivity = '';
+        compiledFileCount = 0;
+        buildProgressFill && (buildProgressFill.style.width = '0%');
         buildProgressText?.removeAttribute('title');
         setBuildStatus('starting');
         try {
