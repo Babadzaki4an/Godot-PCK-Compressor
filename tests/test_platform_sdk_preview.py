@@ -36,7 +36,7 @@ def test_preview_rejects_parent_traversal_after_resolving_paths(tmp_path):
     outside.write_text("secret", encoding="utf-8")
     (root / "index.html").write_text("<html></html>", encoding="utf-8")
 
-    router = PreviewRouter()
+    router = PreviewRouter(prefix="/preview")
     start = route_endpoint(router, "/preview/start")
     serve = route_endpoint(router, "/preview/serve/{token}/{file_path:path}")
 
