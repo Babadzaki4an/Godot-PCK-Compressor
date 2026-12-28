@@ -1,14 +1,17 @@
 import os
+import re
 import shutil
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from app.utils.string_operations import find_spans_ignoring_whitespace
 from app.resources import ChangeResource
+from app.utils.string_operations import find_spans_ignoring_whitespace
 
 
 class Compressor:
     COMPRESSION_FORMAT = None
+    CHUNK_SIZE = 1024 * 1024
 
     @classmethod
     def compress(cls, folder: str, filename: str, pck_compress_level: int,
@@ -28,11 +31,14 @@ class Compressor:
 
             staged_pck = stage / f"{filename}.pck"
             staged_wasm = stage / f"{filename}.wasm"
-            for path, label in ((staged_pck, ".pck"), (staged_wasm, ".wasm")):
-                detected = cls._detect_compression_format(path)
+            detected_formats = {
+                ".pck": cls._detect_compression_format(staged_pck),
+                ".wasm": cls._detect_compression_format(staged_wasm),
+            }
+            for suffix, detected in detected_formats.items():
                 if detected and detected != cls.COMPRESSION_FORMAT:
                     message = (
-                        f"{label} is already compressed with {detected}; "
+                        f"{suffix} is already compressed with {detected}; "
                         f"it cannot be recompressed as {cls.COMPRESSION_FORMAT}."
                     )
                     return False, message, message
@@ -45,10 +51,18 @@ class Compressor:
                 message = "HTML/decoder validation failed; no build files were changed."
                 return False, message, message
 
-            pck_ok, pck_message = cls._compress_file(str(stage), filename, ".pck", pck_compress_level)
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                pck_future = executor.submit(
+                    cls._compress_file, str(stage), filename, ".pck", pck_compress_level
+                )
+                wasm_future = executor.submit(
+                    cls._compress_file, str(stage), filename, ".wasm", wasm_compress_level
+                )
+                pck_ok, pck_message = pck_future.result()
+                wasm_ok, wasm_message = wasm_future.result()
+
             if not pck_ok:
                 return False, pck_message, pck_message
-            wasm_ok, wasm_message = cls._compress_file(str(stage), filename, ".wasm", wasm_compress_level)
             if not wasm_ok:
                 return False, wasm_message, pck_message
 
@@ -65,7 +79,12 @@ class Compressor:
                 for suffix in (".pck", ".wasm", ".js"):
                     original = root / f"{filename}{suffix}"
                     backup = root / f"{filename}{suffix}.backup"
-                    if cls._detect_compression_format(original) is not None:
+                    detected = (
+                        detected_formats[suffix]
+                        if suffix in detected_formats
+                        else cls._detect_compression_format(original)
+                    )
+                    if detected is not None:
                         continue
                     if suffix == ".js" and backup.exists() and cls._is_js_patched(original):
                         continue
@@ -83,6 +102,15 @@ class Compressor:
     @classmethod
     def _decoder_names(cls) -> list[str]:
         return []
+
+    @classmethod
+    def _decoder_name(cls) -> str:
+        names = cls._decoder_names()
+        return names[0] if names else ""
+
+    @classmethod
+    def _decoder_path(cls) -> str:
+        raise NotImplementedError
 
     @classmethod
     def _js_patch_changes(cls) -> list[ChangeResource]:
@@ -125,15 +153,55 @@ class Compressor:
 
     @classmethod
     def _additional(cls, folder: str, filename: str) -> bool:
-        return True
+        try:
+            name = cls._decoder_name()
+            if not name:
+                return True
+            shutil.copy2(cls._decoder_path(), os.path.join(folder, name))
+            html_path = os.path.join(folder, f"{filename}.html")
+            with open(html_path, "r", encoding="utf-8") as file:
+                content = file.read()
+            pattern = rf'<script\s+src=["\']{re.escape(filename)}\.js["\']\s*></script>'
+            match = re.search(pattern, content)
+            if not match:
+                return False
+            tag = f'<script src="{name}"></script>\n'
+            if tag not in content:
+                content = content[:match.start()] + tag + content[match.start():]
+                with open(html_path, "w", encoding="utf-8") as file:
+                    file.write(content)
+            return True
+        except (OSError, UnicodeError):
+            return False
 
     @classmethod
     def _change_js(cls, folder: str, filename: str) -> bool:
-        return False
+        js_file = os.path.join(folder, f"{filename}.js")
+        return cls._do_change_js(js_file, cls._js_patch_changes())
 
     @classmethod
-    def _compress_file(cls, folder: str, filename: str, extention: str, compress_level: int) -> tuple[bool, str]:
-        return False, ""
+    def _compress_file(cls, folder: str, filename: str, extention: str,
+                       compress_level: int) -> tuple[bool, str]:
+        path = os.path.join(folder, f"{filename}{cls._check_extention(extention)}")
+        temp = path + ".tmp"
+        try:
+            orig = os.path.getsize(path)
+            if cls._is_compressed(path):
+                return True, f"{extention} уже сжат {cls._fmt(orig)}"
+
+            with open(path, "rb") as source, open(temp, "wb") as target:
+                cls._compress_stream(source, target, compress_level)
+            new = os.path.getsize(temp)
+            os.replace(temp, path)
+            return True, cls._calculate_diff(orig, new, extention)
+        except Exception as exc:
+            if os.path.exists(temp):
+                os.remove(temp)
+            return False, f"Ошибка: {exc}"
+
+    @classmethod
+    def _compress_stream(cls, source, target, level: int) -> None:
+        raise NotImplementedError
 
     @classmethod
     def _create_backup(cls, folder: str, filename: str, extentions: list[str]) -> bool:
