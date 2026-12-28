@@ -1,4 +1,5 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 from app.logic.compressor import Compressor
 
@@ -102,3 +103,33 @@ def test_mid_commit_failure_restores_every_original_file(tmp_path, monkeypatch):
 
     assert first.read_bytes() == b"old-first"
     assert second.read_bytes() == b"old-second"
+
+class BackupPreservingCompressor(Compressor):
+    COMPRESSION_FORMAT = "gzip"
+
+    @classmethod
+    def _js_patch_changes(cls):
+        return [SimpleNamespace(change="original-code", to="patched-code")]
+
+    @classmethod
+    def _change_js(cls, folder, filename):
+        return True
+
+    @classmethod
+    def _compress_file(cls, folder, filename, extension, level):
+        return True, extension + " unchanged"
+
+    @classmethod
+    def _additional(cls, folder, filename):
+        return True
+
+
+def test_repeated_compression_does_not_replace_original_js_backup(tmp_path):
+    make_build(tmp_path)
+    (tmp_path / "game.js").write_text("patched-code", encoding="utf-8")
+    (tmp_path / "game.js.backup").write_text("original-code", encoding="utf-8")
+
+    result = BackupPreservingCompressor.compress(str(tmp_path), "game", 9, 9, True)
+
+    assert result[0] is True
+    assert (tmp_path / "game.js.backup").read_text(encoding="utf-8") == "original-code"
