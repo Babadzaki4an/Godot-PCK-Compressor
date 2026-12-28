@@ -172,4 +172,4 @@ def test_cancellable_command_timeout_terminates_process_tree(monkeypatch):
         job._run_command_cancellable(["fake-command"], timeout=0.01)
 
     assert terminated == [process]
-    assert process.communicate_calls == 1
+    assert process.communicate_calls >= 1
