@@ -37,7 +37,7 @@ jobs:
 
       - name: Build executable
         run: |
-          pyinstaller --noconfirm --clean --onefile --windowed `
+          pyinstaller --noconfirm --clean --onefile --console --hide-console hide-early `
             --name "$env:APP_NAME" `
             --icon app/static/icons/favicon.ico `
             --distpath output `
@@ -68,7 +68,6 @@ jobs:
           $startInfo.CreateNoWindow = $true
           $startInfo.ArgumentList.Add("--verify-bundled-worker")
           $startInfo.Environment["GODOT_PCK_VERIFY_BUNDLED_WORKER"] = "1"
-          $startInfo.Environment["GODOT_PCK_VERIFY_BUNDLED_WORKER_TRACE"] = "1"
           $probe = [System.Diagnostics.Process]::Start($startInfo)
           if (-not $probe.WaitForExit(90000)) {
             $probe.Kill($true)
